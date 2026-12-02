@@ -67,6 +67,44 @@ fn the_about_section_gives_rsc_s_own_licence() {
     harness.get_by_label_contains("Exhibit A - Form of Secondary Licenses Notice");
 }
 
+/// The addresses the last frame asked the system to open.
+fn opened(harness: &Harness<'static, App>) -> Vec<String> {
+    let commands = &harness.output().platform_output.commands;
+    commands.iter().filter_map(|command| if let egui::OutputCommand::OpenUrl(open) = command { Some(open.url.clone()) } else { None }).collect()
+}
+
+#[test]
+fn the_about_section_s_logo_and_link_open_zetasoft_fr() {
+    let fake = FakePorts::default();
+    let mut harness = harness(&fake, Settings::default(), "about-zetasoft");
+    harness.state_mut().window = Some(settings_window::Window::at(Section::About, None));
+    harness.run();
+    assert!(opened(&harness).is_empty(), "nothing opened by itself");
+    // The logo decoded at its 96 pixels: not the empty image a broken file would leave.
+    let logo = harness.ctx.data(|data| data.get_temp::<egui::TextureHandle>(egui::Id::new("zetasoft-logo"))).expect("the logo's texture");
+    assert_eq!(logo.size(), [96, 96]);
+    // Both are links for screen readers: egui's selectable text would make the second a label.
+    for name in ["zetaSoft, zetasoft.fr", "zetaSoft · zetasoft.fr"] {
+        use egui_kittest::kittest::NodeT;
+        assert_eq!(harness.get_by_label(name).accesskit_node().role(), egui::accesskit::Role::Link, "{name}");
+    }
+    // The logo and the link, with the mouse.
+    for name in ["zetaSoft, zetasoft.fr", "zetaSoft · zetasoft.fr"] {
+        harness.get_by_label(name).click();
+        harness.step();
+        assert_eq!(opened(&harness), ["https://zetasoft.fr/"], "{name}");
+        harness.run();
+    }
+    // The logo with the keyboard: its focus, then Enter, which acts as it goes down.
+    harness.get_by_label("zetaSoft, zetasoft.fr").focus();
+    harness.run();
+    harness.key_down(egui::Key::Enter);
+    harness.step();
+    assert_eq!(opened(&harness), ["https://zetasoft.fr/"], "Enter on the logo");
+    harness.key_up(egui::Key::Enter);
+    harness.run();
+}
+
 #[test]
 fn a_licence_text_keeps_its_lines_whole() {
     let notices = crate::licences::bundled();

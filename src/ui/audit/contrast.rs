@@ -93,6 +93,7 @@ fn pairs() -> Vec<Pair> {
         add("texte sélectionné dans un champ", p.text, selection(p.field), Text);
         add("choix segmenté : texte du choix retenu", p.on_primary, p.primary, Text);
         add("choix segmenté : texte des autres choix", p.text, p.field, Text);
+        add("lien sur la carte (« À propos » : zetasoft.fr)", visuals.hyperlink_color, p.card, Text);
         // Components and graphics.
         add("bord d'un contrôle (liste, champ, case) contre la carte", control, p.card, Graphic);
         add("bord d'un contrôle contre son fond", control, p.field, Graphic);

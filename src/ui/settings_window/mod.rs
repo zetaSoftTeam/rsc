@@ -125,7 +125,7 @@ impl Section {
                 "A USB device you name: RSC knows it on whatever port and gives it its profile."
             ),
             Section::Look => t!("Commune à tous les profils : le thème et la langue de la fenêtre.", "Common to every profile: the window's theme and language."),
-            Section::About => t!("RSC, sa version, sa licence, et celles des composants dont il est fait.", "RSC, its version, its licence, and those of the components it is made of."),
+            Section::About => t!("RSC, sa version, qui le fait, sa licence, et celles des composants dont il est fait.", "RSC, its version, who makes it, its licence, and those of the components it is made of."),
         }
     }
 }

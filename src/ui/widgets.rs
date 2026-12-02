@@ -121,6 +121,14 @@ fn named(response: Response, kind: WidgetType, name: &str) -> Response {
     response
 }
 
+/// A link to `url`, its text `text`: a link for screen readers too, where egui's selectable text
+/// would make it a label (WCAG 4.1.2).
+pub fn link(ui: &mut egui::Ui, text: &str, url: &str) -> Response {
+    let response = ui.hyperlink_to(text, url);
+    response.ctx.accesskit_node_builder(response.id, |node| node.set_role(egui::accesskit::Role::Link));
+    response
+}
+
 /// Names an egui control for screen readers, its value and role kept: for a control that no text
 /// beside it labels (WCAG 4.1.2).
 pub fn name(response: &Response, name: &str) {
