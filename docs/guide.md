@@ -98,7 +98,7 @@ The application's sections, the same whatever the profile:
   - Each card says whether the device is plugged in, its USB identity, and gives its profile in a list (**General** or a profile of the library).
   - It can be renamed, or forgotten (its tabs stay on its last port, with the general profile).
 - **Look**: the system's theme (followed when it changes), light or dark; French or English. Common to all profiles.
-- **About**: RSC's version, who makes it (zetaSoft: its logo and its name open https://zetasoft.fr/ in your browser), where its source is, and the licences of the components it is made of (see [Dependencies and licences](development.md#dependencies-and-licences)), which **Find** filters.
+- **About**: RSC's version, who makes it (zetaSoft: its logo and its name open https://zetasoft.fr/ in your browser), **Check for updates** (see [Security](#security)), where its source is, and the licences of the components it is made of (see [Dependencies and licences](development.md#dependencies-and-licences)), which **Find** filters.
 
 The general profile by default: 115200 bauds, 8 bits, no parity, 1 stop bit, no flow control, DTR and RTS on, line ending LF, echo, colours, minimap, reconnection on. A named device is always followed by its USB identity: it is not a setting.
 
@@ -121,11 +121,13 @@ The files of earlier versions are recognised by the keys only they wrote; a file
 
 ## Security
 
-RSC opens no network connection, and its code holds no `unsafe` (`#![forbid(unsafe_code)]`). What a device sends is bounded:
+RSC opens no network connection but one, when you ask for it: **Check for updates**, in About. A click sends one request to GitHub, `https://api.github.com/repos/zetaSoftTeam/rsc/releases/latest`, over HTTPS, with RSC's version as its user agent: GitHub sees your address and that version, nothing else leaves. RSC answers with the latest version published, and a newer one's page opens only at a click on its link. RSC never checks by itself, neither at its start nor in the background.
+
+Its code holds no `unsafe` (`#![forbid(unsafe_code)]`). What a device sends is bounded:
 
 - in line mode, the terminal sequences other than colours are removed;
 - in terminal mode, the screen plays them, and RSC answers only questions of a fixed form (cursor position, state, identity, screen size): it never sends back a text it received. What is pasted cannot close the bracketed paste before its end;
 - the lines, the curves and the history have a maximum size;
 - a curve name written as a formula (`@SUM(1)`) leaves the CSV as text.
 
-The last `cargo audit` (19/11/2026, 1 550 advisories) finds no known vulnerability, vt100 and vte included; it gives 5 warnings, for packages no longer maintained. A known defect of vte 0.15.0 (a character lost after a character cut between two reads) is worked around in RSC.
+The last `cargo audit` (02/12/2026, 1 596 advisories) finds no known vulnerability, vt100, vte and what checks for updates included; it gives 6 warnings: 5 packages no longer maintained, and one version withdrawn from crates.io (`pin-project-lite` 0.2.17). The CI runs it at each push. A known defect of vte 0.15.0 (a character lost after a character cut between two reads) is worked around in RSC.

@@ -53,7 +53,7 @@ With [Rust](https://rustup.rs) 1.100 or later:
 - **A library of profiles**, each with all its link and display values.
 - **Keyboard and screen readers**: audited against WCAG 2.2 AA.
 - **French or English**, light or dark.
-- **No network connection**, and no `unsafe` code.
+- **No network connection** of its own: only **Check for updates**, in About, asks GitHub for the latest version, when you click it. No `unsafe` code.
 
 | Curves of the measures, in two charts | The terminal mode: a device's menu |
 |---|---|

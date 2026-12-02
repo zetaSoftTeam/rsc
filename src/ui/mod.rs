@@ -28,6 +28,7 @@ use crate::console::{Console, Shown, Time};
 use crate::i18n;
 use crate::journal::Journal;
 use crate::link::{Event, Link, PortWatch, Ports};
+use crate::update::{self, Failure, Outcome};
 use crate::plot::Plot;
 use crate::ports::PortInfo;
 use crate::send::History;
@@ -77,23 +78,38 @@ pub fn now() -> Time {
 /// What wakes the window from a thread: it draws again.
 type Wake = Box<dyn Fn() + Send>;
 
+/// What "Check for updates" finds: GitHub asked, or what a test gives. Called on a thread of its own.
+pub type Check = std::sync::Arc<dyn Fn() -> Outcome + Send + Sync>;
+
 /// What the tabs talk to: the machine's ports, or those a test plays. It starts each tab's thread,
-/// and the one thread that lists the ports for them all.
+/// and the one thread that lists the ports for them all. With them, what a check for updates asks.
 pub struct Machine {
     link: Box<dyn Fn(Wake) -> Link>,
     watch: Box<dyn Fn(Wake) -> PortWatch>,
+    check: Check,
 }
 
 impl Machine {
-    /// The real ports of the machine.
+    /// The real ports of the machine, and GitHub for the updates.
     pub fn system() -> Self {
-        Self { link: Box::new(Link::system), watch: Box::new(PortWatch::system) }
+        Self { link: Box::new(Link::system), watch: Box::new(PortWatch::system), check: std::sync::Arc::new(|| update::check(env!("CARGO_PKG_VERSION"))) }
     }
 
-    /// Ports that `ports` plays, for the tabs and their list alike.
+    /// Ports that `ports` plays, for the tabs and their list alike. No network: a check for
+    /// updates fails at once.
     pub fn of(ports: impl Ports + Clone) -> Self {
         let watched = ports.clone();
-        Self { link: Box::new(move |wake| Link::spawn(ports.clone(), wake)), watch: Box::new(move |wake| PortWatch::spawn(watched.clone(), wake)) }
+        Self {
+            link: Box::new(move |wake| Link::spawn(ports.clone(), wake)),
+            watch: Box::new(move |wake| PortWatch::spawn(watched.clone(), wake)),
+            check: std::sync::Arc::new(|| Outcome::Failed(Failure::Unreachable("no network in the tests".into()))),
+        }
+    }
+
+    /// What a check for updates finds, given by `check` instead.
+    #[cfg(test)]
+    pub fn checking(self, check: impl Fn() -> Outcome + Send + Sync + 'static) -> Self {
+        Self { check: std::sync::Arc::new(check), ..self }
     }
 }
 
@@ -379,7 +395,7 @@ impl App {
         });
         if let Some(window) = &mut self.window {
             let active = self.settings.active;
-            if !settings_window::show(&ctx, window, &mut self.settings, active, &self.ports, self.path.as_deref()) {
+            if !settings_window::show(&ctx, window, &mut self.settings, active, &self.ports, self.path.as_deref(), &self.machine.check) {
                 self.window = None;
             }
         }

@@ -21,3 +21,4 @@ pub mod send;
 pub mod settings;
 pub mod terminal;
 pub mod ui;
+pub mod update;

@@ -276,7 +276,8 @@ fn captures_of_the_pill() {
 }
 
 /// The "About" section drawn, light and dark, into build/captures when RSC_CAPTURES is set: the
-/// list, then serialport's licence shown.
+/// list, a newer version found by "Check for updates" (GitHub played), then serialport's licence
+/// shown.
 #[test]
 fn captures_of_about() {
     if std::env::var_os("RSC_CAPTURES").is_none() {
@@ -291,17 +292,26 @@ fn captures_of_about() {
         let path = test_settings(&format!("capture-a-propos-{name}"));
         settings.save(&path).unwrap();
         let mut harness = Harness::builder().wgpu().with_size(egui::vec2(1100.0, 720.0)).build_eframe(move |cc| {
-            let fake = fake.clone();
-            App::new(&cc.egui_ctx, Some(path.clone()), Machine::of(fake.clone()), clock)
+            let machine = Machine::of(fake.clone()).checking(|| crate::update::Outcome::Newer { latest: "0.2.1".into() });
+            App::new(&cc.egui_ctx, Some(path.clone()), machine, clock)
         });
         harness.state_mut().window = Some(settings_window::Window::at(Section::About, None));
         harness.run();
         harness.render().unwrap().save(folder.join(format!("rsc-{name}-a-propos.png"))).unwrap();
+        harness.get_by_label("Vérifier les mises à jour").click();
+        until(&mut harness, "the newer version", |app| app.window.as_ref().is_some_and(settings_window::Window::update_found));
+        harness.run();
+        harness.render().unwrap().save(folder.join(format!("rsc-{name}-a-propos-maj.png"))).unwrap();
         if let Some(window) = &mut harness.state_mut().window {
             window.about_search = "serialport".into();
         }
         harness.run();
-        harness.get_by_label(&format!("{} · {}", serialport.label(), serialport.licence)).click();
+        // The list brought into view first, under its search field: it starts low in the section,
+        // and egui scrolls only the innermost area to a row of it.
+        let row = format!("{} · {}", serialport.label(), serialport.licence);
+        harness.get_by_label("Chercher un composant ou une licence").scroll_to_me();
+        harness.run();
+        harness.get_by_label(&row).click();
         harness.run();
         harness.render().unwrap().save(folder.join(format!("rsc-{name}-a-propos-licence.png"))).unwrap();
     }

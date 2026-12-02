@@ -28,6 +28,9 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 # Without libudev: nothing to install under Linux, the ports are still listed.
 serialport = { version = "4.10.1", default-features = false }
+# Check for updates: one HTTPS request to GitHub, at a click. rustls, with ring and Mozilla's roots
+# built in: no OpenSSL to find on the system. Without gzip: the answer is a few kilobytes.
+ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
 # The screen of the terminal mode: what a device draws with escape sequences (cursor, erase, scroll
 # regions, the alternate screen of vi and less, 256 colours) and the rows scrolled off. MIT.
 vt100 = "0.18.1"

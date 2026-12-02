@@ -138,6 +138,7 @@ The drawing handles only the visible lines, and the folding of long lines follow
 | `src/send.rs` | the line to send: line ending, escapes, hexadecimal, history |
 | `src/journal.rs` | the journal as it goes |
 | `src/licences.rs` | the licence record the program carries, and its whole text |
+| `src/update.rs` | whether a newer RSC is out: the request to GitHub, its answer read, the versions compared |
 | `src/ui/mod.rs` | the window: its public parts, a tab's state (`Session`), `App`, its making, its step (`tick`) and its drawing from top to bottom, the link with eframe |
 | `src/ui/session.rs` | a tab's link: its port's events, open, close, reconnect, send a line, the lines given to the curves and the journal; add and close a tab; save the settings |
 | `src/ui/files.rs` | the files: the save window and its types, export or copy the console, the journal, the curves' CSV, send a file |
@@ -181,18 +182,20 @@ The drawing handles only the visible lines, and the folding of long lines follow
 | serde, serde_json | 1.0.229, 1.0.151 | the settings |
 | rfd | 0.15.4 | the system's file windows |
 | chrono | 0.4.45 | the local time |
+| ureq | 3.5.2 | **Check for updates**: one HTTPS request to GitHub, at a click, through rustls and its ring cryptography, Mozilla's roots built in (webpki-roots), without OpenSSL or gzip |
 | winit (Linux) | 0.30.13 | under Wayland, the title bar the window draws itself |
 | winresource (Windows, build) | 0.1.31 | the icon of `rsc.exe` |
 | egui_kittest, ab_glyph (tests) | 0.36.2, 0.2.32 | the window driven without a screen; the fonts' tables |
 | Lucide | 1.74.0 | the icons' font (ISC, and MIT for what comes from Feather) |
 
-**Licences**, on 18/11/2026, from the licence each package declares:
+**Licences**, on 02/12/2026, from the licence each package declares:
 
-- 283 packages in the executable of at least one target (138 under Windows, 231 under Linux x86 and arm64, 155 under macOS), mostly under MIT or Apache-2.0 at choice; with them, in each executable, the Lucide font and Rust's standard library;
+- 298 packages in the executable of at least one target (154 under Windows, 246 under Linux x86 and arm64, 171 under macOS), mostly under MIT or Apache-2.0 at choice; with them, in each executable, the Lucide font and Rust's standard library;
 - ask for something:
   - `serialport`, under MPL-2.0: its files stay under that licence, and its notice says where its source code is;
   - the window's fonts (`epaint_default_fonts`), under OFL-1.1 and Ubuntu Font 1.0;
-  - 16 packages under Unicode-3.0, a permissive licence with a notice to keep.
+  - 16 packages under Unicode-3.0, a permissive licence with a notice to keep;
+  - for **Check for updates**, `ring` (Apache-2.0 and ISC, with BoringSSL's notices), `rustls-webpki` and `untrusted` (ISC), `subtle` (BSD-3-Clause) and Mozilla's roots in `webpki-roots` (CDLA-Permissive-2.0): permissive licences whose notices are kept.
 
 The components' notices go with each copy:
 

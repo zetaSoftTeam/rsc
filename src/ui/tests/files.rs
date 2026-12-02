@@ -46,7 +46,12 @@ fn the_about_section_lists_the_components_and_shows_their_licence() {
     harness.get_by_label(&format!("1 sur {count}"));
     assert!(harness.query_by_label(&format!("{} · {}", egui.label(), egui.licence)).is_none(), "egui is not shown");
     let serialport = notices.components.iter().find(|component| component.name == "serialport").expect("serialport");
-    harness.get_by_label(&format!("{} · {}", serialport.label(), serialport.licence)).click();
+    // The list brought into view first, under its search field: it starts low in the section,
+    // and egui scrolls only the innermost area to a row of it.
+    let row = format!("{} · {}", serialport.label(), serialport.licence);
+    harness.get_by_label("Chercher un composant ou une licence").scroll_to_me();
+    harness.run();
+    harness.get_by_label(&row).click();
     harness.run();
     // Its source, and its licence's texts.
     harness.get_by_label(&format!("Source : {}", serialport.source));
@@ -105,6 +110,74 @@ fn the_about_section_s_logo_and_link_open_zetasoft_fr() {
     harness.run();
 }
 
+/// Frames until the status of the check for updates says `said`, or the deadline.
+fn until_the_update_says(harness: &mut Harness<'static, App>, said: &str) {
+    use egui_kittest::kittest::NodeT;
+    let start = Instant::now();
+    while !harness.query_all_by_label(said).any(|node| node.accesskit_node().role() == egui::accesskit::Role::Status) {
+        assert!(start.elapsed() < DEADLINE, "« {said} »: not within {DEADLINE:?}");
+        harness.step();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn checking_for_updates_asks_at_a_click_and_says_what_it_found() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex, mpsc};
+
+    use crate::update::{Failure, Outcome, PAGE};
+    // Each check waits for the answer the test gives it, and is counted.
+    let (give, answers) = mpsc::channel::<Outcome>();
+    let answers = Mutex::new(answers);
+    let asked = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&asked);
+    let machine = Machine::of(FakePorts::default()).checking(move || {
+        counted.fetch_add(1, Ordering::SeqCst);
+        answers.lock().unwrap().recv().unwrap_or(Outcome::Failed(Failure::Unreadable))
+    });
+    let path = test_settings("updates");
+    Settings::default().save(&path).unwrap();
+    let mut harness = Harness::builder().with_size(egui::vec2(1100.0, 720.0)).build_eframe(move |cc| App::new(&cc.egui_ctx, Some(path), machine, clock));
+    harness.state_mut().window = Some(settings_window::Window::at(Section::About, None));
+    harness.run();
+    assert_eq!(asked.load(Ordering::SeqCst), 0, "nothing asked without the click");
+    assert!(harness.query_by_label_contains("Vérification").is_none(), "no state before the click");
+    // Asked: said while GitHub answers; a click more asks nothing.
+    harness.get_by_label("Vérifier les mises à jour").click();
+    harness.run();
+    until_the_update_says(&mut harness, "Vérification…");
+    harness.get_by_label("Vérifier les mises à jour").click();
+    harness.run();
+    give.send(Outcome::UpToDate { latest: "0.1.1".into() }).unwrap();
+    until_the_update_says(&mut harness, "RSC est à jour : la dernière version publiée est 0.1.1.");
+    assert_eq!(asked.load(Ordering::SeqCst), 1, "one request for the two clicks");
+    assert!(harness.query_by_label("Page de la version").is_none(), "no page when up to date");
+    // A newer version, and its page at a click.
+    harness.get_by_label("Vérifier les mises à jour").click();
+    harness.run();
+    give.send(Outcome::Newer { latest: "0.2.1".into() }).unwrap();
+    until_the_update_says(&mut harness, "RSC 0.2.1 est disponible.");
+    harness.get_by_label("Page de la version").click();
+    harness.step();
+    assert_eq!(opened(&harness), [PAGE]);
+    harness.run();
+    // What GitHub refuses, and why.
+    for (failure, said) in [
+        (Failure::Limited, "Vérification impossible : GitHub limite les vérifications sans compte à 60 par heure, réessayez plus tard."),
+        (Failure::Status(404, "Not Found".into()), "Vérification impossible : GitHub répond 404 (Not Found)."),
+        (Failure::Timeout, "Vérification impossible : pas de réponse de GitHub en 10 s."),
+        (Failure::Unreachable("dns failed".into()), "Vérification impossible : GitHub injoignable (dns failed)."),
+        (Failure::Unreadable, "Vérification impossible : réponse de GitHub illisible."),
+    ] {
+        harness.get_by_label("Vérifier les mises à jour").click();
+        harness.run();
+        give.send(Outcome::Failed(failure)).unwrap();
+        until_the_update_says(&mut harness, said);
+    }
+    assert_eq!(asked.load(Ordering::SeqCst), 7, "one request a click, none while one is out");
+}
+
 #[test]
 fn a_licence_text_keeps_its_lines_whole() {
     let notices = crate::licences::bundled();
@@ -119,7 +192,12 @@ fn a_licence_text_keeps_its_lines_whole() {
     window.about_search = "serialport".into();
     harness.state_mut().window = Some(window);
     harness.run();
-    harness.get_by_label(&format!("{} · {}", serialport.label(), serialport.licence)).click();
+    // The list brought into view first, under its search field: it starts low in the section,
+    // and egui scrolls only the innermost area to a row of it.
+    let row = format!("{} · {}", serialport.label(), serialport.licence);
+    harness.get_by_label("Chercher un composant ou une licence").scroll_to_me();
+    harness.run();
+    harness.get_by_label(&row).click();
     harness.run();
     let shown = harness.get_by_label(&notice.body).rect();
     let row = harness.ctx.fonts_mut(|fonts| fonts.row_height(&egui::FontId::monospace(12.0)));
