@@ -121,6 +121,33 @@ fn named(response: Response, kind: WidgetType, name: &str) -> Response {
     response
 }
 
+/// zetaSoft's site, where its logo and its name lead.
+pub const ZETASOFT: &str = "https://zetasoft.fr/";
+
+/// zetaSoft's logo, 96 pixels: sharp up to 48 points on a screen of 2 pixels a point.
+const ZETASOFT_LOGO: &[u8] = include_bytes!("../../assets/zetasoft-96.png");
+
+/// zetaSoft's logo, `side` points wide, a link to its site: named for screen readers, taken by the
+/// keyboard, its focus ringed as every control's. Decoded the first time it shows, then kept in
+/// egui's memory.
+pub fn zetasoft_logo(ui: &mut egui::Ui, side: f32) -> Response {
+    let id = egui::Id::new("zetasoft-logo");
+    let texture = ui.ctx().data(|data| data.get_temp::<egui::TextureHandle>(id)).unwrap_or_else(|| {
+        let icon = eframe::icon_data::from_png_bytes(ZETASOFT_LOGO).unwrap_or_default();
+        let image = egui::ColorImage::from_rgba_unmultiplied([icon.width as usize, icon.height as usize], &icon.rgba);
+        let texture = ui.ctx().load_texture("zetasoft-logo", image, egui::TextureOptions::LINEAR);
+        ui.ctx().data_mut(|data| data.insert_temp(id, texture.clone()));
+        texture
+    });
+    let logo = ui.add(egui::Image::from_texture(&texture).fit_to_exact_size(egui::Vec2::splat(side)).sense(Sense::click()));
+    logo.widget_info(|| WidgetInfo::labeled(WidgetType::Link, true, "zetaSoft, zetasoft.fr"));
+    let logo = logo.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(ZETASOFT);
+    if logo.clicked() {
+        ui.ctx().open_url(egui::OpenUrl::same_tab(ZETASOFT));
+    }
+    logo
+}
+
 /// A link to `url`, its text `text`: a link for screen readers too, where egui's selectable text
 /// would make it a label (WCAG 4.1.2).
 pub fn link(ui: &mut egui::Ui, text: &str, url: &str) -> Response {

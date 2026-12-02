@@ -78,6 +78,25 @@ fn opened(harness: &Harness<'static, App>) -> Vec<String> {
     commands.iter().filter_map(|command| if let egui::OutputCommand::OpenUrl(open) = command { Some(open.url.clone()) } else { None }).collect()
 }
 
+/// zetaSoft's logo of `side` points: the window's, 24 at the right of its tabs, or that of "About",
+/// 48. The two are the same link, with the same name (WCAG 3.2.4).
+fn zetasoft_logo<'a>(harness: &'a Harness<'static, App>, side: f32) -> egui_kittest::Node<'a> {
+    harness.query_all_by_label("zetaSoft, zetasoft.fr").find(|node| (node.rect().width() - side).abs() < 0.5).unwrap_or_else(|| panic!("zetaSoft's logo of {side} points"))
+}
+
+#[test]
+fn the_window_s_logo_opens_zetasoft_fr() {
+    use egui_kittest::kittest::NodeT;
+    let fake = FakePorts::default();
+    let mut harness = harness(&fake, Settings::default(), "window-zetasoft");
+    harness.run();
+    assert!(opened(&harness).is_empty(), "nothing opened by itself");
+    assert_eq!(zetasoft_logo(&harness, 24.0).accesskit_node().role(), egui::accesskit::Role::Link);
+    zetasoft_logo(&harness, 24.0).click();
+    harness.step();
+    assert_eq!(opened(&harness), ["https://zetasoft.fr/"]);
+}
+
 #[test]
 fn the_about_section_s_logo_and_link_open_zetasoft_fr() {
     let fake = FakePorts::default();
@@ -89,19 +108,22 @@ fn the_about_section_s_logo_and_link_open_zetasoft_fr() {
     let logo = harness.ctx.data(|data| data.get_temp::<egui::TextureHandle>(egui::Id::new("zetasoft-logo"))).expect("the logo's texture");
     assert_eq!(logo.size(), [96, 96]);
     // Both are links for screen readers: egui's selectable text would make the second a label.
-    for name in ["zetaSoft, zetasoft.fr", "zetaSoft · zetasoft.fr"] {
+    {
         use egui_kittest::kittest::NodeT;
-        assert_eq!(harness.get_by_label(name).accesskit_node().role(), egui::accesskit::Role::Link, "{name}");
+        assert_eq!(zetasoft_logo(&harness, 48.0).accesskit_node().role(), egui::accesskit::Role::Link, "the logo");
+        assert_eq!(harness.get_by_label("zetaSoft · zetasoft.fr").accesskit_node().role(), egui::accesskit::Role::Link, "the link");
     }
     // The logo and the link, with the mouse.
-    for name in ["zetaSoft, zetasoft.fr", "zetaSoft · zetasoft.fr"] {
-        harness.get_by_label(name).click();
-        harness.step();
-        assert_eq!(opened(&harness), ["https://zetasoft.fr/"], "{name}");
-        harness.run();
-    }
+    zetasoft_logo(&harness, 48.0).click();
+    harness.step();
+    assert_eq!(opened(&harness), ["https://zetasoft.fr/"], "the logo");
+    harness.run();
+    harness.get_by_label("zetaSoft · zetasoft.fr").click();
+    harness.step();
+    assert_eq!(opened(&harness), ["https://zetasoft.fr/"], "the link");
+    harness.run();
     // The logo with the keyboard: its focus, then Enter, which acts as it goes down.
-    harness.get_by_label("zetaSoft, zetasoft.fr").focus();
+    zetasoft_logo(&harness, 48.0).focus();
     harness.run();
     harness.key_down(egui::Key::Enter);
     harness.step();

@@ -77,4 +77,4 @@ With [Rust](https://rustup.rs) 1.100 or later:
 
 ## Licence
 
-RSC © 2026 Jean-François Erdelyi, under the [Eclipse Public License 2.0](LICENSE). The licences of the components it is made of are in RSC itself (Settings, About) and in each archive. zetaSoft's logo, in About and at the top of this page, is not covered by that licence: it belongs to Jean-François Erdelyi EI.
+RSC © 2026 Jean-François Erdelyi, under the [Eclipse Public License 2.0](LICENSE). The licences of the components it is made of are in RSC itself (Settings, About) and in each archive. zetaSoft's logo, in RSC's window, in About and at the top of this page, is not covered by that licence: it belongs to Jean-François Erdelyi EI.

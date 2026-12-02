@@ -39,6 +39,10 @@ const STATUS_SWITCHES: &str = "status-switches";
 /// The state line's identity, wherever it stands.
 const STATE_LINE: &str = "state-line";
 
+/// zetaSoft's logo at the right of the tabs: discreet, as small as a target may be (24 points,
+/// WCAG 2.5.8).
+const WINDOW_LOGO: f32 = 24.0;
+
 /// The width the state takes on one row, its point included.
 fn state_width(ui: &egui::Ui, pieces: &[Piece]) -> f32 {
     let body = TextStyle::Body.resolve(ui.style());
@@ -113,16 +117,21 @@ impl App {
             if widgets::bare_icon_button(ui, icons::PLUS, t!("Nouvel onglet", "New tab"), t!("Nouvel onglet : un autre port en même temps", "New tab: another port at the same time")).clicked() {
                 add = true;
             }
-            // The state of the tab in front, up at the right of the tabs, when it does not hold
-            // with the switches under the connection bar and holds here: a row more for the
-            // console.
+            // At the right of the tabs: the state of the tab in front, when it does not hold with
+            // the switches under the connection bar and holds here (a row more for the console),
+            // then zetaSoft's logo, a link to its site.
             let full = ui.max_rect().width();
             let switches = widgets::measured(ui, egui::Id::new(STATUS_SWITCHES)).unwrap_or(0.0);
             let natural = state_width(ui, &pieces);
-            if natural + 16.0 + switches > full && natural + 16.0 <= ui.available_width() {
-                widgets::at_right(ui, egui::Id::new("tabs-state"), |ui| state_line(ui, tone, &pieces));
-                up = true;
-            }
+            let logo = WINDOW_LOGO + 2.0 * ui.spacing().item_spacing.x;
+            up = natural + 16.0 + switches > full && natural + 16.0 + logo <= ui.available_width();
+            widgets::at_right(ui, egui::Id::new("tabs-right"), |ui| {
+                if up {
+                    state_line(ui, tone, &pieces);
+                    ui.add_space(ui.spacing().item_spacing.x);
+                }
+                widgets::zetasoft_logo(ui, WINDOW_LOGO);
+            });
         });
         if let Some(i) = select {
             self.settings.active = i;

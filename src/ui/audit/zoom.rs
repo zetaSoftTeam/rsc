@@ -103,6 +103,29 @@ fn the_state_goes_up_to_the_tabs_at_the_least_size() {
     assert!(switches.iter().all(|switch| (switch.rect.center().y - switches[0].rect.center().y).abs() < 2.0), "the switches on one row");
 }
 
+/// zetaSoft's logo at the right of the tabs: on their row, at its 24 points, against the right edge
+/// of the connection bar under it, over nothing; at the least size, the state up there at its left.
+#[test]
+fn zetasoft_s_logo_keeps_the_right_of_the_tabs() {
+    for size in [WINDOW, LEAST] {
+        let (harness, _fake) = open(Screen::Line, Theme::Light, size, 1.0, false);
+        let all = elements(&harness);
+        let logo = all.iter().find(|element| element.name == "zetaSoft, zetasoft.fr").expect("the logo");
+        let tab = all.iter().find(|element| element.role == Role::Button && element.name == "COM4").expect("the tab « COM4 »");
+        let button = all.iter().find(|element| element.role == Role::Button && element.name == "Déconnecter").expect("« Déconnecter »");
+        assert_eq!((logo.role, logo.rect.width(), logo.rect.height()), (Role::Link, 24.0, 24.0), "{size:?}");
+        assert!((logo.rect.center().y - tab.rect.center().y).abs() < 2.0, "{size:?}: off the row of the tabs, {:?}", logo.rect);
+        assert!((logo.rect.right() - button.rect.right()).abs() < 1.0, "{size:?}: not against the right edge, {:?} and {:?}", logo.rect, button.rect);
+        let shown = [Role::Button, Role::Link, Role::CheckBox, Role::Label, Role::ComboBox, Role::TextInput];
+        for other in all.iter().filter(|element| element.id != logo.id && shown.contains(&element.role)) {
+            assert!(!other.rect.shrink(0.5).intersects(logo.rect), "{size:?}: the logo over « {} {} »", other.name, other.value);
+        }
+        let state = label(&all, "Connecté à");
+        assert_eq!(state_on_tabs_row(&all), size == LEAST, "{size:?}: the state up on the row of the tabs at the least size only");
+        assert!(state.rect.right() < logo.rect.left() || !state_on_tabs_row(&all), "{size:?}: the state reaches the logo");
+    }
+}
+
 /// With room, the state stays with the switches; when the tabs fill their row, it keeps a row of
 /// its own under the connection bar, whole.
 #[test]

@@ -10,27 +10,8 @@ use crate::licences;
 use crate::settings::{Language, Settings, Theme};
 use crate::update::{self, Failure, Outcome};
 
-/// zetaSoft's site, where its logo and its name lead.
-const ZETASOFT: &str = "https://zetasoft.fr/";
-
-/// zetaSoft's logo, 96 pixels for 48 points: sharp on a screen of 2 pixels a point.
-const ZETASOFT_LOGO: &[u8] = include_bytes!("../../../assets/zetasoft-96.png");
-
-/// The logo's side, in points: a target well above 24 points (WCAG 2.5.8).
+/// zetaSoft's logo in "About": 48 points, its whole 96 pixels on a screen of 2 pixels a point.
 const LOGO_SIDE: f32 = 48.0;
-
-/// zetaSoft's logo as a texture: decoded the first time "About" shows, then kept in egui's memory.
-fn zetasoft_logo(ctx: &egui::Context) -> egui::TextureHandle {
-    let id = egui::Id::new("zetasoft-logo");
-    if let Some(texture) = ctx.data(|data| data.get_temp::<egui::TextureHandle>(id)) {
-        return texture;
-    }
-    let icon = eframe::icon_data::from_png_bytes(ZETASOFT_LOGO).unwrap_or_default();
-    let image = egui::ColorImage::from_rgba_unmultiplied([icon.width as usize, icon.height as usize], &icon.rgba);
-    let texture = ctx.load_texture("zetasoft-logo", image, egui::TextureOptions::LINEAR);
-    ctx.data_mut(|data| data.insert_temp(id, texture.clone()));
-    texture
-}
 
 /// "Check for updates": asked of a thread, or what it found.
 pub(super) enum Checking {
@@ -47,18 +28,12 @@ pub(super) fn about(ui: &mut egui::Ui, window: &mut Window, check: &Check) {
     let notices = licences::bundled();
     let count = notices.components.len();
     ui.horizontal(|ui| {
-        // zetaSoft's logo, a link to its site as the name beside it: named for screen readers, taken
-        // by the keyboard, its focus ringed as every control's.
-        let texture = zetasoft_logo(ui.ctx());
-        let logo = ui.add(egui::Image::from_texture(&texture).fit_to_exact_size(egui::Vec2::splat(LOGO_SIDE)).sense(egui::Sense::click()));
-        logo.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Link, true, "zetaSoft, zetasoft.fr"));
-        if logo.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(ZETASOFT).clicked() {
-            ui.ctx().open_url(egui::OpenUrl::same_tab(ZETASOFT));
-        }
+        // zetaSoft's logo, a link to its site as the name beside it.
+        widgets::zetasoft_logo(ui, LOGO_SIDE);
         ui.vertical(|ui| {
             ui.label(RichText::new("RSC · Rust Serial Console").strong());
             ui.label(RichText::new(tr!("Version {}", "Version {}", env!("CARGO_PKG_VERSION"))).color(palette.muted));
-            widgets::link(ui, "zetaSoft · zetasoft.fr", ZETASOFT);
+            widgets::link(ui, "zetaSoft · zetasoft.fr", widgets::ZETASOFT);
         });
     });
     ui.add_space(4.0);
