@@ -27,8 +27,8 @@ impl Need {
 
     fn name(self) -> &'static str {
         match self {
-            Need::Text => "texte (1.4.3)",
-            Need::Graphic => "composant ou graphique (1.4.11)",
+            Need::Text => "text (1.4.3)",
+            Need::Graphic => "component or graphic (1.4.11)",
             Need::Info => "information",
         }
     }
@@ -58,14 +58,14 @@ fn hex(color: Color32) -> String {
 /// egui's own drawing where RSC leaves it to egui.
 fn pairs() -> Vec<Pair> {
     use Need::{Graphic, Info, Text};
-    const TONES: [(Tone, &str); 4] = [(Tone::Neutral, "neutre"), (Tone::Busy, "en cours"), (Tone::Good, "bon"), (Tone::Bad, "erreur")];
-    const ANSI: [&str; 8] = ["noir", "rouge", "vert", "jaune", "bleu", "magenta", "cyan", "blanc"];
+    const TONES: [(Tone, &str); 4] = [(Tone::Neutral, "neutral"), (Tone::Busy, "busy"), (Tone::Good, "good"), (Tone::Bad, "error")];
+    const ANSI: [&str; 8] = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
     let mut pairs = Vec::new();
     // egui's colours as the theme sets them, where RSC leaves the drawing to egui.
     let ctx = egui::Context::default();
     theme::install(&ctx);
     for dark in [false, true] {
-        let theme = if dark { "sombre" } else { "clair" };
+        let theme = if dark { "dark" } else { "light" };
         let p = Palette::of(dark);
         let visuals = ctx.style_of(if dark { egui::Theme::Dark } else { egui::Theme::Light }).visuals.clone();
         let mut add = |place: &str, front: Color32, back: Color32, need: Need| pairs.push(Pair { theme, place: place.to_owned(), front, back, need });
@@ -74,98 +74,98 @@ fn pairs() -> Vec<Pair> {
         let [primary, primary_hover, primary_press] = theme::button_fills(p.primary);
         let [secondary, secondary_hover, secondary_press] = theme::button_fills(p.secondary);
         // Texts.
-        add("texte sur la page (réglages : liste des sections)", p.text, p.page, Text);
-        add("texte sur la carte", p.text, p.card, Text);
-        add("texte dans un champ", p.text, p.field, Text);
-        add("texte grisé sur la page (réglages : aide de la section)", p.muted, p.page, Text);
-        add("texte grisé sur la carte (notes, état du journal, menus)", p.muted, p.card, Text);
-        add("texte d'exemple d'un champ vide (weak_text_color d'egui)", over(visuals.weak_text_color(), p.field), p.field, Text);
+        add("text on the page (settings: list of the sections)", p.text, p.page, Text);
+        add("text on the card", p.text, p.card, Text);
+        add("text in a field", p.text, p.field, Text);
+        add("greyed text on the page (settings: help of the section)", p.muted, p.page, Text);
+        add("greyed text on the card (notes, state of the log, menus)", p.muted, p.card, Text);
+        add("placeholder of an empty field (egui's weak_text_color)", over(visuals.weak_text_color(), p.field), p.field, Text);
         for (tone, name) in TONES.into_iter().skip(1) {
-            add(&format!("ligne d'état « {name} » sur la carte"), p.tone(tone, dark), p.card, Text);
+            add(&format!("status line \"{name}\" on the card"), p.tone(tone, dark), p.card, Text);
         }
-        add("bouton principal : texte au repos", p.on_primary, primary, Text);
-        add("bouton principal : texte survolé", p.on_primary, primary_hover, Text);
-        add("bouton principal : texte enfoncé ou focalisé", p.on_primary, primary_press, Text);
-        add("bouton secondaire : texte au repos", p.on_secondary, secondary, Text);
-        add("bouton secondaire : texte survolé", p.on_secondary, secondary_hover, Text);
-        add("bouton secondaire : texte enfoncé ou focalisé", p.on_secondary, secondary_press, Text);
-        add("onglet choisi : texte sur son fond", p.text, selection(p.card), Text);
-        add("texte sélectionné dans un champ", p.text, selection(p.field), Text);
-        add("choix segmenté : texte du choix retenu", p.on_primary, p.primary, Text);
-        add("choix segmenté : texte des autres choix", p.text, p.field, Text);
-        add("lien sur la carte (« À propos » : zetasoft.fr)", visuals.hyperlink_color, p.card, Text);
-        add("signe d'une nouvelle version : version et flèche sur l'accent", p.on_primary, p.accent, Text);
+        add("primary button: text at rest", p.on_primary, primary, Text);
+        add("primary button: text hovered", p.on_primary, primary_hover, Text);
+        add("primary button: text pressed or focused", p.on_primary, primary_press, Text);
+        add("secondary button: text at rest", p.on_secondary, secondary, Text);
+        add("secondary button: text hovered", p.on_secondary, secondary_hover, Text);
+        add("secondary button: text pressed or focused", p.on_secondary, secondary_press, Text);
+        add("chosen tab: text on its fill", p.text, selection(p.card), Text);
+        add("selected text in a field", p.text, selection(p.field), Text);
+        add("segmented choice: text of the chosen option", p.on_primary, p.primary, Text);
+        add("segmented choice: text of the other options", p.text, p.field, Text);
+        add("link on the card (\"About\": zetasoft.fr)", visuals.hyperlink_color, p.card, Text);
+        add("sign of a newer version: version and arrow on the accent", p.on_primary, p.accent, Text);
         // Components and graphics.
-        add("bord d'un contrôle (liste, champ, case) contre la carte", control, p.card, Graphic);
-        add("bord d'un contrôle contre son fond", control, p.field, Graphic);
-        add("signe d'une nouvelle version contre la carte", p.accent, p.card, Graphic);
+        add("edge of a control (list, field, box) against the card", control, p.card, Graphic);
+        add("edge of a control against its fill", control, p.field, Graphic);
+        add("sign of a newer version against the card", p.accent, p.card, Graphic);
         // Information : the edge tells the field, not its fill.
-        add("fond d'un champ contre la carte · information : son bord le distingue", p.field, p.card, Info);
-        add("contour de survol (accent) contre la carte", p.accent, p.card, Graphic);
-        add("contour de survol (accent) contre un champ", p.accent, p.field, Graphic);
-        add("contour de focus de RSC (accent, 2 px) contre la carte", p.accent, p.card, Graphic);
-        add("contour de focus de RSC contre la page (réglages : sections)", p.accent, p.page, Graphic);
-        add("contour de focus de RSC contre un champ", p.accent, p.field, Graphic);
-        add("contour de focus de RSC contre la console, le terminal, les courbes", p.accent, theme::CONSOLE, Graphic);
+        add("fill of a field against the card · information: its edge sets it apart", p.field, p.card, Info);
+        add("hover outline (accent) against the card", p.accent, p.card, Graphic);
+        add("hover outline (accent) against a field", p.accent, p.field, Graphic);
+        add("RSC's focus outline (accent, 2 px) against the card", p.accent, p.card, Graphic);
+        add("RSC's focus outline against the page (settings: sections)", p.accent, p.page, Graphic);
+        add("RSC's focus outline against a field", p.accent, p.field, Graphic);
+        add("RSC's focus outline against the console, the terminal, the plot", p.accent, theme::CONSOLE, Graphic);
         // Information: RSC's own focus ring is drawn outside, against the card.
-        add("bouton principal enfoncé : contour d'egui contre son fond · information : le contour de focus de RSC est à l'extérieur", p.accent, primary_press, Info);
-        add("bouton secondaire enfoncé : contour d'egui contre son fond · information : le contour de focus de RSC est à l'extérieur", p.accent, secondary_press, Info);
-        add("bouton icône sans cadre (×, +) : icône grisée sur la carte", p.muted, p.card, Graphic);
-        add("icône d'information grisée sur la carte", p.muted, p.card, Graphic);
-        add("bouton icône : icône sur son fond", p.on_secondary, secondary, Graphic);
-        add("pastille du profil : icône (accent) sur son fond", p.accent, p.field, Graphic);
-        add("interrupteur éteint : piste contre la carte", p.switch_off, p.card, Graphic);
-        add("interrupteur allumé : piste contre la carte", p.accent, p.card, Graphic);
-        add("interrupteur éteint : bouton blanc contre la piste", Color32::WHITE, p.switch_off, Graphic);
+        add("primary button pressed: egui's outline against its fill · information: RSC's focus outline is outside", p.accent, primary_press, Info);
+        add("secondary button pressed: egui's outline against its fill · information: RSC's focus outline is outside", p.accent, secondary_press, Info);
+        add("icon button without a frame (×, +): greyed icon on the card", p.muted, p.card, Graphic);
+        add("greyed information icon on the card", p.muted, p.card, Graphic);
+        add("icon button: icon on its fill", p.on_secondary, secondary, Graphic);
+        add("profile pill: icon (accent) on its fill", p.accent, p.field, Graphic);
+        add("switch off: track against the card", p.switch_off, p.card, Graphic);
+        add("switch on: track against the card", p.accent, p.card, Graphic);
+        add("switch off: white knob against the track", Color32::WHITE, p.switch_off, Graphic);
         // Information : the state is told by the track against the card.
-        add("interrupteur allumé : bouton blanc contre la piste · information : l'état se lit à la piste, contre la carte", Color32::WHITE, p.accent, Info);
+        add("switch on: white knob against the track · information: the state reads from the track, against the card", Color32::WHITE, p.accent, Info);
         // Information : the line of the accent under it tells the tab chosen.
-        add("onglet choisi : son fond contre la carte · information : le trait d'accent le marque", selection(p.card), p.card, Info);
-        add("onglet choisi : trait d'accent contre la carte", p.accent, p.card, Graphic);
-        add("section choisie des réglages : barre d'accent contre la page", p.accent, p.page, Graphic);
-        add("choix segmenté : fond du choix retenu contre le cadre", p.primary, p.field, Graphic);
-        add("choix segmenté : bord du cadre contre la carte", control, p.card, Graphic);
+        add("chosen tab: its fill against the card · information: the accent line marks it", selection(p.card), p.card, Info);
+        add("chosen tab: accent line against the card", p.accent, p.card, Graphic);
+        add("chosen section of the settings: accent bar against the page", p.accent, p.page, Graphic);
+        add("segmented choice: fill of the chosen option against the frame", p.primary, p.field, Graphic);
+        add("segmented choice: edge of the frame against the card", control, p.card, Graphic);
         for (tone, name) in TONES {
-            add(&format!("point d'état « {name} » (onglet, ligne d'état) sur la carte"), p.tone(tone, dark), p.card, Graphic);
+            add(&format!("state dot \"{name}\" (tab, status line) on the card"), p.tone(tone, dark), p.card, Graphic);
         }
-        add("séparation console et courbes : poignée au repos", p.muted, p.card, Graphic);
-        add("séparation console et courbes : poignée survolée", p.text, p.card, Graphic);
-        add("marque du journal en cours sur son bouton", p.tone(Tone::Bad, dark), secondary, Graphic);
-        add("barre du profil changé (réglages) contre la carte", p.accent, p.card, Graphic);
+        add("separation of the console and the plot: handle at rest", p.muted, p.card, Graphic);
+        add("separation of the console and the plot: handle hovered", p.text, p.card, Graphic);
+        add("mark of the running log on its button", p.tone(Tone::Bad, dark), secondary, Graphic);
+        add("bar of the profile edited (settings) against the card", p.accent, p.card, Graphic);
         for index in 0..6 {
-            add(&format!("menu « Haut ou bas » : carré de la courbe {} sur sa pastille du fond de la console", index + 1), theme::curve(index), theme::CONSOLE, Graphic);
+            add(&format!("menu \"Upper or lower\": square of curve {} on its swatch of the console's background", index + 1), theme::curve(index), theme::CONSOLE, Graphic);
         }
-        add("bouton principal : fond contre la carte (son texte le nomme)", p.primary, p.card, Info);
-        add("bouton secondaire : fond contre la carte (son texte ou son icône le nomme)", p.secondary, p.card, Info);
-        add("carte contre la page", p.card, p.page, Info);
+        add("primary button: fill against the card (its text names it)", p.primary, p.card, Info);
+        add("secondary button: fill against the card (its text or its icon names it)", p.secondary, p.card, Info);
+        add("card against the page", p.card, p.page, Info);
     }
     // The console, the terminal and the curves are dark in both themes.
-    let mut add = |place: &str, front: Color32, back: Color32, need: Need| pairs.push(Pair { theme: "les deux", place: place.to_owned(), front, back, need });
-    add("console : texte reçu", theme::CONSOLE_TEXT, theme::CONSOLE, Text);
-    add("console : heure d'une ligne, invite d'un écran vide", theme::CONSOLE_TIME, theme::CONSOLE, Text);
-    add("console : ligne envoyée", theme::CONSOLE_SENT, theme::CONSOLE, Text);
-    add("console : message de RSC", theme::CONSOLE_NOTICE, theme::CONSOLE, Text);
-    add("console : texte sur la sélection", theme::CONSOLE_TEXT, theme::CONSOLE_SELECTION, Text);
+    let mut add = |place: &str, front: Color32, back: Color32, need: Need| pairs.push(Pair { theme: "both", place: place.to_owned(), front, back, need });
+    add("console: text received", theme::CONSOLE_TEXT, theme::CONSOLE, Text);
+    add("console: time of a line, prompt of an empty screen", theme::CONSOLE_TIME, theme::CONSOLE, Text);
+    add("console: line sent", theme::CONSOLE_SENT, theme::CONSOLE, Text);
+    add("console: message from RSC", theme::CONSOLE_NOTICE, theme::CONSOLE, Text);
+    add("console: text on the selection", theme::CONSOLE_TEXT, theme::CONSOLE_SELECTION, Text);
     // Information : the text selected stays readable, the line above.
-    add("console : fond de la sélection contre la console · information : le texte sélectionné reste lisible", theme::CONSOLE_SELECTION, theme::CONSOLE, Info);
-    add("terminal : curseur contre le fond", theme::CONSOLE_TEXT, theme::CONSOLE, Graphic);
+    add("console: fill of the selection against the console · information: the selected text stays readable", theme::CONSOLE_SELECTION, theme::CONSOLE, Info);
+    add("terminal: cursor against the background", theme::CONSOLE_TEXT, theme::CONSOLE, Graphic);
     for index in 0..16_u8 {
-        let name = format!("console : couleur ANSI {index} ({}{})", ANSI[usize::from(index % 8)], if index >= 8 { " vif" } else { "" });
+        let name = format!("console: ANSI colour {index} ({}{})", ANSI[usize::from(index % 8)], if index >= 8 { " bright" } else { "" });
         // Black: the device's program chooses the background it is written on.
         if index == 0 {
-            add(&format!("{name} · information : le programme de l'appareil choisit aussi le fond"), theme::ink(Kind::Received, Color::Ansi(index), true), theme::CONSOLE, Info);
+            add(&format!("{name} · information: the device's program also chooses the background"), theme::ink(Kind::Received, Color::Ansi(index), true), theme::CONSOLE, Info);
         } else {
             add(&name, theme::ink(Kind::Received, Color::Ansi(index), true), theme::CONSOLE, Text);
         }
     }
     // The charts take egui's dark field colour as their background (egui_plot, extreme_bg_color).
     let dark = Palette::of(true);
-    add("courbes : titre", theme::CONSOLE_TEXT, theme::CONSOLE, Text);
-    add("courbes : « en pause », invite sans mesure", theme::CONSOLE_TIME, theme::CONSOLE, Text);
-    add("courbes : graduations à pleine force (egui_plot les estompe quand elles se serrent)", dark.text, dark.field, Text);
-    add("courbes : texte de la légende", dark.text, over(dark.field.gamma_multiply(0.75), dark.field), Text);
+    add("plot: title", theme::CONSOLE_TEXT, theme::CONSOLE, Text);
+    add("plot: \"paused\", prompt without a reading", theme::CONSOLE_TIME, theme::CONSOLE, Text);
+    add("plot: marks at full strength (egui_plot fades them when they crowd)", dark.text, dark.field, Text);
+    add("plot: text of the legend", dark.text, over(dark.field.gamma_multiply(0.75), dark.field), Text);
     for index in 0..6 {
-        add(&format!("courbe {} sur le fond du graphique", index + 1), theme::curve(index), dark.field, Graphic);
+        add(&format!("curve {} on the chart's background", index + 1), theme::curve(index), dark.field, Graphic);
     }
     pairs
 }
@@ -174,25 +174,25 @@ fn pairs() -> Vec<Pair> {
 #[test]
 #[ignore = "a measure of accessibility, run by hand"]
 fn contrast() {
-    let mut csv = String::from("theme;endroit;avant-plan;fond;ratio;exigence;seuil;verdict\n");
+    let mut csv = String::from("theme;place;foreground;background;ratio;need;threshold;verdict\n");
     let (mut count, mut failing) = (0, 0);
     for pair in pairs() {
         let measured = ratio(pair.front, pair.back);
         let verdict = match pair.need.least() {
-            Some(least) if measured >= least => "conforme",
-            Some(_) => "en défaut",
+            Some(least) if measured >= least => "pass",
+            Some(_) => "fail",
             None => "information",
         };
         count += 1;
-        if verdict == "en défaut" {
+        if verdict == "fail" {
             failing += 1;
-            println!("{} · {} · {:.2}:1, il faut {}", pair.theme, pair.place, measured, pair.need.name());
+            println!("{} · {} · {:.2}:1, needs {}", pair.theme, pair.place, measured, pair.need.name());
         }
         let least = pair.need.least().map_or_else(|| "·".to_owned(), |least| format!("{least}"));
         writeln!(csv, "{};{};{};{};{measured:.2};{};{least};{verdict}", pair.theme, cell(&pair.place), hex(pair.front), hex(pair.back), cell(pair.need.name())).unwrap();
     }
-    println!("{count} paires, {failing} en défaut");
-    fs::write(folder().join("contraste.csv"), csv).unwrap();
+    println!("{count} pairs, {failing} failing");
+    fs::write(folder().join("contrast.csv"), csv).unwrap();
 }
 
 /// The formula of the measure, on ratios known from WCAG's own examples.
@@ -216,7 +216,7 @@ fn the_colours_drawn_reach_wcag_aa() {
         .filter_map(|pair| {
             let least = pair.need.least()?;
             let measured = ratio(pair.front, pair.back);
-            (measured < least).then(|| format!("{} · {} : {measured:.2}:1, il faut {least}:1", pair.theme, pair.place))
+            (measured < least).then(|| format!("{} · {}: {measured:.2}:1, needs {least}:1", pair.theme, pair.place))
         })
         .collect();
     assert!(failing.is_empty(), "{failing:#?}");

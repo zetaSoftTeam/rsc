@@ -13,7 +13,7 @@ fn zoom() {
     let captures = folder.join("zoom-200");
     fs::create_dir_all(&captures).unwrap();
     let window = Rect::from_min_size(Pos2::ZERO, LEAST);
-    let mut out = String::from("ecran;role;nom;x;y;largeur;hauteur\n");
+    let mut out = String::from("screen;role;name;x;y;width;height\n");
     for theme in [Theme::Light, Theme::Dark] {
         for screen in Screen::all() {
             let (mut harness, _fake) = open(screen, theme, LEAST, 2.0, true);
@@ -25,16 +25,16 @@ fn zoom() {
             }
         }
     }
-    fs::write(folder.join("zoom-200-hors-fenetre.csv"), out).unwrap();
+    fs::write(folder.join("zoom-200-outside-window.csv"), out).unwrap();
     let (mut harness, _fake) = open(Screen::Line, Theme::Light, WINDOW, 1.0, false);
     let allowed = harness.ctx.options(|options| options.zoom_with_keyboard);
     let before = harness.ctx.zoom_factor();
     harness.key_press_modifiers(Modifiers::COMMAND, Key::Plus);
     harness.run();
     let after = harness.ctx.zoom_factor();
-    let text = format!("zoom_with_keyboard : {allowed}\nfacteur de zoom avant Ctrl et + : {before}\naprès : {after}\n");
+    let text = format!("zoom_with_keyboard: {allowed}\nzoom factor before Ctrl and +: {before}\nafter: {after}\n");
     print!("{text}");
-    fs::write(folder.join("zoom-clavier.txt"), text).unwrap();
+    fs::write(folder.join("zoom-keyboard.txt"), text).unwrap();
 }
 
 /// The screens at 100 %, light and dark, then the focus ring at the keyboard on a tab's cross, a
@@ -62,7 +62,7 @@ fn looks() {
             let (mut harness, _fake) = open(screen, theme, WINDOW, 1.0, true);
             harness.render().expect("drawn").save(captures.join(format!("{}-{}.png", screen.name(), theme_name(theme)))).unwrap();
         }
-        for (screen, name, file) in [(Screen::Line, "Fermer l'onglet", "focus-croix"), (Screen::Settings(Section::Link), "8", "focus-choix"), (Screen::Terminal, "Écran du terminal", "focus-terminal")] {
+        for (screen, name, file) in [(Screen::Line, "Fermer l'onglet", "focus-cross"), (Screen::Settings(Section::Link), "8", "focus-choice"), (Screen::Terminal, "Écran du terminal", "focus-terminal")] {
             let (mut harness, _fake) = open(screen, theme, WINDOW, 1.0, true);
             unfocus(&mut harness);
             for _ in 0..MOST_TABS {

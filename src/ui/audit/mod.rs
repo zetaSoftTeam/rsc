@@ -197,9 +197,9 @@ fn open(screen: Screen, theme: Theme, size: Vec2, scale: f32, drawn: bool) -> (H
         }
         _ => {
             fake.device_sends(b"\x1b[0;32mI (312) boot: ESP-IDF v5.3 2nd stage bootloader\x1b[0m\r\n");
-            fake.device_sends(b"\x1b[0;33mW (847) wifi: aucun point d'acces enregistre\x1b[0m\r\n");
-            fake.device_sends("prêt, tapez help\r\n".as_bytes());
-            fake.device_sends(b"\x1b[0;31mE (22410) i2c: delai depasse sur 0x44\x1b[0m\r\n");
+            fake.device_sends(b"\x1b[0;33mW (847) wifi: no access point saved, retrying in 5 s\x1b[0m\r\n");
+            fake.device_sends(b"ready, type help\r\n");
+            fake.device_sends(b"\x1b[0;31mE (22410) i2c: timeout on 0x44\x1b[0m\r\n");
             until(&mut harness, "lines", |app| app.sessions[0].console.text(super::Shown::default()).contains("0x44"));
         }
     }
@@ -253,7 +253,7 @@ impl Element {
         } else if !self.value.is_empty() {
             self.value.clone()
         } else {
-            format!("{:?} sans nom en {:.0}, {:.0}", self.role, self.rect.min.x, self.rect.min.y)
+            format!("{:?} without a name at {:.0}, {:.0}", self.role, self.rect.min.x, self.rect.min.y)
         }
     }
 }

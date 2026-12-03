@@ -10,16 +10,16 @@ fn findings(element: &Element, all: &[Element], window: Rect) -> Vec<String> {
         return found;
     }
     if element.name.trim().is_empty() && element.value.trim().is_empty() {
-        found.push("sans nom (4.1.2)".to_owned());
+        found.push("no name (4.1.2)".to_owned());
     }
     if format!("{}{}", element.name, element.value).chars().any(|c| ('\u{E000}'..='\u{F8FF}').contains(&c)) {
-        found.push("un glyphe d'icône dans le nom ou la valeur (4.1.2)".to_owned());
+        found.push("an icon's glyph in the name or the value (4.1.2)".to_owned());
     }
     if matches!(element.role, Role::TextInput | Role::MultilineTextInput | Role::SearchInput) && element.name.trim().is_empty() {
-        found.push(if element.placeholder.is_empty() { "champ sans libellé (3.3.2)".to_owned() } else { "texte d'exemple seul, sans libellé (3.3.2)".to_owned() });
+        found.push(if element.placeholder.is_empty() { "field without a label (3.3.2)".to_owned() } else { "placeholder alone, without a label (3.3.2)".to_owned() });
     }
     if !window.contains_rect(element.rect) {
-        found.push("hors de la fenêtre, en tout ou en partie".to_owned());
+        found.push("outside the window, wholly or partly".to_owned());
     }
     // A label is text that can be selected, not a control: 2.5.8 is about controls.
     let control = |element: &Element| element.target() && element.role != Role::Label;
@@ -32,8 +32,8 @@ fn findings(element: &Element, all: &[Element], window: Rect) -> Vec<String> {
             .find(|other| if other.small() { other.rect.center().distance(center) < 24.0 } else { other.rect.distance_to_pos(center) < 12.0 });
         let size = format!("{:.0}×{:.0}", element.rect.width(), element.rect.height());
         found.push(match near {
-            None => format!("cible de {size}, sous 24×24, espacée assez (2.5.8)"),
-            Some(other) => format!("cible de {size}, sous 24×24, trop près de « {} » (2.5.8)", other.called()),
+            None => format!("target of {size}, under 24×24, spaced enough (2.5.8)"),
+            Some(other) => format!("target of {size}, under 24×24, too close to \"{}\" (2.5.8)", other.called()),
         });
     }
     found
@@ -43,7 +43,7 @@ fn findings(element: &Element, all: &[Element], window: Rect) -> Vec<String> {
 #[test]
 #[ignore = "a measure of accessibility, run by hand"]
 fn tree() {
-    let header = "ecran;role;nom;valeur;texte d'exemple;x;y;largeur;hauteur;cible;focalisable;constats\n";
+    let header = "screen;role;name;value;placeholder;x;y;width;height;target;focusable;findings\n";
     let (mut all_rows, mut found_rows) = (String::from(header), String::from(header));
     let window = Rect::from_min_size(Pos2::ZERO, WINDOW);
     for screen in Screen::all() {
@@ -64,8 +64,8 @@ fn tree() {
                 element.rect.min.y,
                 element.rect.width(),
                 element.rect.height(),
-                if element.click { "oui" } else { "non" },
-                if element.focus { "oui" } else { "non" },
+                if element.click { "yes" } else { "no" },
+                if element.focus { "yes" } else { "no" },
                 cell(&found.join(" · "))
             );
             all_rows.push_str(&row);
@@ -74,11 +74,11 @@ fn tree() {
                 found_rows.push_str(&row);
             }
         }
-        println!("{} : {} éléments, {targets} cibles, {wrong} avec un constat", screen.name(), elements.len());
+        println!("{}: {} elements, {targets} targets, {wrong} with a finding", screen.name(), elements.len());
     }
     let folder = folder();
-    fs::write(folder.join("arbre.csv"), all_rows).unwrap();
-    fs::write(folder.join("arbre-constats.csv"), found_rows).unwrap();
+    fs::write(folder.join("tree.csv"), all_rows).unwrap();
+    fs::write(folder.join("tree-findings.csv"), found_rows).unwrap();
 }
 
 /// Each control has a name, no name or value is an icon's glyph, and the pill is there once.
@@ -100,7 +100,7 @@ fn every_control_has_a_name() {
         let mut wrong = Vec::new();
         for element in &all {
             if format!("{}{}", element.name, element.value).chars().any(|c| ('\u{E000}'..='\u{F8FF}').contains(&c)) {
-                wrong.push(format!("glyphe : {:?} {}", element.role, element.called()));
+                wrong.push(format!("glyph: {:?} {}", element.role, element.called()));
             }
             if !element.target() || matches!(element.role, Role::Label | Role::TextRun) || !window.intersects(element.rect) {
                 continue;
@@ -110,7 +110,7 @@ fn every_control_has_a_name() {
                 continue;
             }
             if element.name.trim().is_empty() {
-                wrong.push(format!("sans nom : {}", element.called()));
+                wrong.push(format!("no name: {}", element.called()));
             }
         }
         let pills = all.iter().filter(|element| element.name.starts_with("Profil Carte Nano")).count();

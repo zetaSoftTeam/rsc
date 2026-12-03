@@ -59,15 +59,15 @@ fn walk(harness: &mut Harness<'static, App>, screen: &str, order: &mut String, m
         harness.key_press(Key::Tab);
         harness.run();
         let Some(element) = elements(harness).into_iter().find(|element| element.focused) else {
-            writeln!(order, "{screen};{step};·;\"(aucun focus)\";;;;;;;;").unwrap();
+            writeln!(order, "{screen};{step};·;\"(no focus)\";;;;;;;;").unwrap();
             continue;
         };
         if seen.first() == Some(&element.id) {
-            writeln!(order, "{screen};{step};·;\"(retour au premier)\";;;;;;;;").unwrap();
+            writeln!(order, "{screen};{step};·;\"(back to the first)\";;;;;;;;").unwrap();
             break;
         }
         if seen.last() == Some(&element.id) {
-            writeln!(order, "{screen};{step};·;\"(le focus ne bouge plus)\";;;;;;;;").unwrap();
+            writeln!(order, "{screen};{step};·;\"(the focus no longer moves)\";;;;;;;;").unwrap();
             break;
         }
         let hidden = settings.as_ref().is_some_and(|(rect, inside)| !inside.contains(&element.id) && rect.contains_rect(element.rect));
@@ -81,7 +81,7 @@ fn walk(harness: &mut Harness<'static, App>, screen: &str, order: &mut String, m
             element.rect.min.y,
             element.rect.width(),
             element.rect.height(),
-            if hidden { "oui" } else { "non" }
+            if hidden { "yes" } else { "no" }
         )
         .unwrap();
         seen.push(element.id);
@@ -89,7 +89,7 @@ fn walk(harness: &mut Harness<'static, App>, screen: &str, order: &mut String, m
     for element in before.iter().filter(|element| element.focus && window.intersects(element.rect) && !seen.contains(&element.id)) {
         writeln!(missed, "{screen};{:?};{}", element.role, cell(&element.name)).unwrap();
     }
-    println!("{screen} : {} éléments atteints au clavier", seen.len());
+    println!("{screen}: {} elements reached by the keyboard", seen.len());
 }
 
 /// Tab through the window and the settings, in both themes; then the keys that could leave the
@@ -98,21 +98,21 @@ fn walk(harness: &mut Harness<'static, App>, screen: &str, order: &mut String, m
 #[ignore = "a measure of accessibility, run by hand on a machine with a GPU"]
 fn keyboard() {
     let folder = folder();
-    let mut order = String::from("ecran;pas;role;nom;x;y;largeur;hauteur;pixels changes;pixels changes a 3:1 ou plus;plus grand ecart;cache sous la fenetre des reglages\n");
-    let mut missed = String::from("ecran;role;nom\n");
+    let mut order = String::from("screen;step;role;name;x;y;width;height;pixels changed;pixels changed at 3:1 or more;largest gap;hidden under the settings window\n");
+    let mut missed = String::from("screen;role;name\n");
     for theme in [Theme::Light, Theme::Dark] {
         for screen in [Screen::Line, Screen::Curves, Screen::Terminal, Screen::Settings(Section::Link)] {
             let (mut harness, _fake) = open(screen, theme, WINDOW, 1.0, true);
             walk(&mut harness, &format!("{}-{}", screen.name(), theme_name(theme)), &mut order, &mut missed);
         }
     }
-    fs::write(folder.join("clavier-ordre.csv"), order).unwrap();
-    fs::write(folder.join("clavier-jamais-atteints.csv"), missed).unwrap();
+    fs::write(folder.join("keyboard-order.csv"), order).unwrap();
+    fs::write(folder.join("keyboard-never-reached.csv"), missed).unwrap();
 
-    let mut cases = String::from("cas;touche;resultat\n");
+    let mut cases = String::from("case;key;result\n");
     // The terminal's screen keeps Tab, the arrows and Escape for the device: does a key leave it?
     let (mut harness, fake) = open(Screen::Terminal, Theme::Light, WINDOW, 1.0, false);
-    let keys = [("Tab", Modifiers::NONE, Key::Tab), ("Maj+Tab", Modifiers::SHIFT, Key::Tab), ("Échap", Modifiers::NONE, Key::Escape), ("Ctrl+Tab", Modifiers::CTRL, Key::Tab), ("F6", Modifiers::NONE, Key::F6)];
+    let keys = [("Tab", Modifiers::NONE, Key::Tab), ("Shift+Tab", Modifiers::SHIFT, Key::Tab), ("Escape", Modifiers::NONE, Key::Escape), ("Ctrl+Tab", Modifiers::CTRL, Key::Tab), ("F6", Modifiers::NONE, Key::F6)];
     for (name, modifiers, key) in keys {
         harness.get_by_label("Écran du terminal").click();
         harness.run();
@@ -126,15 +126,15 @@ fn keyboard() {
         }
         let still = elements(&harness).iter().any(|element| element.focused && element.name == "Écran du terminal");
         let bytes = fake.written()[sent..].to_vec();
-        writeln!(cases, "sortir de l'écran du terminal;{name};{} ; envoyé à l'appareil : {bytes:02X?}", if still { "le focus reste sur l'écran" } else { "le focus quitte l'écran" }).unwrap();
+        writeln!(cases, "leave the terminal's screen;{name};{}; sent to the device: {bytes:02X?}", if still { "the focus stays on the screen" } else { "the focus leaves the screen" }).unwrap();
     }
     // The separation of the console and the curves: reached, named, moved by keys?
     let (mut harness, _fake) = open(Screen::Curves, Theme::Light, WINDOW, 1.0, false);
     let split = elements(&harness).into_iter().find(|element| element.focus && element.rect.height() <= 12.0 && element.rect.width() > 300.0);
     match split {
-        None => writeln!(cases, "séparation console et courbes;·;absente de l'arbre ou sans focus").unwrap(),
+        None => writeln!(cases, "separation of the console and the plot;·;not in the tree, or without focus").unwrap(),
         Some(split) => {
-            writeln!(cases, "séparation console et courbes;·;dans l'arbre : rôle {:?}, nom « {} », {:.0}×{:.0}", split.role, split.name, split.rect.width(), split.rect.height()).unwrap();
+            writeln!(cases, "separation of the console and the plot;·;in the tree: role {:?}, name \"{}\", {:.0}×{:.0}", split.role, split.name, split.rect.width(), split.rect.height()).unwrap();
             let id = split.id;
             for key in [Key::ArrowUp, Key::ArrowDown, Key::PageUp, Key::PageDown] {
                 harness.get_by(move |node| node.locate().0 == id).focus();
@@ -144,11 +144,11 @@ fn keyboard() {
                 harness.key_press(key);
                 harness.run();
                 let after = harness.state().sessions[0].plot_share;
-                writeln!(cases, "séparation console et courbes;{key:?};focus pris : {} ; part des courbes {before:.3} puis {after:.3}", if focused { "oui" } else { "non" }).unwrap();
+                writeln!(cases, "separation of the console and the plot;{key:?};focus taken: {}; share of the plot {before:.3} then {after:.3}", if focused { "yes" } else { "no" }).unwrap();
             }
         }
     }
-    fs::write(folder.join("clavier-cas.csv"), cases).unwrap();
+    fs::write(folder.join("keyboard-cases.csv"), cases).unwrap();
 }
 
 /// Tab from nothing focused, until the focus comes back to the first element, stays put, or
