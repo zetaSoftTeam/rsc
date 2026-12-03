@@ -134,4 +134,4 @@ Its code holds no `unsafe` (`#![forbid(unsafe_code)]`). What a device sends is b
 - the lines, the curves and the history have a maximum size;
 - a curve name written as a formula (`@SUM(1)`) leaves the CSV as text.
 
-The last `cargo audit` (02/12/2026, 1 596 advisories) finds no known vulnerability, vt100, vte and what checks for updates included; it gives 6 warnings: 5 packages no longer maintained, and one version withdrawn from crates.io (`pin-project-lite` 0.2.17). The CI runs it at each push. A known defect of vte 0.15.0 (a character lost after a character cut between two reads) is worked around in RSC.
+The CI checks the dependencies against the RustSec advisories at each push: a known vulnerability fails it; an unmaintained package only warns. A known defect of vte 0.15.0 (a character lost after a character cut between two reads) is worked around in RSC.

@@ -2,7 +2,7 @@
 
 # RSC · Rust Serial Console
 
-**The ultimate serial console for boards, sensors and modems.**
+**A desktop serial console for boards, sensors and modems: several ports at once, profiles, curves and a full terminal mode.**
 
 [![CI](https://github.com/zetaSoftTeam/rsc/actions/workflows/ci.yml/badge.svg)](https://github.com/zetaSoftTeam/rsc/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/zetaSoftTeam/rsc)](https://github.com/zetaSoftTeam/rsc/releases/latest)
@@ -51,7 +51,7 @@ With [Rust](https://rustup.rs) 1.100 or later:
 - **Curves** of the measures a device writes (`temp=21.5 hum=40`, the Arduino plotter's format), in one or two charts, exported as CSV.
 - **A full terminal mode**: shells, vi, menus, 256 and direct colours, line drawing.
 - **A library of profiles**, each with all its link and display values.
-- **Keyboard and screen readers**: audited against WCAG 2.2 AA.
+- **Keyboard and screen readers**: checked against WCAG 2.2 AA by automated tests.
 - **French or English**, light or dark.
 - **The network for updates only**: at each start, and when you click **Check for updates** in About, RSC sends one request to GitHub for its latest version. A switch in About turns the check at start off. Nothing else goes out.
 - **No `unsafe`** in RSC's own code.

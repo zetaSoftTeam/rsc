@@ -1,6 +1,7 @@
 //! RSC (Rust Serial Console): a desktop serial terminal. Pick a port, set the link, read what the
-//! device sends as text or as bytes, send it lines or files, copy, save or journal the console, name
-//! each device with what it changes of the general profile, and hold several ports at once.
+//! device sends as text or as bytes, send it lines or files, copy, save or journal the console, keep
+//! a library of profiles and name USB devices, found on any port with their profile, and hold several
+//! ports at once.
 //!
 //! The window is in `ui`; everything else knows nothing of it, and is tested without it.
 

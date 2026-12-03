@@ -4,7 +4,9 @@
 name = "rsc"
 version = "0.2.0"
 edition = "2024"
-description = "RSC, a desktop serial terminal: pick a port, set the link, read what the device sends as text or bytes, send it lines or files, name each device with what it changes of the general profile, several ports at once"
+# The oldest Rust RSC is built with: the one of this machine, older ones not tried.
+rust-version = "1.100"
+description = "RSC, a desktop serial terminal: pick a port, set the link, read what the device sends as text or bytes, send it lines or files, keep a library of profiles and name USB devices, found on any port with their profile, several ports at once"
 # Eclipse Public License 2.0, with no Secondary License: LICENSE.
 license = "EPL-2.0"
 # Where its source code is: the window's "About" section and RSC's own notice say it.
@@ -57,8 +59,9 @@ warnings = "deny"
 [lints.clippy]
 all = { level = "deny", priority = -1 }
 
-# The whole program optimized at once: 10.1 MB instead of 11.9 under Windows (17/11/2026), for a
-# release rebuild of about a minute instead of a few seconds.
+# The whole program optimized at once: 10.1 MB instead of 11.9 under Windows (17/11/2026, before the
+# check for updates), for a release rebuild of about a minute instead of a few seconds (62 s after a
+# change of RSC's code, on an Apple M1 Pro, 2026-12-03).
 [profile.release]
 strip = true
 lto = "fat"

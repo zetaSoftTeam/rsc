@@ -22,7 +22,7 @@ RSC is built from its sources with Rust (1.100 or later).
 | macOS | `./build.sh`, or `./build.sh --run` | `build/macos/RSC.app`, with its icon, signed ad hoc | same |
 
 - **The builds with zig** (`--linux-x86`, `--linux-arm64`) need `cargo-zigbuild` and zig (variable `ZIG`), and for arm64 `rustup target add aarch64-unknown-linux-gnu`.
-- **The release build** optimises the whole program at once (LTO): a smaller executable, for a rebuild of about two minutes.
+- **The release build** optimises the whole program at once (LTO): a smaller executable, for a rebuild of about a minute (62 s after a change of RSC's code, on an Apple M1 Pro, on 2026-12-03).
 - **`build.ps1`** refuses to replace `build\rsc.exe`, to install or to uninstall while RSC is open.
 
 **Installing from source**
@@ -95,7 +95,7 @@ Measured on 19/11/2026 on a single build, on an AMD Ryzen AI 7 350 under Windows
 
 | Measure | Result |
 |---|---|
-| Executable | 11.6 MB under Windows, 17.0 MB under Linux x86, 15.0 MB under Linux arm64, 0.7 MB of which for the licence notices |
+| Executable | 11.6 MB under Windows, 17.0 MB under Linux x86, 15.0 MB under Linux arm64, 0.7 MB of which for the licence notices; measured before the check for updates. Under macOS arm64, with it: 10.9 MB (2026-12-03) |
 | Start to RSC's window | 111.1 ms (107.5 to 115.2) |
 | Rest, one tab without a port, line mode | 8.6 ms of processor per second (5.5 to 8.6); 102.7 MB of private memory |
 | Rest, one tab without a port, terminal mode | 7.8 ms of processor per second (7.8 to 12.5); 102.7 MB of private memory |
