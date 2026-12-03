@@ -7,6 +7,7 @@ mod files;
 mod link;
 mod profiles;
 mod terminal;
+mod updates;
 mod window;
 
 use std::fs;

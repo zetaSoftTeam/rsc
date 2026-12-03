@@ -94,9 +94,11 @@ fn pairs() -> Vec<Pair> {
         add("choix segmenté : texte du choix retenu", p.on_primary, p.primary, Text);
         add("choix segmenté : texte des autres choix", p.text, p.field, Text);
         add("lien sur la carte (« À propos » : zetasoft.fr)", visuals.hyperlink_color, p.card, Text);
+        add("signe d'une nouvelle version : version et flèche sur l'accent", p.on_primary, p.accent, Text);
         // Components and graphics.
         add("bord d'un contrôle (liste, champ, case) contre la carte", control, p.card, Graphic);
         add("bord d'un contrôle contre son fond", control, p.field, Graphic);
+        add("signe d'une nouvelle version contre la carte", p.accent, p.card, Graphic);
         // Information : the edge tells the field, not its fill.
         add("fond d'un champ contre la carte · information : son bord le distingue", p.field, p.card, Info);
         add("contour de survol (accent) contre la carte", p.accent, p.card, Graphic);

@@ -18,7 +18,7 @@ use super::icons::{self, Icon};
 use super::theme::{self, CONTROL_HEIGHT, Palette, Tone};
 use super::top;
 use super::widgets;
-use super::Check;
+use super::updates::Updates;
 use crate::ports::PortInfo;
 use crate::settings::{NameError, Profile, Settings};
 use application::{about, look};
@@ -155,8 +155,6 @@ pub struct Window {
     about_saved: Option<(String, bool)>,
     /// A component was just chosen: the section scrolls down to its licence.
     about_reveal: bool,
-    /// "Check for updates": asked of a thread, or what it found.
-    about_update: Option<application::Checking>,
     /// The section whose row the list of sections brought into view: a section chosen since, or a
     /// window just opened, is brought once, then the list scrolls freely.
     section_shown: Option<Section>,
@@ -166,12 +164,6 @@ impl Window {
     /// Opened on the profile of the tab in front.
     pub fn for_tab(settings: &Settings, tab: usize) -> Self {
         Self { profile: settings.profile_name_of(tab).map(str::to_owned), ..Self::default() }
-    }
-
-    /// Whether "Check for updates" has its answer.
-    #[cfg(test)]
-    pub fn update_found(&self) -> bool {
-        matches!(self.about_update, Some(application::Checking::Found(_)))
     }
 
     /// Opened on a section, on a profile.
@@ -207,8 +199,8 @@ pub(super) fn name_problem(error: NameError) -> String {
 }
 
 /// Shows the window over the tab `active`, with the ports of the machine, the file the settings are
-/// kept in, and what "Check for updates" asks: false once it is closed.
-pub fn show(ctx: &egui::Context, window: &mut Window, settings: &mut Settings, active: usize, ports: &[PortInfo], path: Option<&Path>, check: &Check) -> bool {
+/// kept in, and the check for updates: false once it is closed.
+pub fn show(ctx: &egui::Context, window: &mut Window, settings: &mut Settings, active: usize, ports: &[PortInfo], path: Option<&Path>, updates: &mut Updates) -> bool {
     let mut close = false;
     if window.profile.as_deref().is_some_and(|name| settings.find_profile(name).is_none()) {
         window.profile = None;
@@ -256,7 +248,7 @@ pub fn show(ctx: &egui::Context, window: &mut Window, settings: &mut Settings, a
                         Section::Profiles => profiles(ui, window, settings),
                         Section::Devices => devices(ui, window, settings, active, ports),
                         Section::Look => look(ui, settings),
-                        Section::About => about(ui, window, check),
+                        Section::About => about(ui, window, settings, updates),
                         section => edit_profile(ui, window, settings, section),
                     }
                 });

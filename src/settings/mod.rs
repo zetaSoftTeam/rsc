@@ -99,10 +99,18 @@ pub struct Settings {
     pub theme: Theme,
     #[serde(skip_serializing_if = "is_default")]
     pub language: Language,
+    /// A check for updates at each start: one request to GitHub for its latest version. Written only
+    /// when it is off.
+    #[serde(skip_serializing_if = "is_true")]
+    pub check_at_start: bool,
 }
 
 fn is_default<T: Default + PartialEq>(value: &T) -> bool {
     *value == T::default()
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
 }
 
 /// A profile in the file, the general one or one of the library: only what differs from the
@@ -123,7 +131,7 @@ mod by_differences {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { general: Profile::default(), profiles: Vec::new(), devices: Vec::new(), tabs: vec![Tab::default()], active: 0, theme: Theme::default(), language: Language::default() }
+        Self { general: Profile::default(), profiles: Vec::new(), devices: Vec::new(), tabs: vec![Tab::default()], active: 0, theme: Theme::default(), language: Language::default(), check_at_start: true }
     }
 }
 

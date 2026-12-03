@@ -1,6 +1,6 @@
-//! Whether a newer RSC is out, asked of GitHub when the user clicks, never by itself. The request
-//! is one GET of the latest release; reading its answer and comparing the versions are apart from
-//! it, and tested without a network.
+//! Whether a newer RSC is out, asked of GitHub at each start unless the settings turn it off, and
+//! when the user clicks "Check for updates". The request is one GET of the latest release; reading
+//! its answer and comparing the versions are apart from it, and tested without a network.
 
 use std::time::Duration;
 

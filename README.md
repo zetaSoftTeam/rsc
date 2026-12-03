@@ -53,7 +53,8 @@ With [Rust](https://rustup.rs) 1.100 or later:
 - **A library of profiles**, each with all its link and display values.
 - **Keyboard and screen readers**: audited against WCAG 2.2 AA.
 - **French or English**, light or dark.
-- **No network connection** of its own: only **Check for updates**, in About, asks GitHub for the latest version, when you click it. No `unsafe` code.
+- **The network for updates only**: at each start, and when you click **Check for updates** in About, RSC sends one request to GitHub for its latest version. A switch in About turns the check at start off. Nothing else goes out.
+- **No `unsafe`** in RSC's own code.
 
 | Curves of the measures, in two charts | The terminal mode: a device's menu |
 |---|---|

@@ -142,7 +142,8 @@ The drawing handles only the visible lines, and the folding of long lines follow
 | `src/ui/mod.rs` | the window: its public parts, a tab's state (`Session`), `App`, its making, its step (`tick`) and its drawing from top to bottom, the link with eframe |
 | `src/ui/session.rs` | a tab's link: its port's events, open, close, reconnect, send a line, the lines given to the curves and the journal; add and close a tab; save the settings |
 | `src/ui/files.rs` | the files: the save window and its types, export or copy the console, the journal, the curves' CSV, send a file |
-| `src/ui/top.rs` | the top of the window: tabs, connection bar, baud rate, state line and switches |
+| `src/ui/top.rs` | the top of the window: tabs, the sign of a newer version, connection bar, baud rate, state line and switches |
+| `src/ui/updates.rs` | the check for updates, shared by the sign and About: asked at start and at a click, its answer kept |
 | `src/ui/pill.rs` | the profile pill and its menu: choose a profile of the library, make one from the current one, name the device |
 | `src/ui/middle.rs` | the middle: console or terminal, curves, separation, the terminal's line of shortcuts |
 | `src/ui/bottom.rs` | the bottom: send line and actions |
@@ -182,7 +183,7 @@ The drawing handles only the visible lines, and the folding of long lines follow
 | serde, serde_json | 1.0.229, 1.0.151 | the settings |
 | rfd | 0.15.4 | the system's file windows |
 | chrono | 0.4.45 | the local time |
-| ureq | 3.5.2 | **Check for updates**: one HTTPS request to GitHub, at a click, through rustls and its ring cryptography, Mozilla's roots built in (webpki-roots), without OpenSSL or gzip |
+| ureq | 3.5.2 | **Check for updates**: one HTTPS request to GitHub, at start and at a click, through rustls and its ring cryptography, Mozilla's roots built in (webpki-roots), without OpenSSL or gzip |
 | winit (Linux) | 0.30.13 | under Wayland, the title bar the window draws itself |
 | winresource (Windows, build) | 0.1.31 | the icon of `rsc.exe` |
 | egui_kittest, ab_glyph (tests) | 0.36.2, 0.2.32 | the window driven without a screen; the fonts' tables |

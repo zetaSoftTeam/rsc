@@ -2,9 +2,8 @@
 
 use eframe::egui::{self, Align, RichText};
 
-use std::sync::mpsc::{self, Receiver, TryRecvError};
-
-use super::{CONTROL_HEIGHT, Check, NAME_WIDTH, PROFILE_WIDTH, Palette, Tone, Window, theme, widgets};
+use super::{CONTROL_HEIGHT, NAME_WIDTH, PROFILE_WIDTH, Palette, Tone, Updates, Window, theme, widgets};
+use super::super::updates::Checking;
 use super::rows::plain_row;
 use crate::licences;
 use crate::settings::{Language, Settings, Theme};
@@ -13,16 +12,10 @@ use crate::update::{self, Failure, Outcome};
 /// zetaSoft's logo in "About": 48 points, its whole 96 pixels on a screen of 2 pixels a point.
 const LOGO_SIDE: f32 = 48.0;
 
-/// "Check for updates": asked of a thread, or what it found.
-pub(super) enum Checking {
-    Asked(Receiver<Outcome>),
-    Found(Outcome),
-}
-
-/// RSC, its version, who makes it, whether a newer version is out (asked of `check` at a click),
+/// RSC, its version, who makes it, whether a newer version is out (at start, or at a click),
 /// and the licences of what it is made of: each component, the texts of its licence at a click,
 /// and the whole record written to a file. The record is read the first time this section shows.
-pub(super) fn about(ui: &mut egui::Ui, window: &mut Window, check: &Check) {
+pub(super) fn about(ui: &mut egui::Ui, window: &mut Window, settings: &mut Settings, updates: &mut Updates) {
     let dark = ui.visuals().dark_mode;
     let palette = Palette::of(dark);
     let notices = licences::bundled();
@@ -37,7 +30,7 @@ pub(super) fn about(ui: &mut egui::Ui, window: &mut Window, check: &Check) {
         });
     });
     ui.add_space(4.0);
-    updates(ui, window, check);
+    update_rows(ui, settings, updates);
     ui.add_space(4.0);
     // RSC's own licence, its text carried as the components' are.
     ui.label(format!("© {} {} · Eclipse Public License 2.0 (EPL-2.0)", licences::YEAR, licences::HOLDER));
@@ -120,29 +113,20 @@ pub(super) fn about(ui: &mut egui::Ui, window: &mut Window, check: &Check) {
     });
 }
 
-/// "Check for updates" and what it found, on one row: the button, then the state. Nothing goes out
-/// without the click; while GitHub is asked, a click more asks nothing. The state is one status for
-/// screen readers, announced politely when its words change (WCAG 4.1.3); a newer version comes
-/// with a link to its page.
-fn updates(ui: &mut egui::Ui, window: &mut Window, check: &Check) {
+/// "Check for updates" and what it found, on one row: the button, then the state; under them, the
+/// technical detail of a failure on a line of its own, then the switch of the check at start. While
+/// GitHub is asked, a click more asks nothing. The state is one status for screen readers, announced
+/// politely when its words change (WCAG 4.1.3); a newer version comes with a link to its page.
+fn update_rows(ui: &mut egui::Ui, settings: &mut Settings, updates: &mut Updates) {
     let dark = ui.visuals().dark_mode;
     let palette = Palette::of(dark);
-    if let Some(Checking::Asked(answer)) = &window.about_update {
-        match answer.try_recv() {
-            Ok(found) => window.about_update = Some(Checking::Found(found)),
-            Err(TryRecvError::Disconnected) => window.about_update = Some(Checking::Found(Outcome::Failed(Failure::Unreachable("the check stopped".into())))),
-            Err(TryRecvError::Empty) => (),
-        }
-    }
     ui.horizontal(|ui| {
-        let button = theme::secondary_button(ui, t!("Vérifier les mises à jour", "Check for updates"), true).on_hover_text(t!(
-            "Demande à GitHub la dernière version publiée de RSC : rien ne part sans ce clic.",
-            "Asks GitHub for the latest version of RSC published: nothing goes out without this click."
-        ));
-        if button.clicked() && !matches!(window.about_update, Some(Checking::Asked(_))) {
-            window.about_update = Some(ask(ui.ctx(), check));
+        let button = theme::secondary_button(ui, t!("Vérifier les mises à jour", "Check for updates"), true)
+            .on_hover_text(t!("Demande à GitHub la dernière version publiée de RSC.", "Asks GitHub for the latest published version of RSC."));
+        if button.clicked() {
+            updates.ask(ui.ctx(), false);
         }
-        let Some(state) = &window.about_update else {
+        let Some(state) = updates.shown() else {
             return;
         };
         let (said, color) = match state {
@@ -167,28 +151,27 @@ fn updates(ui: &mut egui::Ui, window: &mut Window, check: &Check) {
             widgets::link(ui, t!("Page de la version", "The release's page"), update::PAGE);
         }
     });
-}
-
-/// A check for updates asked of a thread of its own, the window woken when it is answered.
-fn ask(ctx: &egui::Context, check: &Check) -> Checking {
-    let (give, answer) = mpsc::channel();
-    let (check, ctx) = (std::sync::Arc::clone(check), ctx.clone());
-    let started = std::thread::Builder::new().name("update-check".into()).spawn(move || {
-        // The window may be closed by then: nobody to tell.
-        let _ = give.send(check());
-        ctx.request_repaint();
-    });
-    match started {
-        Ok(_) => Checking::Asked(answer),
-        Err(error) => Checking::Found(Outcome::Failed(Failure::Unreachable(error.to_string()))),
+    // What the system said, for whoever looks for the cause: apart from the sentence, muted.
+    if let Some(Checking::Found(Outcome::Failed(Failure::Unreachable(detail)))) = updates.shown() {
+        ui.label(RichText::new(tr!("Détail technique : {detail}", "Technical detail: {detail}")).color(palette.muted));
     }
+    widgets::switch(
+        ui,
+        &mut settings.check_at_start,
+        t!("Vérifier les mises à jour à l'ouverture", "Check for updates at start"),
+        t!(
+            "À chaque ouverture, RSC demande à GitHub sa dernière version publiée. Coupé : seulement au clic du bouton.",
+            "At each start, RSC asks GitHub for its latest published version. Off: only when you click the button."
+        ),
+    );
 }
 
 /// Why a check found nothing, said.
 fn reason(failure: &Failure) -> String {
     match failure {
         Failure::Timeout => tr!("pas de réponse de GitHub en {} s", "no answer from GitHub within {} s", update::DEADLINE.as_secs()),
-        Failure::Unreachable(detail) => tr!("GitHub injoignable ({detail})", "GitHub could not be reached ({detail})"),
+        // Its detail goes on a line of its own.
+        Failure::Unreachable(_) => t!("GitHub injoignable", "GitHub could not be reached").to_owned(),
         Failure::Limited => t!("GitHub limite les vérifications sans compte à 60 par heure, réessayez plus tard", "GitHub allows 60 checks an hour without an account, try again later").to_owned(),
         Failure::Status(status, message) if message.is_empty() => tr!("GitHub répond {status}", "GitHub answers {status}"),
         Failure::Status(status, message) => tr!("GitHub répond {status} ({message})", "GitHub answers {status} ({message})"),

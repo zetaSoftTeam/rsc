@@ -14,6 +14,7 @@ mod settings_window;
 mod terminal_view;
 mod theme;
 mod top;
+mod updates;
 mod widgets;
 #[cfg(test)]
 mod audit;
@@ -78,7 +79,7 @@ pub fn now() -> Time {
 /// What wakes the window from a thread: it draws again.
 type Wake = Box<dyn Fn() + Send>;
 
-/// What "Check for updates" finds: GitHub asked, or what a test gives. Called on a thread of its own.
+/// What a check for updates finds: GitHub asked, or what a test gives. Called on a thread of its own.
 pub type Check = std::sync::Arc<dyn Fn() -> Outcome + Send + Sync>;
 
 /// What the tabs talk to: the machine's ports, or those a test plays. It starts each tab's thread,
@@ -228,6 +229,8 @@ pub struct App {
     /// One per tab of the settings, in the same order.
     sessions: Vec<Session>,
     machine: Machine,
+    /// The check for updates, of the sign beside zetaSoft's logo and of "About".
+    updates: updates::Updates,
     window: Option<settings_window::Window>,
     /// The pill's menu: the name typed for the device's profile, and why the last one was refused.
     pill_name: String,
@@ -254,6 +257,10 @@ impl App {
             })
             .collect();
         let watch = (machine.watch)(waking(ctx));
+        let mut updates = updates::Updates::new(std::sync::Arc::clone(&machine.check));
+        if settings.check_at_start {
+            updates.ask(ctx, true);
+        }
         // A file of an earlier version, or in another form than this version writes (the general
         // profile in full), is written again at once.
         let rewrite = matches!(loaded, Loaded::Converted(_)) || (loaded == Loaded::Read && path.as_deref().is_some_and(|path| settings.written_otherwise(path)));
@@ -267,6 +274,7 @@ impl App {
             watch,
             sessions,
             machine,
+            updates,
             window: None,
             pill_name: String::new(),
             pill_problem: None,
@@ -322,6 +330,7 @@ impl App {
 
     fn tick(&mut self, ctx: &egui::Context) {
         self.fit_the_screen(ctx);
+        self.updates.poll();
         i18n::set_english(self.settings.language == Language::English);
         // Asked again at each frame: whoever changed it, the settings have the last word.
         let wanted = theme::preference(self.settings.theme);
@@ -404,7 +413,7 @@ impl App {
         });
         if let Some(window) = &mut self.window {
             let active = self.settings.active;
-            if !settings_window::show(&ctx, window, &mut self.settings, active, &self.ports, self.path.as_deref(), &self.machine.check) {
+            if !settings_window::show(&ctx, window, &mut self.settings, active, &self.ports, self.path.as_deref(), &mut self.updates) {
                 self.window = None;
             }
         }

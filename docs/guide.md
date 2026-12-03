@@ -98,7 +98,7 @@ The application's sections, the same whatever the profile:
   - Each card says whether the device is plugged in, its USB identity, and gives its profile in a list (**General** or a profile of the library).
   - It can be renamed, or forgotten (its tabs stay on its last port, with the general profile).
 - **Look**: the system's theme (followed when it changes), light or dark; French or English. Common to all profiles.
-- **About**: RSC's version, who makes it (zetaSoft: its logo and its name open https://zetasoft.fr/ in your browser), **Check for updates** (see [Security](#security)), where its source is, and the licences of the components it is made of (see [Dependencies and licences](development.md#dependencies-and-licences)), which **Find** filters.
+- **About**: RSC's version, who makes it (zetaSoft: its logo and its name open https://zetasoft.fr/ in your browser), **Check for updates** and the switch **Check for updates at start** (see [Security](#security)), where its source is, and the licences of the components it is made of (see [Dependencies and licences](development.md#dependencies-and-licences)), which **Find** filters.
 
 The general profile by default: 115200 bauds, 8 bits, no parity, 1 stop bit, no flow control, DTR and RTS on, line ending LF, echo, colours, minimap, reconnection on. A named device is always followed by its USB identity: it is not a setting.
 
@@ -121,7 +121,11 @@ The files of earlier versions are recognised by the keys only they wrote; a file
 
 ## Security
 
-RSC opens no network connection but one, when you ask for it: **Check for updates**, in About. A click sends one request to GitHub, `https://api.github.com/repos/zetaSoftTeam/rsc/releases/latest`, over HTTPS, with RSC's version as its user agent: GitHub sees your address and that version, nothing else leaves. RSC answers with the latest version published, and a newer one's page opens only at a click on its link. RSC never checks by itself, neither at its start nor in the background.
+RSC connects to the network for one thing only: to know whether a newer version is out. At each start, and when you click **Check for updates** in About, it sends one request to GitHub, `https://api.github.com/repos/zetaSoftTeam/rsc/releases/latest`, over HTTPS, with RSC's version as its user agent: GitHub sees your address and that version, nothing else leaves. The switch **Check for updates at start**, in About, turns the check at start off: RSC then asks only at your click.
+
+When a newer version is out, a sign with its number shows at the left of zetaSoft's logo, at the top right of the window; About says it too. The sign opens the release's page in your browser: RSC downloads nothing itself. A check at start that fails says nothing; a check you asked for says why, with the system's technical detail on a line of its own.
+
+The request goes through the proxy that the variables `ALL_PROXY`, `HTTPS_PROXY` or `HTTP_PROXY` name, if one does; a proxy set only in the system's settings is not used. RSC trusts the root certificates of Mozilla that it carries, not those of the system: behind a company proxy that inspects HTTPS with its own certificate, the check fails (GitHub could not be reached).
 
 Its code holds no `unsafe` (`#![forbid(unsafe_code)]`). What a device sends is bounded:
 

@@ -299,7 +299,7 @@ fn captures_of_about() {
         harness.run();
         harness.render().unwrap().save(folder.join(format!("rsc-{name}-a-propos.png"))).unwrap();
         harness.get_by_label("Vérifier les mises à jour").click();
-        until(&mut harness, "the newer version", |app| app.window.as_ref().is_some_and(settings_window::Window::update_found));
+        until(&mut harness, "the newer version", |app| app.updates.found());
         harness.run();
         harness.render().unwrap().save(folder.join(format!("rsc-{name}-a-propos-maj.png"))).unwrap();
         if let Some(window) = &mut harness.state_mut().window {

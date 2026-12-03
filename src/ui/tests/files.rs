@@ -73,7 +73,7 @@ fn the_about_section_gives_rsc_s_own_licence() {
 }
 
 /// The addresses the last frame asked the system to open.
-fn opened(harness: &Harness<'static, App>) -> Vec<String> {
+pub(super) fn opened(harness: &Harness<'static, App>) -> Vec<String> {
     let commands = &harness.output().platform_output.commands;
     commands.iter().filter_map(|command| if let egui::OutputCommand::OpenUrl(open) = command { Some(open.url.clone()) } else { None }).collect()
 }
@@ -133,7 +133,7 @@ fn the_about_section_s_logo_and_link_open_zetasoft_fr() {
 }
 
 /// Frames until the status of the check for updates says `said`, or the deadline.
-fn until_the_update_says(harness: &mut Harness<'static, App>, said: &str) {
+pub(super) fn until_the_update_says(harness: &mut Harness<'static, App>, said: &str) {
     use egui_kittest::kittest::NodeT;
     let start = Instant::now();
     while !harness.query_all_by_label(said).any(|node| node.accesskit_node().role() == egui::accesskit::Role::Status) {
@@ -159,7 +159,8 @@ fn checking_for_updates_asks_at_a_click_and_says_what_it_found() {
         answers.lock().unwrap().recv().unwrap_or(Outcome::Failed(Failure::Unreadable))
     });
     let path = test_settings("updates");
-    Settings::default().save(&path).unwrap();
+    // The check at start off: this test is that of the button.
+    Settings { check_at_start: false, ..Settings::default() }.save(&path).unwrap();
     let mut harness = Harness::builder().with_size(egui::vec2(1100.0, 720.0)).build_eframe(move |cc| App::new(&cc.egui_ctx, Some(path), machine, clock));
     harness.state_mut().window = Some(settings_window::Window::at(Section::About, None));
     harness.run();
@@ -189,7 +190,7 @@ fn checking_for_updates_asks_at_a_click_and_says_what_it_found() {
         (Failure::Limited, "Vérification impossible : GitHub limite les vérifications sans compte à 60 par heure, réessayez plus tard."),
         (Failure::Status(404, "Not Found".into()), "Vérification impossible : GitHub répond 404 (Not Found)."),
         (Failure::Timeout, "Vérification impossible : pas de réponse de GitHub en 10 s."),
-        (Failure::Unreachable("dns failed".into()), "Vérification impossible : GitHub injoignable (dns failed)."),
+        (Failure::Unreachable("dns failed".into()), "Vérification impossible : GitHub injoignable."),
         (Failure::Unreadable, "Vérification impossible : réponse de GitHub illisible."),
     ] {
         harness.get_by_label("Vérifier les mises à jour").click();

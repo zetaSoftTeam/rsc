@@ -6,6 +6,7 @@ use eframe::egui::{self, CornerRadius, RichText, TextStyle};
 use crate::console::Time;
 use crate::ports::{self, PortInfo};
 use crate::settings::{self, BAUD_RATES, Device};
+use crate::update;
 use super::bottom::ACTION_WIDTH;
 use super::icons;
 use super::pill::{PILL_GUESS, pill_width_id, profile_label};
@@ -43,6 +44,10 @@ const STATE_LINE: &str = "state-line";
 /// WCAG 2.5.8).
 const WINDOW_LOGO: f32 = 24.0;
 
+/// Where the sign of a newer version keeps its width, and the width guessed before it is drawn.
+const SIGN: &str = "update-sign";
+const SIGN_GUESS: f32 = 76.0;
+
 /// The width the state takes on one row, its point included.
 fn state_width(ui: &egui::Ui, pieces: &[Piece]) -> f32 {
     let body = TextStyle::Body.resolve(ui.style());
@@ -73,6 +78,22 @@ fn state_line(ui: &mut egui::Ui, (tone, color): (Tone, egui::Color32), pieces: &
     ui.ctx().accesskit_node_builder(id, |node| node.set_bounds(widgets::bounds(shown.response.rect)));
 }
 
+/// The sign of a newer version, at the left of zetaSoft's logo: the version and an arrow up on the
+/// accent, a link to the release's page. Its name holds the version it shows (WCAG 2.5.3), and no
+/// glyph of the arrow.
+fn update_sign(ui: &mut egui::Ui, palette: &Palette, latest: &str) -> egui::Response {
+    let name = tr!("RSC {latest} est disponible : ouvrir la page de la version", "RSC {latest} is available: open the release's page");
+    let sign = ui.add(
+        egui::Button::new((RichText::new(latest).color(palette.on_primary).strong(), icons::ARROW_UP.text(14.0).color(palette.on_primary)))
+            .fill(palette.accent)
+            .corner_radius(CornerRadius::same(12))
+            .min_size(egui::vec2(24.0, 24.0)),
+    );
+    widgets::name(&sign, &name);
+    sign.ctx.accesskit_node_builder(sign.id, |node| node.set_role(egui::accesskit::Role::Link));
+    sign.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(name)
+}
+
 /// The words of the state line, its pieces joined.
 fn words_of(pieces: &[Piece]) -> String {
     pieces.iter().map(|(piece, _, _)| piece.as_str()).collect::<Vec<_>>().join(" ")
@@ -84,6 +105,7 @@ impl App {
         let ctx = ui.ctx().clone();
         let (mut select, mut close, mut add, mut up) = (None, None, false, false);
         let (tone, pieces) = self.state_pieces(self.active(), palette, dark);
+        let newer = self.updates.newer().map(str::to_owned);
         ui.horizontal(|ui| {
             let many = self.sessions.len() > 1;
             for (i, session) in self.sessions.iter().enumerate() {
@@ -119,16 +141,25 @@ impl App {
             }
             // At the right of the tabs: the state of the tab in front, when it does not hold with
             // the switches under the connection bar and holds here (a row more for the console),
-            // then zetaSoft's logo, a link to its site.
+            // then the sign of a newer version when there is one, then zetaSoft's logo, a link to
+            // its site.
             let full = ui.max_rect().width();
             let switches = widgets::measured(ui, egui::Id::new(STATUS_SWITCHES)).unwrap_or(0.0);
             let natural = state_width(ui, &pieces);
-            let logo = WINDOW_LOGO + 2.0 * ui.spacing().item_spacing.x;
+            let sign = if newer.is_some() { widgets::measured(ui, egui::Id::new(SIGN)).unwrap_or(SIGN_GUESS) + ui.spacing().item_spacing.x } else { 0.0 };
+            let logo = WINDOW_LOGO + 2.0 * ui.spacing().item_spacing.x + sign;
             up = natural + 16.0 + switches > full && natural + 16.0 + logo <= ui.available_width();
             widgets::at_right(ui, egui::Id::new("tabs-right"), |ui| {
                 if up {
                     state_line(ui, tone, &pieces);
                     ui.add_space(ui.spacing().item_spacing.x);
+                }
+                if let Some(latest) = &newer {
+                    let sign = update_sign(ui, palette, latest);
+                    widgets::measure(ui, egui::Id::new(SIGN), sign.rect.width());
+                    if sign.clicked() {
+                        ui.ctx().open_url(egui::OpenUrl::same_tab(update::PAGE));
+                    }
                 }
                 widgets::zetasoft_logo(ui, WINDOW_LOGO);
             });

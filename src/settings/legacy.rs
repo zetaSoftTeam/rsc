@@ -52,7 +52,7 @@ impl DeviceProfiles {
         let profiles = self.device_profiles.iter().filter(|old| own(old)).map(|old| NamedProfile { name: old.name.clone(), values: self.general.with(&old.overrides) }).collect();
         let devices = self.device_profiles.into_iter().map(|old| Device { profile: own(&old).then(|| old.name.clone()), name: old.name, usb: old.usb, last_port: old.last_port }).collect();
         let tabs = self.tabs.into_iter().map(|tab| Tab { port: tab.port, device: tab.device_profile, profile: None }).collect();
-        Settings { general: self.general, profiles, devices, tabs, active: self.active, theme: self.theme, language: self.language }
+        Settings { general: self.general, profiles, devices, tabs, active: self.active, theme: self.theme, language: self.language, check_at_start: true }
     }
 }
 
