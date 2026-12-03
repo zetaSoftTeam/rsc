@@ -1,4 +1,4 @@
-//! What the tool remembers from one run to the next: the general profile, the choices by default; a
+//! What the tool remembers from one run to the next: the general profile, the default choices; a
 //! library of profiles, each named, with all its values; the named devices, each with the profile it
 //! is given; the tabs; the window's theme and language. One JSON file, readable and editable by
 //! hand. The files of the earlier versions are read too.
@@ -35,7 +35,7 @@ pub struct NamedProfile {
     pub values: Profile,
 }
 
-/// A USB device given a name: it is found on whatever port it comes back to, and talked to with the
+/// A USB device given a name: it is recognised on any port it comes back to, and talked to with the
 /// profile it is given.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Device {
@@ -82,7 +82,7 @@ pub struct Tab {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    /// The choices by default: for the ports and the devices that have no profile of the library.
+    /// The default choices: for the ports and the devices that have no profile of the library.
     /// Always written, even empty: a file without it is one of an earlier version.
     #[serde(with = "by_differences")]
     pub general: Profile,
@@ -141,7 +141,7 @@ pub enum Loaded {
     /// No file yet: the defaults.
     Fresh,
     Read,
-    /// A file of an earlier version, taken in: the file as it was is kept there.
+    /// A file of an earlier version, converted: the file as it was is kept there.
     Converted(PathBuf),
     /// A file that could not be read as settings: the defaults, and its content kept there.
     SetAside(PathBuf),

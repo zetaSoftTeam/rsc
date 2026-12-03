@@ -102,7 +102,7 @@ fn console(ui: &mut egui::Ui, editor: &mut Editor) {
         widgets::switch(ui, &mut profile.hex_view, t!("Afficher en hexadécimal", "Show in hexadecimal"), t!("Pour un appareil qui parle en octets", "For a device that speaks bytes"));
     });
     row(ui, editor, t!("Minimap", "Minimap"), t!("Toute la console en miniature, à sa droite ; un clic y déplace la vue.", "The whole console in miniature, at its right; a click moves the view there."), |ui, profile| {
-        widgets::switch(ui, &mut profile.minimap, t!("Montrer la minimap", "Show the minimap"), t!("À partir d'une console assez large", "From a console wide enough"));
+        widgets::switch(ui, &mut profile.minimap, t!("Montrer la minimap", "Show the minimap"), t!("À partir d'une console assez large", "When the console is wide enough"));
     });
     row(ui, editor, t!("Écho", "Echo"), t!("Les lignes envoyées, dans la console, après « > ».", "The lines sent, in the console, after \"> \"."), |ui, profile| {
         widgets::switch(ui, &mut profile.local_echo, t!("Montrer ce qui est envoyé", "Show what is sent"), t!("En bleu, après « > »", "In blue, after \"> \""));

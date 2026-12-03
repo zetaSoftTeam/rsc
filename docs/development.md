@@ -55,8 +55,8 @@ RSC_ARDUINO=COM3 cargo test --test arduino -- --ignored --nocapture --test-threa
 tests/terminal/record.sh                                              # record real programs again in tmux (under Linux)
 cargo test --release --test measures -- --ignored --nocapture --test-threads=1       # measures: console, curves, terminal, memory, list of the ports
 RSC_RUNS=5 cargo test --release --lib measure_frames -- --ignored --nocapture --test-threads=1  # measures: time of a frame (15 runs without RSC_RUNS)
-cargo test --release --lib frame_time_of_the_curves -- --ignored --nocapture                   # measures: one frame of the curves, 5 curves of 100 000 points
-cargo test --lib audit -- --ignored --nocapture --test-threads 1                                # accessibility (WCAG 2.2 AA): contrast, accessibility tree, keyboard, 200 %; on a machine with a GPU
+cargo test --release --lib frame_time_of_the_curves -- --ignored --nocapture                   # measures: one frame of the curves, 5 curves of 100,000 points
+cargo test --lib audit -- --ignored --nocapture --test-threads 1                                # accessibility (WCAG 2.2 AA): contrast, accessibility tree, keyboard, 200%; on a machine with a GPU
 ```
 
 **Where the tests are.** Rust keeps two kinds of tests, and RSC follows its rule:
@@ -64,10 +64,10 @@ cargo test --lib audit -- --ignored --nocapture --test-threads 1                
 - **Integration tests, in `tests/`**: each file is a program of its own that sees only RSC's public interface, as another program using the library would, or the files of the repository: the licences, the icons, the scripts, the terminal against tmux ([`tests/terminal/README.md`](../tests/terminal/README.md)), real pseudo-terminals, a real port, the Arduino, the measures.
 
 - **Measures in Rust** write their CSV into `RSC_MEASURES`, otherwise into `build/measures`.
-- **The accessibility audit** (`src/ui/audit/`, one file per criterion: contrast, names and targets, keyboard, 200 %, colour and drags, screen readers) measures the window against WCAG 2.2 AA in the test harness, without judging. The contrast of each pair of colours drawn, light and dark; the accessibility tree of each screen (role, name, size of the targets); Tab from end to end, the focused image compared with the same one without focus; the keys that could leave the terminal's screen; each screen at 200 %. Its tables and captures go into `RSC_AUDIT`, otherwise into `build/audit`. `looks` captures the screens at 100 %, light and dark, and the focus outline. Ordinary tests of the same files keep what it had corrected:
+- **The accessibility audit** (`src/ui/audit/`, one file per criterion: contrast, names and targets, keyboard, 200%, colour and drags, screen readers) measures the window against WCAG 2.2 AA in the test harness, without judging. The contrast of each pair of colours drawn, light and dark; the accessibility tree of each screen (role, name, size of the targets); Tab from end to end, the focused image compared with the same one without focus; the keys that could leave the terminal's screen; each screen at 200%. Its tables and captures go into `RSC_AUDIT`, otherwise into `build/audit`. `looks` captures the screens at 100%, light and dark, and the focus outline. Ordinary tests of the same files keep what it had corrected:
   - the focus outline, the order of Tab, leaving the terminal's screen, the separation with the keyboard, the settings that keep the keyboard, a name for each control, the pill's whole name, the contrast of each pair of colours;
   - at the size by default, the list of the settings' sections whole, without scrolling;
-  - at the least size: the whole state, right of the tabs if need be, each section of the settings reached, the section chosen in view, the line of shortcuts and the cards of a profile and of a device whole, the curves and the **Display** choice, the window that holds on a Full HD screen at 200 % and on a 1366 × 768 laptop at 150 %, the first start maximised on a screen too low;
+  - at the least size: the whole state, right of the tabs if need be, each section of the settings reached, the section chosen in view, the line of shortcuts and the cards of a profile and of a device whole, the curves and the **Display** choice, the window that holds on a Full HD screen at 200% and on a 1366 × 768 laptop at 150%, the first start maximised on a screen too low;
   - the vertical marks of each chart, over seven ranges of values, at both sizes, each written whole and apart from the others;
   - without colour or drag: a tab's state by its mark and in words, the name at the end of each curve, apart from the legend, the separation at a click, the pause's buttons; the visible labels of the send line and of the search;
   - for screen readers: the console's lines in view and its frame in the window, the rows of the terminal's screen and its cursor, the values of each chart, the state line announced, once per change; the console with the keyboard (Page Up, Page Down, Home, End).
@@ -91,7 +91,7 @@ cargo test --lib audit -- --ignored --nocapture --test-threads 1                
 
 ## Performance
 
-Measured on 19/11/2026 on a single build, on an AMD Ryzen AI 7 350 under Windows 11, on mains power, each series started after a minute of calm (medians, `release` build).
+Measured on 2026-11-19 on a single build, on an AMD Ryzen AI 7 350 under Windows 11, on mains power, each series started after a minute of calm (medians, `release` build).
 
 | Measure | Result |
 |---|---|
@@ -99,19 +99,19 @@ Measured on 19/11/2026 on a single build, on an AMD Ryzen AI 7 350 under Windows
 | Start to RSC's window | 111.1 ms (107.5 to 115.2) |
 | Rest, one tab without a port, line mode | 8.6 ms of processor per second (5.5 to 8.6); 102.7 MB of private memory |
 | Rest, one tab without a port, terminal mode | 7.8 ms of processor per second (7.8 to 12.5); 102.7 MB of private memory |
-| Rest, 4 tabs without a port (17/11/2026, not measured again) | 15.6 ms of processor per second, 127 MB of private memory |
-| Console | 52 MB of log per second (49 to 54), about 570 times what 921 600 bauds carry |
-| Curves | 1 050 000 lines of measures per second (944 000 to 1 074 000), about 370 times 921 600 bauds |
-| Memory of a console line | 307 to 349 bytes: 3.5 MB for 10 000 lines, 307 MB for 1 000 000 |
-| Memory of a curve point | 52 to 73 bytes, its measure's number included: 18.4 MB for 100 000 lines of 3 values |
-| One frame of the console, data at 921 600 bauds | 0.47 ms with 10 000 lines kept, 0.56 ms with 100 000, 0.83 ms with 1 000 000 (egui's part only, the tree for screen readers included); 0.26 to 0.32 ms when nothing comes |
-| One frame of the curves, 5 curves of 100 000 points, all shown | 3.3 ms; 0.6 ms over 1 min |
+| Rest, 4 tabs without a port (2026-11-17, not measured again) | 15.6 ms of processor per second, 127 MB of private memory |
+| Console | 52 MB of log per second (49 to 54), about 570 times what 921,600 baud carry |
+| Curves | 1,050,000 lines of measures per second (944,000 to 1,074,000), about 370 times 921,600 baud |
+| Memory of a console line | 307 to 349 bytes: 3.5 MB for 10,000 lines, 307 MB for 1,000,000 |
+| Memory of a curve point | 52 to 73 bytes, its measure's number included: 18.4 MB for 100,000 lines of 3 values |
+| One frame of the console, data at 921,600 baud | 0.47 ms with 10,000 lines kept, 0.56 ms with 100,000, 0.83 ms with 1,000,000 (egui's part only, the tree for screen readers included); 0.26 to 0.32 ms when nothing comes |
+| One frame of the curves, 5 curves of 100,000 points, all shown | 3.3 ms; 0.6 ms over 1 min |
 | List of the ports | 6.0 ms for 1 port, made by a single thread for all tabs: every second while a tab has not its port open, every 2 s when all have |
-| Terminal mode: the screen's throughput | 73 MB/s on an ESP-IDF log (about 800 times 921 600 bauds), 106 MB/s on a whiptail menu drawn again |
-| Terminal mode: one frame of a full screen, 128×27 | 0.28 ms, 0.44 ms while data comes at 921 600 bauds |
-| Terminal mode: the history | about 1.3 KB a row, 13.4 MB for 10 000 rows |
+| Terminal mode: the screen's throughput | 73 MB/s on an ESP-IDF log (about 800 times 921,600 baud), 106 MB/s on a whiptail menu drawn again |
+| Terminal mode: one frame of a full screen, 128×27 | 0.28 ms, 0.44 ms while data comes at 921,600 baud |
+| Terminal mode: the history | about 1.3 KB a row, 13.4 MB for 10,000 rows |
 
-From one campaign to the next, on unchanged code, the throughput and frame figures moved by up to 30 % on this machine. A smaller gap does not read as a change: to judge a change, measure before and after in the same session.
+From one campaign to the next, on unchanged code, the throughput and frame figures moved by up to 30% on this machine. A smaller gap does not read as a change: to judge a change, measure before and after in the same session.
 
 The drawing handles only the visible lines, and the folding of long lines follows the console as it goes: the cost of a frame hardly depends on the number of lines kept any more.
 
@@ -129,7 +129,7 @@ The drawing handles only the visible lines, and the folding of long lines follow
 | `src/main.rs` | the executable: the window |
 | `src/lib.rs` | the modules |
 | `src/i18n.rs` | `t!` and `tr!`: each text in French and in English |
-| `src/settings/` | general profile, library of profiles, named devices, tabs; safe reading and writing of the file (`mod.rs`); the values of a setting (`values.rs`), said plainly (`describe.rs`); the list of a profile's settings (`profile.rs`); the files of earlier versions taken in (`legacy.rs`); its tests by theme (`tests/`) |
+| `src/settings/` | general profile, library of profiles, named devices, tabs; safe reading and writing of the file (`mod.rs`); the values of a setting (`values.rs`), said plainly (`describe.rs`); the list of a profile's settings (`profile.rs`); the files of earlier versions converted (`legacy.rs`); its tests by theme (`tests/`) |
 | `src/ports.rs` | the system's ports, their product and USB identity; finding a device again |
 | `src/link/` | the ports' threads: what the window uses, commands, events and a tab's end of the thread (`mod.rs`); the single thread that lists the ports for all tabs (`watch.rs`); the thread that owns a tab's port: open, read, write, close (`worker.rs`); the machine's real ports (`system.rs`); ports played in memory for the tests (`fake.rs`); its tests (`tests.rs`) |
 | `src/console/` | the text received (`mod.rs`); a line and what it shows (`line.rs`); the bytes received made into lines, UTF-8 and sequences cut between two reads, ANSI colours (`decode.rs`); the folding of long lines as it goes (`wrap.rs`); its tests by theme (`tests/`) |
@@ -176,7 +176,7 @@ The drawing handles only the visible lines, and the folding of long lines follow
 
 | Package | Version | Role |
 |---|---|---|
-| eframe | 0.36.2 | the window, drawn through OpenGL with glow rather than wgpu (141 MB at rest instead of 348 under Windows, measured on 17/11/2026) |
+| eframe | 0.36.2 | the window, drawn through OpenGL with glow rather than wgpu (141 MB at rest instead of 348 under Windows, measured on 2026-11-17) |
 | egui_plot | 0.37.0 | the curves |
 | serialport | 4.10.1 | the ports, without libudev |
 | vt100, vte | 0.18.1, 0.15.0 | the terminal mode's screen |
@@ -189,7 +189,7 @@ The drawing handles only the visible lines, and the folding of long lines follow
 | egui_kittest, ab_glyph (tests) | 0.36.2, 0.2.32 | the window driven without a screen; the fonts' tables |
 | Lucide | 1.74.0 | the icons' font (ISC, and MIT for what comes from Feather) |
 
-**Licences**, on 02/12/2026, from the licence each package declares:
+**Licences**, on 2026-12-02, from the licence each package declares:
 
 - 298 packages in the executable of at least one target (154 under Windows, 246 under Linux x86 and arm64, 171 under macOS), mostly under MIT or Apache-2.0 at choice; with them, in each executable, the Lucide font and Rust's standard library;
 - ask for something:

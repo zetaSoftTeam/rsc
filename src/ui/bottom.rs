@@ -194,7 +194,7 @@ impl App {
                         &[(Display::Console, console), (Display::Curves, t!("Courbes", "Curves")), (Display::Both, t!("Les deux", "Both"))],
                         t!("Ce que montre le milieu de la fenêtre : la console, les courbes, ou les deux l'une au-dessus de l'autre", "What the middle of the window shows: the console, the curves, or the two one above the other"),
                         |option| option != Display::Both || room,
-                        t!("Trop bas pour les deux : agrandir la fenêtre", "Too low for the two: enlarge the window"),
+                        t!("Trop bas pour les deux : agrandir la fenêtre", "Too short for both: make the window taller"),
                     );
                 });
                 if shown != before {

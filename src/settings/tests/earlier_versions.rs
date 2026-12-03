@@ -1,4 +1,4 @@
-//! The files of the earlier versions, taken in: the first form (presets), at its very first files
+//! The files of the earlier versions, converted: the first form (presets), at its very first files
 //! and later, the device profiles once called equipments, the "device_profiles" form, the file kept
 //! beside as it was.
 

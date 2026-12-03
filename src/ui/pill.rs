@@ -90,11 +90,11 @@ impl App {
                 let hint = match device {
                     Some(device) => tr!(
                         "« {device} » utilise le profil général, les choix par défaut. Cliquer pour lui choisir un profil.",
-                        "\"{device}\" uses the general profile, the choices by default. Click to choose it a profile."
+                        "\"{device}\" uses the general profile, the default choices. Click to choose a profile for it."
                     ),
                     None => t!(
                         "Ce port utilise le profil général, les choix par défaut. Cliquer pour choisir un profil.",
-                        "This port uses the general profile, the choices by default. Click to choose a profile."
+                        "This port uses the general profile, the default choices. Click to choose a profile."
                     )
                     .to_owned(),
                 };
@@ -163,7 +163,7 @@ impl App {
         ui.separator();
         // The profiles, the one in use marked.
         let current = self.settings.profile_name_of(i).map(str::to_owned);
-        if ui.selectable_label(current.is_none(), t!("Général", "General")).on_hover_text(t!("Les choix par défaut", "The choices by default")).clicked() {
+        if ui.selectable_label(current.is_none(), t!("Général", "General")).on_hover_text(t!("Les choix par défaut", "The default choices")).clicked() {
             asked = Some(PillAsked::Choose(None));
         }
         for profile in &self.settings.profiles {

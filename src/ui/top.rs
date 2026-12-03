@@ -213,14 +213,14 @@ impl App {
         let tab = &self.settings.tabs[i];
         let label_of = |device: &Device| match port_of(device, &self.ports) {
             Some(port) => format!("{} · {port}", device.name),
-            None => tr!("{} (absent)", "{} (missing)", device.name),
+            None => tr!("{} (absent)", "{} (not plugged in)", device.name),
         };
         let selected = match tab.device.as_deref().and_then(|name| self.settings.find_device(name)) {
             Some(device) => label_of(device),
             None => match self.ports.iter().find(|port| port.name == tab.port) {
                 Some(port) => port.label(),
                 None if tab.port.is_empty() => t!("Choisir un appareil ou un port", "Choose a device or a port").to_owned(),
-                None => tr!("{} (absent)", "{} (missing)", tab.port),
+                None => tr!("{} (absent)", "{} (not plugged in)", tab.port),
             },
         };
         let (mut device, mut port, mut name_it) = (None, None, false);
@@ -260,7 +260,7 @@ impl App {
         widgets::name(&list, t!("Appareil", "Device"));
         list.on_hover_text(tr!(
             "{selected}\nUn appareil nommé est retrouvé sur n'importe quel port, avec son profil (réglages, Appareils).",
-            "{selected}\nA named device is found on whatever port, with its profile (settings, Devices)."
+            "{selected}\nA named device is recognised on any port, with its profile (settings, Devices)."
         ));
         if let Some(name) = device {
             self.settings.choose_device(i, &name);

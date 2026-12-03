@@ -28,7 +28,7 @@ pub(in crate::ui) fn users_words(settings: &Settings, name: &str) -> String {
     let mut users: Vec<String> = devices.into_iter().map(str::to_owned).collect();
     users.extend(tabs);
     match users.as_slice() {
-        [] => t!("utilisé par aucun appareil ni onglet", "used by no device nor tab").to_owned(),
+        [] => t!("utilisé par aucun appareil ni onglet", "used by no device or tab").to_owned(),
         [one] => tr!("utilisé par {one}", "used by {one}"),
         [first @ .., last] => {
             let first = first.join(", ");
@@ -116,7 +116,7 @@ fn copy_name(settings: &Settings, name: &str) -> String {
     (2..).map(|n| tr!("{name} (copie {n})", "{name} (copy {n})")).find(|copy| settings.find_profile(copy).is_none()).unwrap_or(first)
 }
 
-/// The general profile's card: the choices by default; changed, never renamed nor deleted.
+/// The general profile's card: the default choices; changed, never renamed nor deleted.
 fn general_card(ui: &mut egui::Ui, settings: &Settings, asked: &mut Option<CardAsked>) {
     let muted = Palette::of(ui.visuals().dark_mode).muted;
     card(ui, |ui| {

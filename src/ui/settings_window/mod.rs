@@ -123,7 +123,7 @@ impl Section {
             ),
             Section::Devices => t!(
                 "Un appareil USB que vous nommez : RSC le reconnaît sur n'importe quel port et lui donne son profil.",
-                "A USB device you name: RSC knows it on whatever port and gives it its profile."
+                "A USB device you name: RSC recognises it on any port and gives it its profile."
             ),
             Section::Look => t!("Commune à tous les profils : le thème et la langue de la fenêtre.", "Common to every profile: the window's theme and language."),
             Section::About => t!("RSC, sa version, qui le fait, sa licence, et celles des composants dont il est fait.", "RSC, its version, who makes it, its licence, and those of the components it is made of."),
@@ -294,7 +294,7 @@ fn header(ui: &mut egui::Ui, window: &mut Window, settings: &Settings, close: &m
             .width(PROFILE_WIDTH)
             .selected_text(selected)
             .show_ui(ui, |ui| {
-                if ui.selectable_label(window.profile.is_none(), general).on_hover_text(t!("Les choix par défaut", "The choices by default")).clicked() {
+                if ui.selectable_label(window.profile.is_none(), general).on_hover_text(t!("Les choix par défaut", "The default choices")).clicked() {
                     window.profile = None;
                 }
                 for profile in &settings.profiles {
@@ -320,7 +320,7 @@ fn header(ui: &mut egui::Ui, window: &mut Window, settings: &Settings, close: &m
         }
         None => t!(
             "Le profil général : les choix par défaut, pour les ports et les appareils qui n'ont pas de profil de la bibliothèque.",
-            "The general profile: the choices by default, for the ports and the devices that have no profile of the library."
+            "The general profile: the default choices, for the ports and the devices that have no profile of the library."
         )
         .to_owned(),
     };

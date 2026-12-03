@@ -128,9 +128,9 @@ fn device_card(ui: &mut egui::Ui, window: &mut Window, device: &Device, profiles
             } else {
                 ui.label(RichText::new(&device.name).strong());
                 let state = match &present {
-                    Some(port) => tr!("branché sur {port}", "plugged in {port}"),
-                    None if device.last_port.is_empty() => t!("absent", "absent").to_owned(),
-                    None => tr!("absent · vu sur {}", "absent · last on {}", device.last_port),
+                    Some(port) => tr!("branché sur {port}", "plugged into {port}"),
+                    None if device.last_port.is_empty() => t!("absent", "not plugged in").to_owned(),
+                    None => tr!("absent · vu sur {}", "not plugged in · last on {}", device.last_port),
                 };
                 ui.label(RichText::new(state).color(palette.muted));
             }
@@ -144,10 +144,10 @@ fn device_card(ui: &mut egui::Ui, window: &mut Window, device: &Device, profiles
                 }
             });
         });
-        plain_row(ui, "USB", t!("Ce qui reconnaît l'appareil : fabricant, produit, numéro de série.", "What tells the device: maker, product, serial number."), |ui| {
+        plain_row(ui, "USB", t!("Ce qui reconnaît l'appareil : fabricant, produit, numéro de série.", "What identifies the device: maker, product, serial number."), |ui| {
             ui.label(RichText::new(device.usb.label()).monospace());
         });
-        let hint = t!("Le profil que RSC prend pour cet appareil, sur tout port. Général : les choix par défaut.", "The profile RSC takes for this device, on any port. General: the choices by default.");
+        let hint = t!("Le profil que RSC prend pour cet appareil, sur tout port. Général : les choix par défaut.", "The profile RSC takes for this device, on any port. General: the default choices.");
         plain_row(ui, t!("Profil", "Profile"), hint, |ui| {
             let general = t!("Général", "General");
             let mut chosen = device.profile.clone();

@@ -290,7 +290,7 @@ impl App {
             Loaded::Converted(kept) => {
                 let text = tr!(
                     "Réglages d'une version précédente repris ; l'ancien fichier est gardé dans {}.",
-                    "Settings of an earlier version taken in; the old file is kept in {}.",
+                    "Settings of an earlier version converted; the old file is kept in {}.",
                     kept.display()
                 );
                 let active = app.active();
