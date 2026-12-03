@@ -85,3 +85,19 @@ fn an_unreadable_file_is_set_aside_not_lost() {
     assert_eq!(fs::read_to_string(kept).unwrap(), "{ not json");
     let _ = fs::remove_dir_all(folder);
 }
+
+#[test]
+fn a_second_unreadable_file_does_not_overwrite_the_first() {
+    let folder = test_folder("bad-twice");
+    let path = folder.join("settings.json");
+    fs::write(&path, "{ first").unwrap();
+    let _ = Settings::load(&path);
+    fs::write(&path, "{ second").unwrap();
+    let (settings, loaded) = Settings::load(&path);
+    let second = folder.join("settings.json.bad-2");
+    assert_eq!(settings, Settings::default());
+    assert_eq!(loaded, Loaded::SetAside(second.clone()));
+    assert_eq!(fs::read_to_string(folder.join("settings.json.bad")).unwrap(), "{ first");
+    assert_eq!(fs::read_to_string(second).unwrap(), "{ second");
+    let _ = fs::remove_dir_all(folder);
+}

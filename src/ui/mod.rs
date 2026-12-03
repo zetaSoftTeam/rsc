@@ -369,7 +369,11 @@ impl App {
         if self.sessions.iter().any(|session| matches!(session.state, State::Waiting { .. })) {
             ctx.request_repaint_after(RETRY_EVERY);
         }
-        self.save(now);
+        // A value dragged changes the settings at each frame: written once, when the button is
+        // released, as each write waits for the disk.
+        if !ctx.input(|input| input.pointer.any_down()) {
+            self.save(now);
+        }
     }
 
     fn shown(&self, i: usize) -> Shown {

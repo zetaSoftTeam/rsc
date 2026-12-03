@@ -305,3 +305,35 @@ fn a_file_name_is_made_of_the_tab_name() {
     assert_eq!(file_stem(r"\\.\COM23"), "COM23");
     assert_eq!(file_stem("///"), "rsc");
 }
+
+#[test]
+fn a_dragged_value_is_written_once_its_button_is_released() {
+    use egui_kittest::kittest::NodeT;
+    let fake = FakePorts::default();
+    let mut harness = harness(&fake, Settings::default(), "drag-save");
+    let path = harness.state().path.clone().expect("a settings file");
+    harness.state_mut().window = Some(settings_window::Window::at(Section::Console, None));
+    harness.run();
+    let size = harness
+        .query_all(egui_kittest::kittest::by().role(egui::accesskit::Role::SpinButton))
+        .find(|node| node.accesskit_node().numeric_value() == Some(13.0))
+        .expect("the text size, 13 points")
+        .rect()
+        .center();
+    harness.hover_at(size);
+    harness.drag_at(size);
+    harness.step();
+    for step in 1..=10 {
+        harness.hover_at(size + egui::vec2(5.0 * step as f32, 0.0));
+        harness.step();
+    }
+    // Changed at each frame of the drag, written at none of them.
+    let dragged = harness.state().settings.general.font_size;
+    assert!(dragged > 13.0, "the drag changes the size: {dragged}");
+    assert_eq!(Settings::load(&path).0.general.font_size, 13.0, "nothing written while the button is held");
+    harness.drop_at(size + egui::vec2(50.0, 0.0));
+    harness.step();
+    harness.step();
+    let released = harness.state().settings.general.font_size;
+    assert_eq!(Settings::load(&path).0.general.font_size, released, "written at the release");
+}

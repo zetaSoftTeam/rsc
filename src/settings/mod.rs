@@ -12,7 +12,7 @@ mod values;
 
 use std::ffi::OsString;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -170,20 +170,24 @@ impl Settings {
         if let Some((settings, loaded)) = read {
             return (settings.sanitized(), loaded);
         }
-        let kept = beside(path, "bad");
+        let kept = free_beside(path, "bad");
         // Best effort: where this fails, saving fails too, and says so.
         let _ = fs::write(&kept, bytes);
         (Self::default(), Loaded::SetAside(kept))
     }
 
-    /// Written beside the file first, then moved over it: never a file cut in half.
+    /// Written beside the file first, its bytes on the disk, then moved over it: never a file cut
+    /// in half.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder)?;
         }
         let text = self.text().map_err(io::Error::other)?;
         let partial = beside(path, "tmp");
-        fs::write(&partial, text)?;
+        let mut file = fs::File::create(&partial)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
         fs::rename(&partial, path)
     }
 
@@ -493,7 +497,8 @@ fn beside(path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
-/// `path` with a suffix, the first such name no file bears: ".old", then ".old-2", ".old-3".
+/// `path` with a suffix, the first such name no file bears: ".old", then ".old-2", ".old-3"; the
+/// same for ".bad".
 fn free_beside(path: &Path, suffix: &str) -> PathBuf {
     let first = beside(path, suffix);
     if !first.exists() {

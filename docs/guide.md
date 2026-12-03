@@ -106,7 +106,7 @@ The general profile by default: 115200 baud, 8 bits, no parity, 1 stop bit, no f
 
 - **Where**: a readable JSON file, `%APPDATA%\rsc\data\settings.json` under Windows, `~/.local/share/rsc/settings.json` under Linux, `~/Library/Application Support/rsc/settings.json` under macOS, or the file of `RSC_SETTINGS=<path>`.
 - **What it keeps**: only what differs from the values by default, for the general profile as for each profile of the library (`profiles`, each with its `values`); the named devices (`devices`); the tabs. The USB serial number of each named device, a long hexadecimal string, is in it whole: the device is recognised by it.
-- **An unreadable file** is set aside (`settings.json.bad`), never overwritten. The file is written beside, then renamed: never cut.
+- **An unreadable file** is set aside (`settings.json.bad`, then `.bad-2`…), never overwritten. The file is written beside and synced to the disk, then renamed: never cut. A value being dragged is written once the mouse button is released.
 - **Beside it**, `app.ron` is eframe's file: it keeps only the window's size and place.
 
 The files of earlier versions are recognised by the keys only they wrote; a file with none of them is read in the current form, even written by hand without `general`. They are read as they are and written again at once, after being copied beside (`settings.json.old`, then `.old-2`…: nothing is overwritten); the console says so. Three earlier forms are converted:

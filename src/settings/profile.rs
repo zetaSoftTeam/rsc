@@ -112,7 +112,7 @@ profile! {
     HexView hex_view: bool = false;
     /// The send line is read as hexadecimal bytes.
     HexInput hex_input: bool = false;
-    /// `\n`, `\r`, `\t`, `\\` and `\xNN` are read as such in a line to send.
+    /// `\n`, `\r`, `\t`, `\0`, `\e`, `\\` and `\xNN` are read as the byte they name in a line to send.
     Escapes escapes: bool = false;
     /// The curves of the measures, under the console.
     Plot plot: bool = false;
