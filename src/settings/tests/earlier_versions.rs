@@ -71,7 +71,7 @@ fn a_file_taken_in_is_kept_beside_as_it_was() {
 
 #[test]
 fn a_file_without_the_general_profile_keeps_its_profiles() {
-    // Written by hand, as window-check.ps1 does: no "general", which RSC always writes, and nothing
+    // Written by hand, as scripts/window-check.ps1 does: no "general", which RSC always writes, and nothing
     // of an earlier version.
     let folder = test_folder("no-general");
     let path = folder.join("settings.json");

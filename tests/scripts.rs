@@ -68,11 +68,39 @@ fn every_script_can_be_run_by_its_owner() {
     assert!(denied.is_empty(), "scripts that cannot be run (one edited from Windows loses the right); to mend them:\n{}", denied.join("\n"));
 }
 
+/// The scripts of `scripts/` take the tool's folder one level up: `build/` is beside `scripts/`, not
+/// in it. A shell script takes the parent of its own folder; a PowerShell script joins `..` to its
+/// own. Read, not run: PowerShell is not on every machine, and a measure starts RSC.
+#[test]
+fn scripts_in_scripts_reach_the_build_through_the_parent() {
+    const JOINED: &str = "Join-Path $PSScriptRoot \"";
+    let mut read = Vec::new();
+    for entry in fs::read_dir(root().join("scripts")).expect("the folder scripts") {
+        let path = entry.expect("an entry of the folder").path();
+        let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+        let text = fs::read_to_string(&path).unwrap_or_else(|error| panic!("{name}: {error}"));
+        match path.extension().and_then(|extension| extension.to_str()) {
+            Some("sh") => assert!(text.contains("root=$(cd \"$(dirname \"$0\")/..\" && pwd)") && text.contains("$root/build/"), "{name}: build/ in the parent of its folder"),
+            Some("ps1") => {
+                let paths: Vec<&str> = text.match_indices(JOINED).map(|(at, _)| text[at + JOINED.len()..].lines().next().unwrap_or_default()).collect();
+                assert!(!paths.is_empty(), "{name}: its paths taken from its folder");
+                for joined in paths {
+                    assert!(joined.starts_with("..\\build\\"), "{name}: build\\ in the parent of its folder, not {joined}");
+                }
+            }
+            _ => continue,
+        }
+        read.push(name);
+    }
+    read.sort();
+    assert_eq!(read, ["device-check.ps1", "measure.ps1", "measure.sh", "window-check.ps1"]);
+}
+
 /// A walk that found nothing would pass the test above for nothing.
 #[test]
 fn the_walk_finds_the_scripts_and_only_them() {
     let names: Vec<String> = the_scripts().into_iter().map(|(_, name)| name).collect();
-    for script in ["build.sh", "tests/terminal/record.sh", "assets/linux/install.sh", "tests/arduino/flash.sh", "measure.sh"] {
+    for script in ["build.sh", "tests/terminal/record.sh", "assets/linux/install.sh", "tests/arduino/flash.sh", "scripts/measure.sh"] {
         assert!(names.iter().any(|name| name == script), "{script} not found among {names:?}");
     }
     // Rust's `#![...]` is no script, nor what is run through `python3 <script>`.

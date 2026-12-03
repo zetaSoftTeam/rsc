@@ -1,10 +1,10 @@
 # Measures RSC's start and rest on the release program, build\rsc.exe (.\build.ps1 first).
 #
-#   .\measure.ps1                     writes start.csv and rest.csv into build\measures
-#   .\measure.ps1 -Out <folder>       elsewhere
-#   .\measure.ps1 -Tabs 4             RSC with 4 tabs on no port (1 by default)
-#   .\measure.ps1 -Exe <rsc.exe>      another program than build\rsc.exe, an earlier one say
-#   .\measure.ps1 -Terminal           its tabs in the terminal mode
+#   .\scripts\measure.ps1                     writes start.csv and rest.csv into build\measures
+#   .\scripts\measure.ps1 -Out <folder>       elsewhere
+#   .\scripts\measure.ps1 -Tabs 4             RSC with 4 tabs on no port (1 by default)
+#   .\scripts\measure.ps1 -Exe <rsc.exe>      another program than build\rsc.exe, an earlier one say
+#   .\scripts\measure.ps1 -Terminal           its tabs in the terminal mode
 #
 # Start: from Start-Process to RSC's window shown, polled every millisecond. Not the first window of
 # the process: winit shows a 14 x 14 helper window first, some 40 ms before RSC's (17/11/2026); the
@@ -21,13 +21,13 @@
 # reads this file in the system's code page.
 
 param(
-    [string]$Out = (Join-Path $PSScriptRoot "build\measures"),
+    [string]$Out = (Join-Path $PSScriptRoot "..\build\measures"),
     [int]$Starts = 15,
     [int]$Rests = 10,
     [int]$Settle = 10,
     [int]$Window = 30,
     [int]$Tabs = 1,
-    [string]$Exe = (Join-Path $PSScriptRoot "build\rsc.exe"),
+    [string]$Exe = (Join-Path $PSScriptRoot "..\build\rsc.exe"),
     [switch]$Terminal
 )
 

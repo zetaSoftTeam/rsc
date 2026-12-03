@@ -4,8 +4,8 @@
 # Automation): the mouse does not move, and each button is found by its name. The window is
 # captured at each step into build\captures. Windows only.
 #
-#   .\window-check.ps1 -Port COM29                 light, then dark
-#   .\window-check.ps1 -Port COM29 -Theme dark     one theme
+#   .\scripts\window-check.ps1 -Port COM29                 light, then dark
+#   .\scripts\window-check.ps1 -Port COM29 -Theme dark     one theme
 #
 # The port must carry a USB device without a name: the pill gives the tab a profile, then the
 # device is named and keeps it. The port is listed, never opened. RSC runs on a settings file of its
@@ -22,8 +22,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Port,
     [string[]]$Theme = @("light", "dark"),
-    [string]$Exe = (Join-Path $PSScriptRoot "build\rsc.exe"),
-    [string]$Out = (Join-Path $PSScriptRoot "build\captures")
+    [string]$Exe = (Join-Path $PSScriptRoot "..\build\rsc.exe"),
+    [string]$Out = (Join-Path $PSScriptRoot "..\build\captures")
 )
 
 $ErrorActionPreference = "Stop"

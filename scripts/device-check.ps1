@@ -2,8 +2,8 @@
 # by Windows' real keyboard: the keys go through the system and winit to RSC, and from RSC to the
 # board. The one path the tests' harness does not take. Windows only.
 #
-#   .\device-check.ps1 -Port COM10            the console, its size, a menu, colours, measures
-#   .\device-check.ps1 -Port COM10 -Curves    the measures as curves: two charts, time then number;
+#   .\scripts\device-check.ps1 -Port COM10            the console, its size, a menu, colours, measures
+#   .\scripts\device-check.ps1 -Port COM10 -Curves    the measures as curves: two charts, time then number;
 #                                             then what a screen reader gets (see below)
 #
 # With -Curves, what a screen reader gets is read through UI Automation, as the Narrator reads it:
@@ -24,8 +24,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Port,
     [switch]$Curves,
-    [string]$Exe = (Join-Path $PSScriptRoot "build\rsc.exe"),
-    [string]$Out = (Join-Path $PSScriptRoot "build\captures")
+    [string]$Exe = (Join-Path $PSScriptRoot "..\build\rsc.exe"),
+    [string]$Out = (Join-Path $PSScriptRoot "..\build\captures")
 )
 
 $ErrorActionPreference = "Stop"

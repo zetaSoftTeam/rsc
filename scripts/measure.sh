@@ -2,12 +2,12 @@
 # Measures RSC's start and rest on the release program built by ./build.sh. macOS and Linux; the
 # Windows counterpart is measure.ps1.
 #
-#   ./measure.sh                     writes start.csv and rest.csv into build/measures
-#   ./measure.sh --out <folder>      elsewhere
-#   ./measure.sh --tabs 4            RSC with 4 tabs on no port (1 by default)
-#   ./measure.sh --exe <rsc>         another program than build.sh's, an earlier one say
-#   ./measure.sh --terminal          its tabs in the terminal mode
-#   ./measure.sh --starts 15 --rests 10 --settle 10 --window 30    the counts and seconds, these by default
+#   ./scripts/measure.sh                     writes start.csv and rest.csv into build/measures
+#   ./scripts/measure.sh --out <folder>      elsewhere
+#   ./scripts/measure.sh --tabs 4            RSC with 4 tabs on no port (1 by default)
+#   ./scripts/measure.sh --exe <rsc>         another program than build.sh's, an earlier one say
+#   ./scripts/measure.sh --terminal          its tabs in the terminal mode
+#   ./scripts/measure.sh --starts 15 --rests 10 --settle 10 --window 30    the counts and seconds, these by default
 #
 # Start: from RSC's launch to its window shown (eframe shows it once its first frame is drawn).
 # Under macOS, a small Swift program written below launches RSC, then asks the list of the windows
@@ -31,8 +31,9 @@
 # CSV: semicolons and decimal commas, as Excel reads them in French.
 set -euo pipefail
 
-here=$(cd "$(dirname "$0")" && pwd)
-out="$here/build/measures"
+# The tool's folder, above this one: build/ is there.
+root=$(cd "$(dirname "$0")/.." && pwd)
+out="$root/build/measures"
 starts=15
 rests=10
 settle=10
@@ -65,9 +66,9 @@ done
 
 system=$(uname -s)
 case "$system-$(uname -m)" in
-    Darwin-*) built="$here/build/macos/RSC.app/Contents/MacOS/rsc" ;;
-    Linux-aarch64 | Linux-arm64) built="$here/build/linux-arm64/rsc" ;;
-    Linux-*) built="$here/build/linux-x86/rsc" ;;
+    Darwin-*) built="$root/build/macos/RSC.app/Contents/MacOS/rsc" ;;
+    Linux-aarch64 | Linux-arm64) built="$root/build/linux-arm64/rsc" ;;
+    Linux-*) built="$root/build/linux-x86/rsc" ;;
     *) echo "macOS and Linux only; under Windows, measure.ps1." >&2; exit 1 ;;
 esac
 exe=${exe:-$built}
