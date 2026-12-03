@@ -97,21 +97,21 @@ impl Screen {
 
     fn name(self) -> String {
         match self {
-            Screen::Line => "fenetre-ligne".into(),
-            Screen::Terminal => "fenetre-terminal".into(),
-            Screen::Curves => "fenetre-courbes".into(),
-            Screen::CurvesMenu => "courbes-menu-haut-ou-bas".into(),
-            Screen::Pill => "pastille-profil".into(),
-            Screen::Settings(section) => format!("reglages-{}", Section::ALL.iter().position(|known| *known == section).map_or(0, |n| n + 1)),
+            Screen::Line => "window-line".into(),
+            Screen::Terminal => "window-terminal".into(),
+            Screen::Curves => "window-plot".into(),
+            Screen::CurvesMenu => "plot-menu-upper-or-lower".into(),
+            Screen::Pill => "profile-pill".into(),
+            Screen::Settings(section) => format!("settings-{}", Section::ALL.iter().position(|known| *known == section).map_or(0, |n| n + 1)),
         }
     }
 }
 
 fn theme_name(theme: Theme) -> &'static str {
     match theme {
-        Theme::Light => "clair",
-        Theme::Dark => "sombre",
-        Theme::System => "systeme",
+        Theme::Light => "light",
+        Theme::Dark => "dark",
+        Theme::System => "system",
     }
 }
 

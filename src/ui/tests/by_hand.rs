@@ -140,7 +140,7 @@ fn captures() {
     }
     let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("build").join("captures");
     fs::create_dir_all(&folder).unwrap();
-    for (theme, name) in [(settings::Theme::Light, "clair"), (settings::Theme::Dark, "sombre")] {
+    for (theme, name) in [(settings::Theme::Light, "light"), (settings::Theme::Dark, "dark")] {
         let fake = FakePorts::default();
         fake.0.lock().unwrap().listed = vec![
             PortInfo { name: "COM23".into(), description: "CP2102N USB to UART Bridge Controller".into(), usb: Some(board()) },
@@ -168,16 +168,16 @@ fn captures() {
         harness.run();
         harness.render().unwrap().save(folder.join(format!("rsc-{name}.png"))).unwrap();
         for (n, section) in Section::ALL.into_iter().enumerate() {
-            let profiles: &[(Option<&str>, &str)] = if n < 6 { &[(None, "general"), (Some("ESP32 921600"), "profil")] } else { &[(None, "general")] };
+            let profiles: &[(Option<&str>, &str)] = if n < 6 { &[(None, "general"), (Some("ESP32 921600"), "profile")] } else { &[(None, "general")] };
             for &(profile, which) in profiles {
                 harness.state_mut().window = Some(settings_window::Window::at(section, profile));
                 harness.run();
-                harness.render().unwrap().save(folder.join(format!("rsc-{name}-reglages-{}-{which}.png", n + 1))).unwrap();
+                harness.render().unwrap().save(folder.join(format!("rsc-{name}-settings-{}-{which}.png", n + 1))).unwrap();
             }
         }
     }
     // The curves, with a clock that runs.
-    for (theme, name) in [(settings::Theme::Light, "clair"), (settings::Theme::Dark, "sombre")] {
+    for (theme, name) in [(settings::Theme::Light, "light"), (settings::Theme::Dark, "dark")] {
         let fake = FakePorts::with(&["COM23"]);
         let mut settings = on("COM23");
         settings.theme = theme;
@@ -198,7 +198,7 @@ fn captures() {
             until(&mut harness, "measure", |app| app.sessions[0].plot.curves().first().is_some_and(|curve| curve.points().len() == n + 1));
         }
         harness.run();
-        harness.render().unwrap().save(folder.join(format!("rsc-{name}-courbes.png"))).unwrap();
+        harness.render().unwrap().save(folder.join(format!("rsc-{name}-plot.png"))).unwrap();
         // Two charts, hum below on its own scale, along the numbers of the measures, all of them.
         harness.state_mut().settings.edit_tab_profile(0, |profile| {
             profile.plot_below = vec!["hum".into()];
@@ -206,10 +206,10 @@ fn captures() {
         });
         harness.state_mut().sessions[0].plot_view.span = plot_view::Span::All;
         harness.run();
-        harness.render().unwrap().save(folder.join(format!("rsc-{name}-courbes-empilees.png"))).unwrap();
+        harness.render().unwrap().save(folder.join(format!("rsc-{name}-plot-two-charts.png"))).unwrap();
     }
     // The terminal mode, on what real programs wrote (tests/terminal/record.sh, at 80 by 24).
-    for (theme, name) in [(settings::Theme::Light, "clair"), (settings::Theme::Dark, "sombre")] {
+    for (theme, name) in [(settings::Theme::Light, "light"), (settings::Theme::Dark, "dark")] {
         for program in ["menu", "colours", "vi"] {
             let fake = FakePorts::with(&["COM23"]);
             let mut settings = on("COM23");
@@ -234,7 +234,7 @@ fn captures() {
 }
 
 /// The pill's menus drawn, light and dark, into build/captures when RSC_CAPTURES is set: on the
-/// board, then on a bare USB port, each with its copy menu open too.
+/// board, then on a bare USB port.
 #[test]
 fn captures_of_the_pill() {
     if std::env::var_os("RSC_CAPTURES").is_none() {
@@ -243,7 +243,7 @@ fn captures_of_the_pill() {
     let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("build").join("captures");
     fs::create_dir_all(&folder).unwrap();
     let ftdi = UsbId { vid: 0x0403, pid: 0x6001, serial: Some("FT77".into()) };
-    for (theme, name) in [(settings::Theme::Light, "clair"), (settings::Theme::Dark, "sombre")] {
+    for (theme, name) in [(settings::Theme::Light, "light"), (settings::Theme::Dark, "dark")] {
         let fake = FakePorts::default();
         fake.0.lock().unwrap().listed = vec![
             PortInfo { name: "COM23".into(), description: "CP2102N USB to UART Bridge Controller".into(), usb: Some(board()) },
@@ -253,20 +253,18 @@ fn captures_of_the_pill() {
         let bare = settings.add_tab();
         settings.choose_port(bare, "COM4", Some(&ftdi));
         settings.active = 0;
-        let path = test_settings(&format!("capture-pastille-{name}"));
+        let path = test_settings(&format!("capture-pill-{name}"));
         settings.save(&path).unwrap();
         let mut harness = Harness::builder().wgpu().with_size(egui::vec2(1100.0, 720.0)).build_eframe(move |cc| {
             let fake = fake.clone();
             App::new(&cc.egui_ctx, Some(path.clone()), Machine::of(fake.clone()), clock)
         });
         until(&mut harness, "ports listed", |app| !app.ports.is_empty());
-        for (pill, which) in [("Profil Carte Nano n°3 · 3 propres", "profil-appareil"), ("Profil général", "port")] {
+        // The menu holds the new profile's field: one picture shows it all.
+        for (pill, which) in [("Profil ESP32 921600", "device-profile"), ("Profil général", "port")] {
             harness.get_by_label(pill).click();
             harness.run();
-            harness.render().unwrap().save(folder.join(format!("rsc-{name}-pastille-{which}.png"))).unwrap();
-            harness.get_by_label("Copier depuis un existant").click();
-            harness.run();
-            harness.render().unwrap().save(folder.join(format!("rsc-{name}-pastille-{which}-copie.png"))).unwrap();
+            harness.render().unwrap().save(folder.join(format!("rsc-{name}-pill-{which}.png"))).unwrap();
             harness.key_press(Key::Escape);
             harness.run();
             harness.state_mut().settings.active = bare;
@@ -286,10 +284,10 @@ fn captures_of_about() {
     let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("build").join("captures");
     fs::create_dir_all(&folder).unwrap();
     let serialport = crate::licences::bundled().components.iter().find(|component| component.name == "serialport").expect("serialport");
-    for (theme, name) in [(settings::Theme::Light, "clair"), (settings::Theme::Dark, "sombre")] {
+    for (theme, name) in [(settings::Theme::Light, "light"), (settings::Theme::Dark, "dark")] {
         let fake = FakePorts::default();
         let settings = Settings { theme, ..Settings::default() };
-        let path = test_settings(&format!("capture-a-propos-{name}"));
+        let path = test_settings(&format!("capture-about-{name}"));
         settings.save(&path).unwrap();
         let mut harness = Harness::builder().wgpu().with_size(egui::vec2(1100.0, 720.0)).build_eframe(move |cc| {
             let machine = Machine::of(fake.clone()).checking(|| crate::update::Outcome::Newer { latest: "0.2.1".into() });
@@ -297,7 +295,7 @@ fn captures_of_about() {
         });
         harness.state_mut().window = Some(settings_window::Window::at(Section::About, None));
         harness.run();
-        harness.render().unwrap().save(folder.join(format!("rsc-{name}-a-propos.png"))).unwrap();
+        harness.render().unwrap().save(folder.join(format!("rsc-{name}-about.png"))).unwrap();
         harness.get_by_label("Vérifier les mises à jour").click();
         until(&mut harness, "the newer version", |app| app.updates.found());
         harness.run();
@@ -313,7 +311,7 @@ fn captures_of_about() {
         harness.run();
         harness.get_by_label(&row).click();
         harness.run();
-        harness.render().unwrap().save(folder.join(format!("rsc-{name}-a-propos-licence.png"))).unwrap();
+        harness.render().unwrap().save(folder.join(format!("rsc-{name}-about-licence.png"))).unwrap();
     }
 }
 
