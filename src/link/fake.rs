@@ -22,6 +22,10 @@ pub(crate) struct Shared {
     pub refuse: Option<String>,
     /// Why the next write fails, if it must.
     pub write_error: Option<io::Error>,
+    /// How long each write takes: a slow link.
+    pub write_delay: Duration,
+    /// How many ports the thread closed, by letting their end go.
+    pub closed: usize,
 }
 
 #[derive(Clone, Default)]
@@ -43,6 +47,23 @@ impl FakePorts {
     pub(crate) fn written(&self) -> Vec<u8> {
         self.0.lock().unwrap().written.clone()
     }
+
+    /// How many ports were closed.
+    pub(crate) fn closed(&self) -> usize {
+        self.0.lock().unwrap().closed
+    }
+}
+
+/// A port opened on the played ports. Dropped, it counts as closed.
+struct FakePort(FakePorts);
+
+impl Drop for FakePort {
+    fn drop(&mut self) {
+        // A test that failed holding the lock has nothing more to count.
+        if let Ok(mut shared) = self.0.0.lock() {
+            shared.closed += 1;
+        }
+    }
 }
 
 impl Ports for FakePorts {
@@ -58,13 +79,13 @@ impl Ports for FakePorts {
             return Err(error);
         }
         shared.opened.push((port.to_owned(), link.clone()));
-        Ok(Box::new(self.clone()))
+        Ok(Box::new(FakePort(self.clone())))
     }
 }
 
-impl Transport for FakePorts {
+impl Transport for FakePort {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        match self.0.lock().unwrap().incoming.pop_front() {
+        match self.0.0.lock().unwrap().incoming.pop_front() {
             Some(Ok(bytes)) => {
                 buffer[..bytes.len()].copy_from_slice(&bytes);
                 Ok(bytes.len())
@@ -75,7 +96,9 @@ impl Transport for FakePorts {
     }
 
     fn write_all(&mut self, bytes: &[u8]) -> io::Result<()> {
-        let mut shared = self.0.lock().unwrap();
+        let delay = self.0.0.lock().unwrap().write_delay;
+        std::thread::sleep(delay);
+        let mut shared = self.0.0.lock().unwrap();
         if let Some(error) = shared.write_error.take() {
             return Err(error);
         }

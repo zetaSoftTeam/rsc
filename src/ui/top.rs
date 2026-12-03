@@ -269,8 +269,9 @@ impl App {
         }
     }
 
-    /// The state of tab `i` in words, with its tone and colour: the link, then the last problem and
-    /// the journal running, each with its own colour, the journal's path in its tooltip.
+    /// The state of tab `i` in words, with its tone and colour: the link, then the last problem, the
+    /// journal running and the file going out, each with its own colour, the journal's path in its
+    /// tooltip.
     fn state_pieces(&self, i: usize, palette: &Palette, dark: bool) -> ((Tone, egui::Color32), Vec<Piece>) {
         let session = &self.sessions[i];
         let text = match &session.state {
@@ -287,6 +288,9 @@ impl App {
         if let Some(journal) = &session.journal {
             let name = journal.path().file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
             pieces.push((tr!("· journal {name}", "· journal {name}"), palette.muted, Some(journal.path().display().to_string())));
+        }
+        if let Some(sending) = &session.sending {
+            pieces.push((tr!("· envoi {} {} %", "· sending {} {}%", sending.name, sending.percent), palette.muted, None));
         }
         ((session.tone(), color), pieces)
     }

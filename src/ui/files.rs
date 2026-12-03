@@ -9,12 +9,11 @@ use eframe::egui;
 use crate::console::Time;
 use crate::journal::Journal;
 use crate::link::Command;
-use super::App;
 use super::top::tab_name;
+use super::{App, Sending};
 
-/// The largest file sent at once, and the pieces it is sent in.
+/// The largest file sent at once.
 const LARGEST_FILE: u64 = 16 * 1024 * 1024;
-const FILE_PIECE: usize = 4096;
 /// What a file is saved as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Saved {
@@ -52,25 +51,30 @@ pub(super) fn file_stem(name: &str) -> String {
 }
 
 impl App {
-    pub(super) fn send_file(&mut self, i: usize, now: Time) {
+    pub(super) fn send_file(&mut self, i: usize) {
         let Some(path) = rfd::FileDialog::new().set_title(t!("Envoyer un fichier", "Send a file")).pick_file() else {
             return;
         };
         let name = path.file_name().map_or_else(|| path.display().to_string(), |name| name.to_string_lossy().into_owned());
-        let session = &mut self.sessions[i];
         let bytes = match fs::metadata(&path) {
             Ok(meta) if meta.len() > LARGEST_FILE => Err(tr!("{name} dépasse 16 Mo.", "{name} is over 16 MB.")),
             _ => fs::read(&path).map_err(|error| tr!("{name} ne se lit pas : {error}", "{name} cannot be read: {error}")),
         };
         match bytes {
-            Ok(bytes) => {
-                for piece in bytes.chunks(FILE_PIECE) {
-                    session.link.send(Command::Send(piece.to_vec()));
-                }
-                session.console.notice(&tr!("Fichier envoyé : {name} ({} octets)", "File sent: {name} ({} bytes)", bytes.len()), now);
-            }
-            Err(problem) => session.problem = Some(problem),
+            Ok(bytes) => self.send_file_bytes(i, &name, bytes),
+            Err(problem) => self.sessions[i].problem = Some(problem),
         }
+    }
+
+    /// The bytes of the file `name`, sent to the device of tab `i`; the console says so when the
+    /// last of them has gone, or how many had when it stopped. One file at a time.
+    pub(super) fn send_file_bytes(&mut self, i: usize, name: &str, bytes: Vec<u8>) {
+        let session = &mut self.sessions[i];
+        if session.sending.is_some() {
+            return;
+        }
+        session.link.send(Command::SendFile(bytes));
+        session.sending = Some(Sending { name: name.to_owned(), percent: 0 });
     }
 
     pub(super) fn copy(&self, ctx: &egui::Context, i: usize) {

@@ -40,7 +40,7 @@ Everything RSC's window does, part by part. To get RSC and start, see the [READM
   - **Export as CSV** writes the measures kept for a spreadsheet set to French (semicolon, decimal comma).
   - The separation between the console and the curves can be dragged; reached by Tab, the up and down arrows move it by 5 %; a click on it, or Enter, offers three heights for the curves: a quarter, a half, three quarters.
   - **Display**, right of the actions when the curves are on: **Console** (or **Terminal**), **Curves** or **Both**. On a window too low for both (the console at 3 lines and a whole chart), **Both** is greyed and the middle shows the console, or the curves if chosen; **Both** comes back when the window grows again. When their charts do not hold in the room, the curves scroll.
-- **Actions**, as icons whose tooltip says what they do: settings, copy (the selection, or the whole console), export the console to a file, start or stop the journal (a red mark while it runs), send a file (16 MB at most), clear.
+- **Actions**, as icons whose tooltip says what they do: settings, copy (the selection, or the whole console), export the console to a file, start or stop the journal (a red mark while it runs), send a file (16 MB at most, one at a time: the state line tells the share sent, and **Disconnect** stops it), clear.
 - **Save**: the system's window offers the file's type first (**Log (*.log)** for the console and the journal, **CSV (*.csv)** for the curves, **Text (*.txt)** for the licence notices), then **All files**. A name typed without an extension takes the one of the type offered.
 
 The hexadecimal view shows the bytes received as they are, line endings and ANSI sequences included; a long line folds without ever cutting a byte in two.

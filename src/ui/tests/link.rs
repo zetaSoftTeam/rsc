@@ -1,5 +1,6 @@
 //! The port and its tabs: a line sent and the answer, nothing sent while closed, bytes in
-//! hexadecimal, a port opened again (new baud rate, lost then back, another name), tabs at once.
+//! hexadecimal, a port opened again (new baud rate, lost then back, another name), tabs at once,
+//! a file sent and what stops it.
 
 use super::*;
 
@@ -143,6 +144,93 @@ fn the_tabs_share_one_list_of_the_ports() {
     assert_eq!(harness.state().ports.len(), 1, "the window has the list");
     let lists = fake.0.lock().unwrap().lists;
     assert!(lists <= 2, "{lists} lists in 1.3 s with three tabs");
+}
+
+/// A file of `pieces` pieces of 4 KB, on a link that takes 20 ms to write each: 100 pieces last
+/// 2 s, as a file of 400 KB lasts 35 s at 115200 baud.
+fn slow_file(fake: &FakePorts, pieces: usize) -> Vec<u8> {
+    fake.0.lock().unwrap().write_delay = Duration::from_millis(20);
+    vec![0x5a; pieces * 4096]
+}
+
+/// Tab 0 connected to COM7, its file of `pieces` pieces on its way.
+fn sending(fake: &FakePorts, settings: Settings, test: &str, pieces: usize) -> (Harness<'static, App>, Vec<u8>) {
+    let mut harness = harness(fake, settings, test);
+    harness.get_by_label("Connecter").click();
+    until(&mut harness, "connected", |app| app.sessions[0].is_open());
+    let file = slow_file(fake, pieces);
+    harness.state_mut().send_file_bytes(0, "firmware.bin", file.clone());
+    until(&mut harness, "sending", |_| !fake.written().is_empty());
+    (harness, file)
+}
+
+/// The port closed within a second of `asked`, the file cut short, nothing written after.
+fn cut_short(harness: &mut Harness<'static, App>, fake: &FakePorts, file: &[u8], asked: Instant) {
+    until(harness, "closed", |_| fake.closed() == 1);
+    assert!(asked.elapsed() < Duration::from_secs(1), "the port closed {:?} after it was asked", asked.elapsed());
+    let written = fake.written().len();
+    assert!(written < file.len(), "{written} bytes of {} written: the rest of the file must be dropped", file.len());
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(fake.written().len(), written, "nothing written once closed");
+}
+
+#[test]
+fn disconnecting_stops_a_file_being_sent() {
+    let fake = FakePorts::with(&["COM7"]);
+    let (mut harness, file) = sending(&fake, on("COM7"), "file-disconnect", 100);
+    harness.get_by_label("Déconnecter").click();
+    cut_short(&mut harness, &fake, &file, Instant::now());
+    until(&mut harness, "said", |app| console_text(app, 0).contains("Envoi arrêté : firmware.bin"));
+    assert!(!console_text(harness.state(), 0).contains("Fichier envoyé"), "a file cut short is not said sent");
+}
+
+#[test]
+fn closing_its_tab_stops_a_file_and_closes_the_port() {
+    let fake = FakePorts::with(&["COM7"]);
+    let mut settings = on("COM7");
+    settings.tabs.push(settings::Tab::default());
+    let (mut harness, file) = sending(&fake, settings, "file-close-tab", 100);
+    harness.state_mut().close_tab(0, clock());
+    cut_short(&mut harness, &fake, &file, Instant::now());
+}
+
+#[test]
+fn a_file_is_said_sent_at_its_end_not_at_its_start() {
+    let fake = FakePorts::with(&["COM7"]);
+    let (mut harness, file) = sending(&fake, on("COM7"), "file-end", 10);
+    assert!(!console_text(harness.state(), 0).contains("Fichier envoyé"), "said sent before its bytes have gone");
+    until(&mut harness, "all written", |_| fake.written().len() == file.len());
+    until(&mut harness, "said", |app| console_text(app, 0).contains("Fichier envoyé : firmware.bin (40960 octets)"));
+}
+
+#[test]
+fn the_state_line_shows_a_file_being_sent() {
+    use egui_kittest::kittest::NodeT;
+    let fake = FakePorts::with(&["COM7"]);
+    let (mut harness, _) = sending(&fake, on("COM7"), "file-state", 20);
+    until(&mut harness, "a tenth told", |app| app.sessions[0].sending.as_ref().is_some_and(|sending| sending.percent > 0));
+    harness.step();
+    let percent = harness.state().sessions[0].sending.as_ref().map_or(0, |sending| sending.percent);
+    let said = format!("· envoi firmware.bin {percent} %");
+    assert!(harness.query_all_by_label_contains(&said).any(|node| node.accesskit_node().role() == egui::accesskit::Role::Status), "the state line says {said}");
+    until(&mut harness, "sent", |app| app.sessions[0].sending.is_none());
+    harness.step();
+    assert!(harness.query_by_label_contains("· envoi").is_none(), "gone at the end");
+}
+
+#[test]
+fn the_send_file_button_waits_for_the_file_being_sent() {
+    let fake = FakePorts::with(&["COM7"]);
+    let (mut harness, file) = sending(&fake, on("COM7"), "file-button", 20);
+    harness.step();
+    assert!(is_disabled(&harness, "Envoyer un fichier"), "one file at a time");
+    harness.state_mut().send_file_bytes(0, "other.bin", vec![1; 10]);
+    assert_eq!(harness.state().sessions[0].sending.as_ref().map(|sending| sending.name.as_str()), Some("firmware.bin"), "the second file is not taken");
+    until(&mut harness, "sent", |app| app.sessions[0].sending.is_none());
+    harness.step();
+    assert!(!is_disabled(&harness, "Envoyer un fichier"), "free again at the end");
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(fake.written(), file, "the first file alone, nothing after it");
 }
 
 /// RSC on a real device, on a copy of a real settings file, run by hand:

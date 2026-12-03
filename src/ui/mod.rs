@@ -139,6 +139,8 @@ struct Session {
     input: String,
     history: History,
     journal: Option<Journal>,
+    /// The file going out to the device, if one is.
+    sending: Option<Sending>,
     /// The last thing that went wrong, shown in the status bar until the next action.
     problem: Option<String>,
     /// The send line takes the focus at the next frame.
@@ -156,6 +158,12 @@ struct Session {
     /// The device's screen in the terminal mode, None out of it: it reads what comes only then.
     terminal: Option<Terminal>,
     terminal_view: TerminalView,
+}
+
+/// A file going out: its name, and the share of it sent, in tenths of a hundred.
+struct Sending {
+    name: String,
+    percent: usize,
 }
 
 /// What the middle of the window shows when the curves are on: the console (or the terminal's
@@ -187,6 +195,7 @@ impl Session {
             input: String::new(),
             history: History::default(),
             journal: None,
+            sending: None,
             problem: None,
             focus_input: false,
         }

@@ -23,6 +23,10 @@ use worker::Worker;
 /// How long a read waits for the device before the commands are looked at again.
 const READ_TIMEOUT: Duration = Duration::from_millis(20);
 
+/// A file goes out in pieces of this size: between two, the thread looks at its commands and
+/// reads the port.
+const FILE_PIECE: usize = 4096;
+
 /// An open port, or what plays one in a test.
 pub trait Transport: Send {
     /// What the device sent; 0 or a timeout when nothing came in time.
@@ -40,7 +44,11 @@ pub trait Ports: Send + 'static {
 pub enum Command {
     Open { port: String, link: LinkSettings },
     Close,
+    /// Bytes written at once: a line, a key, an answer to the device's question.
     Send(Vec<u8>),
+    /// A file, written in pieces: closing the port, opening another or the window's end going
+    /// away stops it between two. What comes to send meanwhile goes after it.
+    SendFile(Vec<u8>),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -51,6 +59,10 @@ pub enum Event {
     Data(Vec<u8>),
     /// The port is closed: as asked, or lost, and then why.
     Closed(Option<String>),
+    /// The file going out: `sent` bytes of `total`, told at each tenth; at its end, all of them.
+    FileProgress { sent: usize, total: usize },
+    /// The file stopped after `sent` bytes of `total`: its port closed, or another was opened.
+    FileStopped { sent: usize, total: usize },
 }
 
 /// The window's end of the thread.
@@ -64,7 +76,7 @@ impl Link {
     pub fn spawn(ports: impl Ports, wake: impl Fn() + Send + 'static) -> Self {
         let (commands, inbox) = channel();
         let (out, events) = channel();
-        std::thread::spawn(move || Worker { ports, out, wake, port: None }.run(inbox));
+        std::thread::spawn(move || Worker { ports, out, wake, port: None, file: None, behind: Default::default() }.run(inbox));
         Self { commands, events }
     }
 

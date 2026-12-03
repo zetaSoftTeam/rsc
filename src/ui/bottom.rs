@@ -150,8 +150,15 @@ impl App {
                     self.start_journal(i, now);
                 }
             }
-            if widgets::icon_button(ui, icons::FILE_INPUT, t!("Envoyer un fichier", "Send a file"), t!("Envoyer un fichier à l'appareil, tel quel (16 Mo au plus)", "Send a file to the device, as it is (16 MB at most)"), open).clicked() {
-                self.send_file(i, now);
+            // One file at a time: the button waits for the end of the one going out.
+            let sending = self.sessions[i].sending.is_some();
+            let send_hint = if sending {
+                t!("Un fichier part déjà : attendez sa fin, ou Déconnecter l'arrête.", "A file is being sent: wait for its end, or Disconnect stops it.")
+            } else {
+                t!("Envoyer un fichier à l'appareil, tel quel (16 Mo au plus)", "Send a file to the device, as it is (16 MB at most)")
+            };
+            if widgets::icon_button(ui, icons::FILE_INPUT, t!("Envoyer un fichier", "Send a file"), send_hint, open && !sending).clicked() {
+                self.send_file(i);
             }
             let clear_hint = if in_terminal {
                 t!("Effacer l'écran du terminal ; la console en mode ligne et le journal ne sont pas touchés", "Clear the terminal's screen; the line console and the journal are not touched")

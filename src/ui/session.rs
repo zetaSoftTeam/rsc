@@ -11,7 +11,7 @@ use crate::link::{Command, Event};
 use crate::ports;
 use crate::send::{self, EscapeError};
 use crate::settings::FlowControl;
-use super::{App, Session, State, waking};
+use super::{App, Sending, Session, State, waking};
 
 /// How often a lost port that is back is tried again.
 pub(super) const RETRY_EVERY: Duration = Duration::from_secs(1);
@@ -95,6 +95,21 @@ impl App {
                 } else {
                     session.problem = Some(tr!("{port} perdu", "{port} lost"));
                     session.state = State::Closed;
+                }
+            }
+            Event::FileProgress { sent, total } if sent < total => {
+                if let Some(sending) = &mut session.sending {
+                    sending.percent = sent * 10 / total * 10;
+                }
+            }
+            Event::FileProgress { total, .. } => {
+                if let Some(Sending { name, .. }) = session.sending.take() {
+                    session.console.notice(&tr!("Fichier envoyé : {name} ({total} octets)", "File sent: {name} ({total} bytes)"), now);
+                }
+            }
+            Event::FileStopped { sent, total } => {
+                if let Some(Sending { name, .. }) = session.sending.take() {
+                    session.console.notice(&tr!("Envoi arrêté : {name}, {sent} octets sur {total}", "Sending stopped: {name}, {sent} of {total} bytes"), now);
                 }
             }
         }

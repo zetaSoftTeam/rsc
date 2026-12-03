@@ -162,3 +162,64 @@ fn the_window_is_woken_at_each_event() {
     open(&link, "COM7", LinkSettings::default());
     assert!(wakes.recv_timeout(DEADLINE).is_ok());
 }
+
+/// A file of `pieces` pieces, each byte its place, on a link that takes `delay` a write.
+fn file_on(fake: &FakePorts, pieces: usize, delay: Duration) -> Vec<u8> {
+    fake.0.lock().unwrap().write_delay = delay;
+    (0..pieces * FILE_PIECE).map(|n| n as u8).collect()
+}
+
+#[test]
+fn a_file_reports_its_progress_by_tenths() {
+    let fake = FakePorts::default();
+    let link = link(&fake);
+    open(&link, "COM7", LinkSettings::default());
+    let file = file_on(&fake, 20, Duration::ZERO);
+    link.send(Command::SendFile(file.clone()));
+    let told: Vec<Event> = (0..10).map(|_| next(&link)).collect();
+    let tenths: Vec<Event> = (1..=10).map(|n| Event::FileProgress { sent: n * 2 * FILE_PIECE, total: file.len() }).collect();
+    assert_eq!(told, tenths);
+    assert_eq!(fake.written(), file, "the file whole, in order");
+}
+
+#[test]
+fn a_line_typed_during_a_file_goes_after_it() {
+    let fake = FakePorts::default();
+    let link = link(&fake);
+    open(&link, "COM7", LinkSettings::default());
+    let file = file_on(&fake, 10, Duration::from_millis(20));
+    link.send(Command::SendFile(file.clone()));
+    link.send(Command::Send(b"status\n".to_vec()));
+    while next(&link) != (Event::FileProgress { sent: file.len(), total: file.len() }) {}
+    let start = Instant::now();
+    while fake.written().len() < file.len() + 7 {
+        assert!(start.elapsed() < DEADLINE, "the line after the file");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(fake.written(), [file, b"status\n".to_vec()].concat());
+}
+
+#[test]
+fn another_port_stops_the_file_sent_to_the_first() {
+    let fake = FakePorts::with(&["COM7", "COM8"]);
+    let link = link(&fake);
+    open(&link, "COM7", LinkSettings::default());
+    let file = file_on(&fake, 100, Duration::from_millis(20));
+    link.send(Command::SendFile(file.clone()));
+    link.send(Command::Send(b"after the file".to_vec()));
+    std::thread::sleep(Duration::from_millis(100));
+    link.send(Command::Open { port: "COM8".into(), link: LinkSettings::default() });
+    let mut events = Vec::new();
+    while !matches!(events.last(), Some(Event::Opened { .. })) {
+        match next(&link) {
+            Event::FileProgress { .. } => {}
+            event => events.push(event),
+        }
+    }
+    std::thread::sleep(Duration::from_millis(100));
+    let written = fake.written().len();
+    assert!(written < file.len(), "{written} bytes of {}", file.len());
+    let opened = Event::Opened { port: "COM8".into(), link: LinkSettings::default() };
+    assert_eq!(events, [Event::FileStopped { sent: written, total: file.len() }, Event::Closed(None), opened], "nothing more written: not the line behind it either");
+    assert_eq!(fake.closed(), 1);
+}
