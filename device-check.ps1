@@ -17,7 +17,7 @@
 # chart below. It is connected through the accessibility of Windows; then the keys are typed with
 # RSC's window in front, checked before each key: if another window took the front, the run stops.
 # Do not type meanwhile (some 20 s). The window is captured at each step into
-# build\captures\appareil-*.png. eframe's app.ron is put back as it was.
+# build\captures\device-*.png. eframe's app.ron is put back as it was.
 #
 # ASCII only: Windows PowerShell 5 reads this file in the system's code page.
 
@@ -29,7 +29,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-if (-not (Test-Path $Exe)) { throw "No $Exe : run .\build.ps1 first." }
+if (-not (Test-Path $Exe)) { throw "No $Exe: run .\build.ps1 first." }
 if (Get-Process -Name "rsc" -ErrorAction SilentlyContinue) { throw "RSC is running: close it first, app.ron is shared." }
 
 $usb = $null
@@ -186,7 +186,7 @@ try {
         $hwnd = $process.MainWindowHandle
         Start-Sleep -Seconds 2
         $window = $Element::FromHandle($hwnd)
-        $shot = { param($step) Capture $hwnd (Join-Path $Out "appareil-$step.png") }
+        $shot = { param($step) Capture $hwnd (Join-Path $Out "device-$step.png") }
 
         $button = Find-Named $window $connect
         $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()

@@ -21,14 +21,14 @@ $installed = Join-Path $env:LOCALAPPDATA "Programs\RSC"
 $shortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\RSC.lnk"
 
 function Assert-Closed {
-    if (Get-Process -Name "rsc" -ErrorAction SilentlyContinue) { Write-Error "RSC est ouvert : fermez-le, puis relancez le script." }
+    if (Get-Process -Name "rsc" -ErrorAction SilentlyContinue) { Write-Error "RSC is open: close it, then run the script again." }
 }
 
 if ($Uninstall) {
     Assert-Closed
     Remove-Item $shortcut -ErrorAction SilentlyContinue
     if (Test-Path $installed) { Remove-Item -Recurse $installed }
-    Write-Host "RSC retire de $installed et du menu Demarrer"
+    Write-Host "RSC removed from $installed and from the Start menu"
     exit 0
 }
 

@@ -96,7 +96,7 @@ fn licence_files(folder: &Path) -> Result<Vec<Text>, String> {
 fn own_text(licence: &str, authors: &[String]) -> Result<Text, String> {
     let words: Vec<&str> = licence.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '.')).collect();
     let (spdx, file) = OWN_TEXTS.into_iter().find(|(spdx, _)| words.contains(spdx)).ok_or_else(|| format!("no text of its own for \"{licence}\""))?;
-    let body = read_text(&root().join("assets").join("licences").join("textes").join(file))?;
+    let body = read_text(&root().join("assets").join("licences").join("texts").join(file))?;
     let who = if authors.is_empty() { "its authors".to_owned() } else { authors.join(", ") };
     Ok(Text { title: format!("{spdx}, with the authors the package declares"), body: format!("Copyright (c) {who}\n\n{body}") })
 }
@@ -130,7 +130,7 @@ fn found(package: &Value) -> Result<Found, String> {
         }
     }
     if licence.contains("MPL-2.0") && !texts.iter().any(|text| text.body.contains("Mozilla Public License Version 2.0")) {
-        texts.push(Text { title: "MPL-2.0".to_owned(), body: read_text(&root().join("assets").join("licences").join("textes").join("MPL-2.0.txt"))? });
+        texts.push(Text { title: "MPL-2.0".to_owned(), body: read_text(&root().join("assets").join("licences").join("texts").join("MPL-2.0.txt"))? });
     }
     let repository = field("repository");
     Ok(Found { source: format!("https://crates.io/crates/{name}/{version}"), name, version, licence, repository, texts })

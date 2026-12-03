@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use rsc::terminal::Terminal;
 
-const PROGRAMS: [&str; 6] = ["shell", "vi", "less", "nano", "menu", "couleurs"];
+const PROGRAMS: [&str; 6] = ["shell", "vi", "less", "nano", "menu", "colours"];
 const ROWS: u16 = 24;
 const COLS: u16 = 80;
 
@@ -121,8 +121,8 @@ fn the_replay_of_tmux_s_colours_gives_tmux_s_text() {
 
 #[test]
 fn the_comparison_sees_a_character_a_colour_and_a_cursor_spoilt() {
-    let out = file("couleurs", "out");
-    let theirs = reference(&file("couleurs", "colors"));
+    let out = file("colours", "out");
+    let theirs = reference(&file("colours", "colors"));
     assert!(differences(&replayed(&out, 4096), &theirs).is_empty());
     let spoil = |from: &[u8], to: &[u8]| {
         let at = out.windows(from.len()).position(|window| window == from).expect("the bytes to spoil");

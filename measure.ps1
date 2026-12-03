@@ -33,7 +33,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $exe = $Exe
-if (-not (Test-Path $exe)) { throw "No $exe : run .\build.ps1 first." }
+if (-not (Test-Path $exe)) { throw "No $exe: run .\build.ps1 first." }
 if (Get-Process -Name "rsc" -ErrorAction SilentlyContinue) { throw "RSC is running: close it first, it would be measured too." }
 
 Add-Type -Namespace Measure -Name Window -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hwnd, System.Text.StringBuilder text, int max);'

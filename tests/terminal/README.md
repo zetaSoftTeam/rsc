@@ -11,7 +11,7 @@ These files check that RSC's terminal mode draws a screen the way a real termina
 | `less` | less on a long file, one page down |
 | `nano` | nano, with text typed |
 | `menu` | a whiptail menu, its choice moved with the down arrow |
-| `couleurs` | a curses screen in 256 colours, drawn by [`couleurs.py`](couleurs.py) |
+| `colours` | a curses screen in 256 colours, drawn by [`colours.py`](colours.py) |
 
 ## Four files for each program
 

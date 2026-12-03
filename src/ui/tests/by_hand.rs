@@ -210,7 +210,7 @@ fn captures() {
     }
     // The terminal mode, on what real programs wrote (tests/terminal/record.sh, at 80 by 24).
     for (theme, name) in [(settings::Theme::Light, "clair"), (settings::Theme::Dark, "sombre")] {
-        for program in ["menu", "couleurs", "vi"] {
+        for program in ["menu", "colours", "vi"] {
             let fake = FakePorts::with(&["COM23"]);
             let mut settings = on("COM23");
             settings.theme = theme;
@@ -301,7 +301,7 @@ fn captures_of_about() {
         harness.get_by_label("Vérifier les mises à jour").click();
         until(&mut harness, "the newer version", |app| app.updates.found());
         harness.run();
-        harness.render().unwrap().save(folder.join(format!("rsc-{name}-a-propos-maj.png"))).unwrap();
+        harness.render().unwrap().save(folder.join(format!("rsc-{name}-about-update.png"))).unwrap();
         if let Some(window) = &mut harness.state_mut().window {
             window.about_search = "serialport".into();
         }

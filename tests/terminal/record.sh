@@ -88,15 +88,15 @@ record_menu() {
 }
 
 # curses in 256 colours, a border of lines and corners.
-record_couleurs() {
-    cp "$here/couleurs.py" "$work/"
-    start couleurs
-    text couleurs "python3 couleurs.py"; keys couleurs Enter
-    finish couleurs
+record_colours() {
+    cp "$here/colours.py" "$work/"
+    start colours
+    text colours "python3 colours.py"; keys colours Enter
+    finish colours
 }
 
 names=("$@")
-[ ${#names[@]} -eq 0 ] && names=(shell vi less nano menu couleurs)
+[ ${#names[@]} -eq 0 ] && names=(shell vi less nano menu colours)
 for name in "${names[@]}"; do
     "record_$name"
 done

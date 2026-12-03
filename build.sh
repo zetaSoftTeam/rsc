@@ -23,7 +23,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/rsc/target}"
 
-usage() { echo "usage : $0 [--run | --install | --uninstall | --linux-arm64 | --linux-x86]" >&2; exit 2; }
+usage() { echo "usage: $0 [--run | --install | --uninstall | --linux-arm64 | --linux-x86]" >&2; exit 2; }
 run=false
 # The target of a build with zig, for an older glibc; empty for this machine's.
 zig_target=""
@@ -50,13 +50,13 @@ icons="$HOME/.local/share/icons/hicolor"
 sizes="16 24 32 48 64 128 256"
 
 if "$install" || "$uninstall"; then
-    [ "$system" = Linux ] || { echo "--install et --uninstall : sous Linux seulement" >&2; exit 1; }
+    [ "$system" = Linux ] || { echo "--install and --uninstall: under Linux only" >&2; exit 1; }
 fi
 
 if "$uninstall"; then
     rm -f "$bin/rsc" "$apps/rsc.desktop"
     for size in $sizes; do rm -f "$icons/${size}x${size}/apps/rsc.png"; done
-    echo "RSC retiré de $bin, $apps et $icons"
+    echo "RSC removed from $bin, $apps and $icons"
     exit 0
 fi
 
@@ -66,8 +66,8 @@ if [ -n "$zig_target" ]; then
         aarch64-*) out="$here/build/linux-arm64" ;;
         *) out="$here/build/linux-x86" ;;
     esac
-    command -v cargo-zigbuild >/dev/null || { echo "cargo-zigbuild manque : cargo install cargo-zigbuild" >&2; exit 1; }
-    rustup target list --installed | grep -qx "$target" || { echo "cible manquante : rustup target add $target" >&2; exit 1; }
+    command -v cargo-zigbuild >/dev/null || { echo "cargo-zigbuild is missing: cargo install cargo-zigbuild" >&2; exit 1; }
+    rustup target list --installed | grep -qx "$target" || { echo "target missing: rustup target add $target" >&2; exit 1; }
     # cargo-zigbuild finds zig on PATH, or through CARGO_ZIGBUILD_ZIG_PATH.
     if [ -n "${ZIG:-}" ]; then export CARGO_ZIGBUILD_ZIG_PATH="$ZIG"; fi
     cargo zigbuild --release --manifest-path "$here/Cargo.toml" --target "$target.2.31"
@@ -132,7 +132,7 @@ if "$install"; then
     # The menus see it at once where these are installed; at the next session otherwise.
     if command -v update-desktop-database >/dev/null; then update-desktop-database "$apps" || true; fi
     if command -v gtk-update-icon-cache >/dev/null; then gtk-update-icon-cache -q -t "$icons" || true; fi
-    echo "RSC installé : $bin/rsc, $apps/rsc.desktop, $icons/<taille>/apps/rsc.png"
+    echo "RSC installed: $bin/rsc, $apps/rsc.desktop, $icons/<size>/apps/rsc.png"
 fi
 
 if "$run"; then

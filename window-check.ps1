@@ -27,7 +27,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-if (-not (Test-Path $Exe)) { throw "No $Exe : run .\build.ps1 first." }
+if (-not (Test-Path $Exe)) { throw "No $Exe: run .\build.ps1 first." }
 if (Get-Process -Name "rsc" -ErrorAction SilentlyContinue) { throw "RSC is running: close it first, app.ron is shared." }
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
@@ -200,7 +200,7 @@ try {
             # The ports listed, the first frames drawn.
             Start-Sleep -Seconds 3
             $window = $Element::FromHandle($hwnd)
-            $shot = { param($step) Capture $hwnd (Join-Path $Out "vraie-$look-$step.png") }
+            $shot = { param($step) Capture $hwnd (Join-Path $Out "window-$look-$step.png") }
 
             & $shot "1-fenetre"
             # The window at RSC's least size (MIN_SIZE in src/ui/mod.rs: 900 x 430 points), as a person

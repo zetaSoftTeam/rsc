@@ -76,7 +76,7 @@ fn the_walk_finds_the_scripts_and_only_them() {
         assert!(names.iter().any(|name| name == script), "{script} not found among {names:?}");
     }
     // Rust's `#![...]` is no script, nor what is run through `python3 <script>`.
-    let not_run_straight = ["src/lib.rs", "src/main.rs", "assets/make_icons.py", "tests/terminal/couleurs.py"];
+    let not_run_straight = ["src/lib.rs", "src/main.rs", "assets/make_icons.py", "tests/terminal/colours.py"];
     assert!(names.iter().all(|name| !not_run_straight.contains(&name.as_str())), "{names:?}");
 }
 

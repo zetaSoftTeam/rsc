@@ -71,7 +71,7 @@ case "$system-$(uname -m)" in
     *) echo "macOS and Linux only; under Windows, measure.ps1." >&2; exit 1 ;;
 esac
 exe=${exe:-$built}
-[ -x "$exe" ] || { echo "No $exe : run ./build.sh first." >&2; exit 1; }
+[ -x "$exe" ] || { echo "No $exe: run ./build.sh first." >&2; exit 1; }
 if pgrep -x rsc >/dev/null; then
     echo "RSC is running: close it first, it would be measured too." >&2
     exit 1
