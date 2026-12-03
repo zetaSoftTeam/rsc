@@ -62,6 +62,16 @@ With [Rust](https://rustup.rs) 1.100 or later:
 | **The profile pill: a profile per device** | **The light theme** |
 | ![The profile menu open on Board 3: General, ESP32 921600, GPS 9600, a new profile](docs/screenshots/profile-menu.png) | ![The console in the light theme](docs/screenshots/console-light.png) |
 
+## Why RSC
+
+RSC started from what PuTTY does for a serial port, the session written to a file included, and is built around boards that come and go:
+
+- a port that goes away closes nothing: the tab says so and, by default, opens it again as soon as the device is back;
+- a profile is one click away, on the pill of the bar; a named device takes its profile on any port;
+- the journal of a session starts and stops with one button, written as it goes.
+
+It adds ideas of its own: several ports at once, one per tab; the curves of the measures a device writes, in the Arduino plotter's format, under the console; a console in hexadecimal, with a minimap; and a full terminal mode, its screen checked against tmux's on six recorded programs (bash, vi, less, nano, a menu, 256 colours).
+
 ## Documentation
 
 - [User guide](docs/guide.md): the window, the terminal mode, profiles and settings, the settings file, security.
