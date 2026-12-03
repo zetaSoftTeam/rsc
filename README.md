@@ -76,6 +76,7 @@ It adds ideas of its own: several ports at once, one per tab; the curves of the 
 
 - [User guide](docs/guide.md): the window, the terminal mode, profiles and settings, the settings file, security.
 - [Development](docs/development.md): building, tests, measures, releases, the files, dependencies and licences.
+- [Security policy](SECURITY.md): the versions followed, and how to report a vulnerability in private.
 
 ## Platforms
 
