@@ -92,13 +92,13 @@ impl Section {
         match self {
             Section::Link => t!("Liaison", "Link"),
             Section::Console => t!("Console", "Console"),
-            Section::Curves => t!("Courbes", "Curves"),
+            Section::Curves => t!("Courbes", "Plot"),
             Section::Sending => t!("Envoi", "Sending"),
             Section::Connection => t!("Connexion", "Connection"),
-            Section::Journal => t!("Journal", "Journal"),
+            Section::Journal => t!("Journal", "Log"),
             Section::Profiles => t!("Profils", "Profiles"),
             Section::Devices => t!("Appareils", "Devices"),
-            Section::Look => t!("Apparence", "Look"),
+            Section::Look => t!("Apparence", "Appearance"),
             Section::About => t!("À propos", "About"),
         }
     }
@@ -115,7 +115,7 @@ impl Section {
             Section::Connection => t!("Ce que fait un onglet quand son port disparaît.", "What a tab does when its port goes away."),
             Section::Journal => t!(
                 "Tout ce qui arrive, écrit dans un fichier au fil de l'eau, au-delà des lignes gardées.",
-                "Everything that comes, written to a file as it goes, beyond the lines kept."
+                "Everything that arrives, written to a file as it goes, beyond the lines kept."
             ),
             Section::Profiles => t!(
                 "La bibliothèque : des profils nommés, chacun avec toutes ses valeurs, à donner à un appareil ou à un onglet.",
@@ -258,7 +258,7 @@ pub fn show(ctx: &egui::Context, window: &mut Window, settings: &mut Settings, a
                 ui.label(RichText::new(format!("RSC {}", env!("CARGO_PKG_VERSION"))).weak());
                 if let Some(path) = path {
                     let shown = path.display().to_string();
-                    ui.add(egui::Label::new(RichText::new(tr!("· gardés dans {shown}", "· kept in {shown}")).weak()).truncate())
+                    ui.add(egui::Label::new(RichText::new(tr!("· gardés dans {shown}", "· saved in {shown}")).weak()).truncate())
                         .on_hover_text(tr!("Le fichier des réglages, écrit à chaque changement :\n{shown}", "The settings file, written at each change:\n{shown}"));
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -287,7 +287,7 @@ fn header(ui: &mut egui::Ui, window: &mut Window, settings: &Settings, close: &m
         ui.label(RichText::new(t!("Réglages", "Settings")).strong().size(17.0));
         ui.add_space(20.0);
         widgets::hidden(&ui.label(icons::SLIDERS.text(15.0).color(palette.muted)));
-        let changing = ui.label(t!("Vous modifiez", "You are changing"));
+        let changing = ui.label(t!("Vous modifiez", "You are editing"));
         let general = t!("Général", "General");
         let selected = window.profile.clone().unwrap_or_else(|| general.to_owned());
         egui::ComboBox::from_id_salt("settings-profile")
@@ -306,9 +306,9 @@ fn header(ui: &mut egui::Ui, window: &mut Window, settings: &Settings, close: &m
             })
             .response
             .labelled_by(changing.id)
-            .on_hover_text(t!("Le profil que les sections Liaison à Journal modifient", "The profile the sections Link to Journal change"));
+            .on_hover_text(t!("Le profil que les sections Liaison à Journal modifient", "The profile the sections Link to Log edit"));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if widgets::bare_icon_button(ui, icons::X, t!("Fermer les réglages", "Close the settings"), t!("Fermer les réglages ; tout est déjà gardé", "Close the settings; everything is already kept")).clicked() {
+            if widgets::bare_icon_button(ui, icons::X, t!("Fermer les réglages", "Close the settings"), t!("Fermer les réglages ; tout est déjà gardé", "Close the settings; everything is already saved")).clicked() {
                 *close = true;
             }
         });

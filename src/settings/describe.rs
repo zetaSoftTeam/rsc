@@ -80,7 +80,7 @@ impl Describe for XAxis {
     fn describe(&self) -> String {
         match self {
             XAxis::Time => t!("temps", "time"),
-            XAxis::Number => t!("numéro de la mesure", "number of the measure"),
+            XAxis::Number => t!("numéro de la mesure", "reading number"),
         }
         .to_owned()
     }

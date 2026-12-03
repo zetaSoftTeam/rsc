@@ -11,7 +11,7 @@
 
 ![RSC showing a board's start-up log in colour, a line sent and its answer](docs/screenshots/console-dark.png)
 
-RSC is a desktop serial terminal for Windows, macOS and Linux. Pick a port, read what the device sends, send it lines or files, watch its measures as curves, or use it as a full terminal. Several ports at once, nothing to set up to begin.
+RSC is a desktop serial terminal for Windows, macOS and Linux. Pick a port, read what the device sends, send it lines or files, watch its readings as curves, or use it as a full terminal. Several ports at once, nothing to set up to begin.
 
 ## Download
 
@@ -42,13 +42,13 @@ With [Rust](https://rustup.rs) 1.100 or later:
 
 1. Plug the device in, pick it in the first list of the bar, set the baud rate, then **Connect**. What the device sends shows in the console.
 2. Type a line at the bottom, then Enter; the up and down arrows bring back the lines already sent.
-3. For other settings, click the **General profile** pill in the bar: make a profile from it, and give it to the device with **Name this device…**. RSC finds the device again on any port, with its profile.
+3. For other settings, click the **General profile** pill in the bar: create a profile from it, and give it to the device with **Name this device…**. RSC finds the device again on any port, with its profile.
 
 ## Features
 
 - **Several ports at once**, one per tab; a USB device you name is found again on any port.
-- **A console** in colour or in hexadecimal, with timestamps, copy, export and a journal written as it goes.
-- **Curves** of the measures a device writes (`temp=21.5 hum=40`, the Arduino plotter's format), in one or two charts, exported as CSV.
+- **A console** in colour or in hexadecimal, with timestamps, copy, export and a log written as it goes.
+- **A plot** of the readings a device writes (`temp=21.5 hum=40`, the Arduino plotter's format): curves in one or two charts, exported as CSV.
 - **A full terminal mode**: shells, vi, menus, 256 and direct colours, line drawing.
 - **A library of profiles**, each with all its link and display values.
 - **Keyboard and screen readers**: checked against WCAG 2.2 AA by automated tests.
@@ -56,7 +56,7 @@ With [Rust](https://rustup.rs) 1.100 or later:
 - **The network for updates only**: at each start, and when you click **Check for updates** in About, RSC sends one request to GitHub for its latest version. A switch in About turns the check at start off. Nothing else goes out.
 - **No `unsafe`** in RSC's own code.
 
-| Curves of the measures, in two charts | The terminal mode: a device's menu |
+| The plot of the readings, in two charts | The terminal mode: a device's menu |
 |---|---|
 | ![The curves temp, hum and wind in two charts under the console](docs/screenshots/curves.png) | ![A device's setup menu in a frame, a line chosen, a strip of colours](docs/screenshots/terminal.png) |
 | **The profile pill: a profile per device** | **The light theme** |
@@ -68,14 +68,14 @@ RSC started from what PuTTY does for a serial port, the session written to a fil
 
 - a port that goes away closes nothing: the tab says so and, by default, opens it again as soon as the device is back;
 - a profile is one click away, on the pill of the bar; a named device takes its profile on any port;
-- the journal of a session starts and stops with one button, written as it goes.
+- the log of a session starts and stops with one button, written as it goes.
 
-It adds ideas of its own: several ports at once, one per tab; the curves of the measures a device writes, in the Arduino plotter's format, under the console; a console in hexadecimal, with a minimap; and a full terminal mode, its screen checked against tmux's on six recorded programs (bash, vi, less, nano, a menu, 256 colours).
+It adds ideas of its own: several ports at once, one per tab; a plot of the readings a device writes, in the Arduino plotter's format, under the console; a console in hexadecimal, with a minimap; and a full terminal mode, its screen checked against tmux's on six recorded programs (bash, vi, less, nano, a menu, 256 colours).
 
 ## Documentation
 
 - [User guide](docs/guide.md): the window, the terminal mode, profiles and settings, the settings file, security.
-- [Development](docs/development.md): building, tests, measures, releases, the files, dependencies and licences.
+- [Development](docs/development.md): building, tests, measurements, releases, the files, dependencies and licences.
 - [Security policy](SECURITY.md): the versions followed, and how to report a vulnerability in private.
 
 ## Platforms

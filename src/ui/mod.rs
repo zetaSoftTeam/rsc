@@ -146,7 +146,7 @@ struct Session {
     problem: Option<String>,
     /// The send line takes the focus at the next frame.
     focus_input: bool,
-    /// The curves of the measures, whether they are paused, the time they show, their share of
+    /// The curves of the readings, whether they are paused, the time they show, their share of
     /// the height under the console.
     plot: Plot,
     plot_paused: bool,

@@ -92,7 +92,7 @@ fn console(ui: &mut egui::Ui, editor: &mut Editor) {
             widgets::switch(ui, &mut profile.terminal, t!("L'écran d'un terminal", "A terminal's screen"), t!("Sinon, la console en mode ligne", "Otherwise, the line console"));
         },
     );
-    row(ui, editor, t!("Horodatage", "Timestamps"), t!("L'heure à laquelle chaque ligne est arrivée.", "The time each line came."), |ui, profile| {
+    row(ui, editor, t!("Horodatage", "Timestamps"), t!("L'heure à laquelle chaque ligne est arrivée.", "The time each line arrived."), |ui, profile| {
         widgets::switch(ui, &mut profile.timestamps, t!("Montrer l'heure de chaque ligne", "Show the time of each line"), t!("À la milliseconde", "To the millisecond"));
     });
     row(ui, editor, t!("Couleurs", "Colours"), t!("Les codes de couleur ANSI que l'appareil envoie, comme les journaux ESP-IDF.", "The ANSI colour codes the device sends, as ESP-IDF logs do."), |ui, profile| {
@@ -107,7 +107,7 @@ fn console(ui: &mut egui::Ui, editor: &mut Editor) {
     row(ui, editor, t!("Écho", "Echo"), t!("Les lignes envoyées, dans la console, après « > ».", "The lines sent, in the console, after \"> \"."), |ui, profile| {
         widgets::switch(ui, &mut profile.local_echo, t!("Montrer ce qui est envoyé", "Show what is sent"), t!("En bleu, après « > »", "In blue, after \"> \""));
     });
-    row(ui, editor, t!("Lignes gardées", "Lines kept"), t!("Au-delà, les plus anciennes s'en vont ; le journal, lui, garde tout.", "Beyond, the oldest go; the journal keeps everything."), |ui, profile| {
+    row(ui, editor, t!("Lignes gardées", "Lines kept"), t!("Au-delà, les plus anciennes s'en vont ; le journal, lui, garde tout.", "Beyond, the oldest go; the log keeps everything."), |ui, profile| {
         widgets::labelled(ui.add_sized(egui::vec2(SHORT, CONTROL_HEIGHT), egui::DragValue::new(&mut profile.scrollback).range(SCROLLBACK).speed(100))).on_hover_text(t!("Par onglet", "Per tab"));
     });
     row(ui, editor, t!("Taille du texte", "Text size"), t!("La taille des caractères de la console.", "The size of the console's characters."), |ui, profile| {
@@ -117,8 +117,8 @@ fn console(ui: &mut egui::Ui, editor: &mut Editor) {
 }
 
 fn curves(ui: &mut egui::Ui, editor: &mut Editor) {
-    row(ui, editor, t!("Courbes", "Curves"), t!("Le panneau des courbes, sous la console.", "The curves' panel, under the console."), |ui, profile| {
-        widgets::switch(ui, &mut profile.plot, t!("Montrer les courbes", "Show the curves"), t!("Comme l'interrupteur « Courbes » de la fenêtre", "As the window's \"Curves\" switch"));
+    row(ui, editor, t!("Courbes", "Plot"), t!("Le panneau des courbes, sous la console.", "The plot panel, under the console."), |ui, profile| {
+        widgets::switch(ui, &mut profile.plot, t!("Montrer les courbes", "Show the plot"), t!("Comme l'interrupteur « Courbes » de la fenêtre", "As the window's \"Plot\" switch"));
     });
     row(
         ui,
@@ -140,29 +140,29 @@ fn curves(ui: &mut egui::Ui, editor: &mut Editor) {
         t!("Axe horizontal", "Horizontal axis"),
         t!(
             "Le temps, ou le numéro de la mesure : 1 pour la première ligne de mesures, 2 pour la suivante. Le numéro étale les mesures qu'un appareil envoie par paquets.",
-            "The time, or the number of the measure: 1 for the first line of measures, 2 for the next. The number spreads the measures a device sends in bursts."
+            "The time, or the reading number: 1 for the first line of values, 2 for the next. The number spreads out the readings a device sends in bursts."
         ),
         |ui, profile| {
             widgets::segmented(
                 ui,
                 &mut profile.plot_x,
-                &[(XAxis::Time, t!("Temps", "Time")), (XAxis::Number, t!("Numéro de la mesure", "Number of the measure"))],
-                t!("Comme le choix « Temps | N° » des courbes", "As the curves' \"Time | No.\" choice"),
+                &[(XAxis::Time, t!("Temps", "Time")), (XAxis::Number, t!("Numéro de la mesure", "Reading number"))],
+                t!("Comme le choix « Temps | N° » des courbes", "As the plot's \"Time | No.\" choice"),
             );
         },
     );
     row(
         ui,
         editor,
-        t!("Courbes du bas", "Curves below"),
+        t!("Courbes du bas", "Lower chart"),
         t!(
             "Les courbes du graphique du bas, chacun des deux graphiques avec son échelle. Elles se choisissent dans les courbes, par « Haut ou bas ».",
-            "The curves of the chart below, each of the two charts with its own scale. They are chosen in the curves, with \"Above or below\"."
+            "The curves in the lower chart; each of the two charts has its own scale. They are chosen in the plot, with \"Upper or lower\"."
         ),
         |ui, profile| {
             ui.label(profile.describe(Field::PlotBelow));
             let empty = profile.plot_below.is_empty();
-            let back = ui.add_enabled(!empty, egui::Button::new(t!("Tout remettre en haut", "All back above")).min_size(egui::vec2(0.0, CONTROL_HEIGHT)));
+            let back = ui.add_enabled(!empty, egui::Button::new(t!("Tout remettre en haut", "All back to the upper chart")).min_size(egui::vec2(0.0, CONTROL_HEIGHT)));
             if back.on_hover_text(t!("Un seul graphique, avec toutes les courbes", "A single chart, with every curve")).clicked() {
                 profile.plot_below.clear();
             }
@@ -199,25 +199,25 @@ fn connection(ui: &mut egui::Ui, editor: &mut Editor) {
 
 fn journal(ui: &mut egui::Ui, editor: &mut Editor) {
     let muted = Palette::of(ui.visuals().dark_mode).muted;
-    row(ui, editor, t!("Dossier", "Folder"), t!("Où les journaux sont créés ; sans dossier, le fichier est demandé à chaque fois.", "Where the journals are made; without a folder, the file is asked for each time."), |ui, profile| {
-        if theme::secondary_button(ui, t!("Choisir…", "Choose…"), true).on_hover_text(t!("Choisir le dossier des journaux", "Choose the journals' folder")).clicked()
-            && let Some(folder) = rfd::FileDialog::new().set_title(t!("Dossier des journaux", "Journals' folder")).pick_folder()
+    row(ui, editor, t!("Dossier", "Folder"), t!("Où les journaux sont créés ; sans dossier, le fichier est demandé à chaque fois.", "Where the logs are written; without a folder, the file is asked for each time."), |ui, profile| {
+        if theme::secondary_button(ui, t!("Choisir…", "Choose…"), true).on_hover_text(t!("Choisir le dossier des journaux", "Choose the log folder")).clicked()
+            && let Some(folder) = rfd::FileDialog::new().set_title(t!("Dossier des journaux", "Log folder")).pick_folder()
         {
             profile.journal_folder = folder.display().to_string();
         }
-        if theme::secondary_button(ui, t!("Retirer", "Remove"), profile.journal_folder().is_some()).on_hover_text(t!("Demander le fichier à chaque journal", "Ask for the file at each journal")).clicked() {
+        if theme::secondary_button(ui, t!("Retirer", "Remove"), profile.journal_folder().is_some()).on_hover_text(t!("Demander le fichier à chaque journal", "Ask for the file of each log")).clicked() {
             profile.journal_folder.clear();
         }
         let text = if profile.journal_folder.is_empty() { t!("Aucun", "None").to_owned() } else { profile.journal_folder.clone() };
         ui.label(RichText::new(text).color(muted));
     });
-    row(ui, editor, t!("Démarrage", "Start"), t!("Un journal par connexion, dans le dossier, sans rien demander.", "A journal at each connection, in the folder, without asking."), |ui, profile| {
+    row(ui, editor, t!("Démarrage", "Start"), t!("Un journal par connexion, dans le dossier, sans rien demander.", "A log at each connection, in the folder, without asking."), |ui, profile| {
         let folder = profile.journal_folder().is_some();
         ui.add_enabled_ui(folder, |ui| {
             widgets::switch(ui, &mut profile.journal_on_connect, t!("À chaque connexion", "At each connection"), t!("Il faut d'abord un dossier", "A folder first"));
         });
     });
-    row(ui, editor, t!("Horodatage", "Timestamps"), t!("L'heure de chaque ligne, dans le journal.", "The time of each line, in the journal."), |ui, profile| {
+    row(ui, editor, t!("Horodatage", "Timestamps"), t!("L'heure de chaque ligne, dans le journal.", "The time of each line, in the log."), |ui, profile| {
         widgets::switch(ui, &mut profile.journal_timestamps, t!("L'heure de chaque ligne", "The time of each line"), t!("À la milliseconde", "To the millisecond"));
     });
 }

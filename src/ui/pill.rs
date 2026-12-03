@@ -105,11 +105,11 @@ impl App {
                 let hint = match device {
                     Some(device) => tr!(
                         "« {device} » utilise le profil « {name} », sur tout port. Cliquer pour en choisir un autre ou le modifier.",
-                        "\"{device}\" uses the profile \"{name}\", on any port. Click to choose another or change it."
+                        "\"{device}\" uses the profile \"{name}\", on any port. Click to choose another or edit it."
                     ),
                     None => tr!(
                         "Cet onglet utilise le profil « {name} ». Cliquer pour en choisir un autre ou le modifier.",
-                        "This tab uses the profile \"{name}\". Click to choose another or change it."
+                        "This tab uses the profile \"{name}\". Click to choose another or edit it."
                     ),
                 };
                 PillWords { shown: says(&short_name(name, PILL_NAME_CHARS)), whole: says(name), hint }
@@ -185,7 +185,7 @@ impl App {
         widgets::name(&field, t!("Nom du nouveau profil", "Name of the new profile"));
         let named = !self.pill_name.trim().is_empty();
         let enter = field.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
-        let create = menu_item(ui, icons::PLUS, t!("Créer et choisir ce profil", "Make and choose this profile"), named)
+        let create = menu_item(ui, icons::PLUS, t!("Créer et choisir ce profil", "Create and choose this profile"), named)
             .on_hover_text(t!("Une copie du profil utilisé, sous ce nom, aussitôt choisie", "A copy of the profile in use, under this name, chosen at once"))
             .on_disabled_hover_text(t!("Il faut d'abord un nom.", "A name is needed first."));
         if (create.clicked() || enter) && named {
@@ -195,7 +195,7 @@ impl App {
             menu_note(ui, RichText::new(problem).color(palette.tone(Tone::Bad, dark)));
         }
         ui.separator();
-        if menu_item(ui, icons::SETTINGS, t!("Modifier dans les réglages…", "Change in the settings…"), true).clicked() {
+        if menu_item(ui, icons::SETTINGS, t!("Modifier dans les réglages…", "Edit in the settings…"), true).clicked() {
             asked = Some(PillAsked::Settings);
         }
         if unnamed && menu_item(ui, icons::TAG, t!("Nommer cet appareil…", "Name this device…"), true).clicked() {

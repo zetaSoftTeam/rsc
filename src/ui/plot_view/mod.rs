@@ -1,5 +1,5 @@
-//! The curves under a tab's console: the measures its device writes, against time or against their
-//! number. Following the last measure while they run; paused, they stay still, to be zoomed and
+//! The plot under a tab's console: the readings its device writes, against time or against their
+//! number. Following the last reading while they run; paused, they stay still, to be zoomed and
 //! moved along the horizontal axis. In one chart, or in two stacked charts that share the
 //! horizontal axis, each with its own vertical scale.
 //!
@@ -21,7 +21,7 @@ use crate::plot::{Curve, Plot, XAxis};
 use bar::bar;
 use charts::charts;
 
-/// The part of the measures the curves show, up to the last one.
+/// The part of the readings the curves show, up to the last one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Span {
     Short,
@@ -34,7 +34,7 @@ pub enum Span {
 impl Span {
     const ALL: [Span; 4] = [Span::Short, Span::Medium, Span::Long, Span::All];
 
-    /// Its length on the axis: seconds, or measures. None for all of them.
+    /// Its length on the axis: seconds, or readings. None for all of them.
     fn length(self, x: XAxis) -> Option<f64> {
         let lengths = match x {
             XAxis::Time => [10.0, 60.0, 300.0],
@@ -53,9 +53,9 @@ impl Span {
             (Span::Short, XAxis::Time) => "10 s",
             (Span::Medium, XAxis::Time) => "1 min",
             (Span::Long, XAxis::Time) => "5 min",
-            (Span::Short, XAxis::Number) => t!("100 mesures", "100 measures"),
-            (Span::Medium, XAxis::Number) => t!("1 000 mesures", "1,000 measures"),
-            (Span::Long, XAxis::Number) => t!("10 000 mesures", "10,000 measures"),
+            (Span::Short, XAxis::Number) => t!("100 mesures", "100 readings"),
+            (Span::Medium, XAxis::Number) => t!("1 000 mesures", "1,000 readings"),
+            (Span::Long, XAxis::Number) => t!("10 000 mesures", "10,000 readings"),
             (Span::All, _) => t!("Tout", "All"),
         }
     }
@@ -146,7 +146,7 @@ pub fn show(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: Options<'_
             ui.label(
                 RichText::new(t!(
                     "Aucune mesure pour l'instant. Une ligne faite seulement de valeurs devient des points : « 21.5 40 » ou « temp=21.5 hum=40 ».",
-                    "No measure yet. A line made only of values becomes points: \"21.5 40\" or \"temp=21.5 hum=40\"."
+                    "No reading yet. A line made only of values becomes points: \"21.5 40\" or \"temp=21.5 hum=40\"."
                 ))
                 .color(theme::CONSOLE_TIME),
             );

@@ -76,7 +76,7 @@ pub(super) fn number(value: f64) -> String {
     if text == "-0" { "0".to_owned() } else { text.to_owned() }
 }
 
-/// A mark of the horizontal axis: "12 s", or a number of a measure, whole.
+/// A mark of the horizontal axis: "12 s", or a reading number, whole.
 pub(super) fn mark_of(x: XAxis, value: f64) -> String {
     match x {
         XAxis::Time => format!("{} s", number(value)),

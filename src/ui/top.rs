@@ -318,7 +318,7 @@ impl App {
         }
         if let Some(journal) = &session.journal {
             let name = journal.path().file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-            pieces.push((tr!("· journal {name}", "· journal {name}"), palette.muted, Some(journal.path().display().to_string())));
+            pieces.push((tr!("· journal {name}", "· log {name}"), palette.muted, Some(journal.path().display().to_string())));
         }
         if let Some(sending) = &session.sending {
             pieces.push((tr!("· envoi {} {} %", "· sending {} {}%", sending.name, sending.percent), palette.muted, None));
@@ -362,7 +362,7 @@ impl App {
                     );
                     widgets::switch(ui, &mut profile.hex_view, t!("Affichage hex", "Hex view"), &hint(tr!("Les octets reçus et envoyés, en hexadécimal · profil {which}", "The bytes received and sent, in hexadecimal · profile {which}")));
                 });
-                widgets::switch(ui, &mut profile.plot, t!("Courbes", "Curves"), &tr!("Les lignes faites de valeurs, en courbes sous la console · profil {which}", "The lines made of values, as curves under the console · profile {which}"));
+                widgets::switch(ui, &mut profile.plot, t!("Courbes", "Plot"), &tr!("Les lignes faites de valeurs, en courbes sous la console · profil {which}", "The lines made of values, drawn as curves under the console · profile {which}"));
                 widgets::switch(
                     ui,
                     &mut profile.terminal,

@@ -224,7 +224,7 @@ impl App {
         let shown = Shown { timestamps: profile.journal_timestamps, hex: profile.hex_view };
         let failed = session.journal.as_mut().and_then(|journal| {
             let path = journal.path().display().to_string();
-            journal.write(&lines, shown).err().map(|error| tr!("Journal arrêté, {path} ne s'écrit plus : {error}", "Journal stopped, {path} can no longer be written: {error}"))
+            journal.write(&lines, shown).err().map(|error| tr!("Journal arrêté, {path} ne s'écrit plus : {error}", "Log stopped, {path} can no longer be written: {error}"))
         });
         if let Some(problem) = failed {
             session.journal = None;

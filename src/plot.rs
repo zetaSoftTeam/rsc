@@ -1,6 +1,6 @@
-//! The measures a device writes, as curves. A line made only of values, as the serial plotter of
+//! The readings a device writes, as curves. A line made only of values, as the serial plotter of
 //! Arduino reads them ("21.5 40", "temp=21.5 hum=40"), adds a point to each curve it names, at the
-//! time the line came and with the line's number among the lines of measures. Any other line is
+//! time the line arrived and with the line's number among the lines of values. Any other line is
 //! left out: a log line makes no curve.
 
 use std::collections::VecDeque;
@@ -14,11 +14,11 @@ use crate::console::{Kind, Line};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum XAxis {
-    /// The seconds since the first measure.
+    /// The seconds since the first reading.
     #[default]
     Time,
-    /// The number of the line of measures: 1 for the first, 2 for the next. A device that sends
-    /// its measures in bursts dates them all of one time; their numbers spread them.
+    /// The number of the line of values: 1 for the first, 2 for the next. A device that sends
+    /// its readings in bursts dates them all of one time; their numbers spread them.
     Number,
 }
 
@@ -57,7 +57,7 @@ fn number(text: &str) -> Option<f64> {
 
 pub struct Curve {
     pub name: String,
-    /// Time in seconds since the first measure, and value; in the order they came.
+    /// Time in seconds since the first reading, and value; in the order they arrived.
     points: VecDeque<[f64; 2]>,
     /// The number of the line each point came in, in the same order.
     numbers: VecDeque<f64>,
@@ -164,11 +164,11 @@ fn reduce(points: impl ExactSizeIterator<Item = [f64; 2]>, from: f64, to: f64, c
 pub struct Plot {
     /// In the order they first appeared.
     curves: Vec<Curve>,
-    /// When the first measure came: the zero of the time.
+    /// When the first reading arrived: the zero of the time.
     start: Option<crate::console::Time>,
     /// Each line read, for the export: its time and its values by curve.
     rows: VecDeque<(f64, Vec<(usize, f64)>)>,
-    /// The lines of measures read since the first: the number of the last.
+    /// The lines of values read since the first: the number of the last.
     count: u64,
     /// The points each curve keeps, and the lines the export keeps.
     limit: usize,
@@ -187,7 +187,7 @@ impl Plot {
         self.curves.is_empty()
     }
 
-    /// The place of the last measure on the axis: its time, or its number.
+    /// The place of the last reading on the axis: its time, or its number.
     pub fn last(&self, x: XAxis) -> f64 {
         match x {
             XAxis::Time => self.rows.back().map_or(0.0, |row| row.0),
@@ -205,7 +205,7 @@ impl Plot {
         self.trim();
     }
 
-    /// Reads a line the device sent: whether it was one of measures.
+    /// Reads a line the device sent: whether it was a line of values.
     pub fn read(&mut self, line: &Line, prefix: &str) -> bool {
         if line.kind != Kind::Received {
             return false;
@@ -241,7 +241,7 @@ impl Plot {
         self.count = 0;
     }
 
-    /// The measures kept, for a spreadsheet set to French: a BOM, semicolons, decimal commas, so
+    /// The readings kept, for a spreadsheet set to French: a BOM, semicolons, decimal commas, so
     /// that Excel in French opens them as numbers. A column of time, then one per curve.
     ///
     /// A curve's name comes from the device: one that begins as a formula would ("@SUM(1)", "+cmd")

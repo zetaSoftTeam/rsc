@@ -135,9 +135,9 @@ impl App {
             }
             let journal = self.sessions[i].journal.is_some();
             let (name, hint) = if journal {
-                (t!("Arrêter le journal", "Stop the journal"), t!("Arrêter le journal en cours", "Stop the journal running"))
+                (t!("Arrêter le journal", "Stop the log"), t!("Arrêter le journal en cours", "Stop the running log"))
             } else {
-                (t!("Démarrer le journal", "Start the journal"), t!("Écrire tout ce qui arrive dans un fichier, au fil de l'eau", "Write everything that comes to a file, as it goes"))
+                (t!("Démarrer le journal", "Start a log"), t!("Écrire tout ce qui arrive dans un fichier, au fil de l'eau", "Write everything that arrives to a file, as it goes"))
             };
             let response = widgets::icon_button(ui, icons::FILE_TEXT, name, hint, true);
             if journal {
@@ -161,9 +161,9 @@ impl App {
                 self.send_file(i);
             }
             let clear_hint = if in_terminal {
-                t!("Effacer l'écran du terminal ; la console en mode ligne et le journal ne sont pas touchés", "Clear the terminal's screen; the line console and the journal are not touched")
+                t!("Effacer l'écran du terminal ; la console en mode ligne et le journal ne sont pas touchés", "Clear the terminal's screen; the line console and the log are not touched")
             } else {
-                t!("Effacer la console ; le journal n'est pas touché", "Clear the console; the journal is not touched")
+                t!("Effacer la console ; le journal n'est pas touché", "Clear the console; the log is not touched")
             };
             if widgets::icon_button(ui, icons::ERASER, t!("Effacer", "Clear"), clear_hint, !empty).clicked() {
                 let session = &mut self.sessions[i];
@@ -191,8 +191,8 @@ impl App {
                     widgets::segmented_where(
                         ui,
                         &mut shown,
-                        &[(Display::Console, console), (Display::Curves, t!("Courbes", "Curves")), (Display::Both, t!("Les deux", "Both"))],
-                        t!("Ce que montre le milieu de la fenêtre : la console, les courbes, ou les deux l'une au-dessus de l'autre", "What the middle of the window shows: the console, the curves, or the two one above the other"),
+                        &[(Display::Console, console), (Display::Curves, t!("Courbes", "Plot")), (Display::Both, t!("Les deux", "Both"))],
+                        t!("Ce que montre le milieu de la fenêtre : la console, les courbes, ou les deux l'une au-dessus de l'autre", "What the middle of the window shows: the console, the plot, or both, the plot under the console"),
                         |option| option != Display::Both || room,
                         t!("Trop bas pour les deux : agrandir la fenêtre", "Too short for both: make the window taller"),
                     );

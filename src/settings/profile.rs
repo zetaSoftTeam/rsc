@@ -114,13 +114,13 @@ profile! {
     HexInput hex_input: bool = false;
     /// `\n`, `\r`, `\t`, `\0`, `\e`, `\\` and `\xNN` are read as the byte they name in a line to send.
     Escapes escapes: bool = false;
-    /// The curves of the measures, under the console.
+    /// The plot of the readings, under the console.
     Plot plot: bool = false;
     /// Only the lines that begin with it make curves; empty, every line of values does.
     PlotPrefix plot_prefix: String = String::new();
     /// The points each curve keeps.
     PlotPoints plot_points: usize = 100_000;
-    /// What the curves are drawn against: the time, or the number of the line of measures.
+    /// What the curves are drawn against: the time, or the reading number.
     PlotX plot_x: XAxis = XAxis::Time;
     /// The names of the curves drawn in the chart below; empty, a single chart.
     PlotBelow plot_below: Vec<String> = Vec::new();

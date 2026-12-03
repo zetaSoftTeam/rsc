@@ -100,7 +100,7 @@ impl App {
             // Without a drag (WCAG 2.5.7): a click, or Enter at the keyboard, offers three heights.
             // Under the grip, at the middle: where the pointer clicks, and where the keyboard's focus is.
             let heights = egui::Popup::menu(&response).anchor(egui::PopupAnchor::Position(rect.center_bottom())).show(|ui| {
-                ui.label(RichText::new(t!("Hauteur des courbes", "Height of the curves")).color(palette.muted));
+                ui.label(RichText::new(t!("Hauteur des courbes", "Height of the plot")).color(palette.muted));
                 for (share, label) in [(0.25, t!("Un quart", "A quarter")), (0.5, t!("La moitié", "Half")), (0.75, t!("Trois quarts", "Three quarters"))] {
                     if ui.button(label).clicked() {
                         session.plot_share = share;
@@ -108,10 +108,10 @@ impl App {
                 }
             });
             if let Some(heights) = heights {
-                widgets::name(&heights.response, t!("Menu Hauteur des courbes", "Menu Height of the curves"));
+                widgets::name(&heights.response, t!("Menu Hauteur des courbes", "Menu Height of the plot"));
             }
             let share = f64::from((session.plot_share * 100.0).round());
-            response.widget_info(|| egui::WidgetInfo::slider(true, share, t!("Séparation console et courbes", "Separation of the console and the curves")));
+            response.widget_info(|| egui::WidgetInfo::slider(true, share, t!("Séparation console et courbes", "Separation of the console and the plot")));
             let grip = egui::Rect::from_center_size(rect.center(), egui::vec2(48.0, 3.0));
             // The muted text at rest, 5.65:1 and 5.82:1 on the card (WCAG 1.4.11); the text under the pointer.
             ui.painter().rect_filled(grip, CornerRadius::same(2), if response.hovered() || response.dragged() { palette.text } else { palette.muted });
@@ -126,7 +126,7 @@ impl App {
         if asked.clear {
             session.plot.clear();
         }
-        // The axis and the places of the curves are the tab's profile's, as the "Curves" switch.
+        // The axis and the places of the curves are the tab's profile's, as the "Plot" switch.
         if let Some(x) = asked.x {
             self.settings.edit_tab_profile(i, |edited| edited.plot_x = x);
         }

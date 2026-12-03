@@ -80,7 +80,7 @@ enum Screen {
     Terminal,
     /// The curves under the console.
     Curves,
-    /// The curves, their menu "Above or below" open.
+    /// The curves, their menu "Upper or lower" open.
     CurvesMenu,
     /// The menu of the pill of a named device.
     Pill,

@@ -142,7 +142,7 @@ fn words_then_button(ui: &mut egui::Ui, words: &str, profile: Option<&str>, aske
         ui.add(egui::Label::new(RichText::new(words).color(muted)).wrap());
     });
     let hint = t!("Choisir ce profil en haut, et ouvrir la Liaison", "Choose this profile at the top, and open the Link");
-    if theme::secondary_button(ui, t!("Modifier", "Change"), true).on_hover_text(hint).clicked() {
+    if theme::secondary_button(ui, t!("Modifier", "Edit"), true).on_hover_text(hint).clicked() {
         *asked = Some(CardAsked::Open(profile.map(str::to_owned)));
     }
 }
@@ -152,9 +152,9 @@ fn new_profile(ui: &mut egui::Ui, window: &mut Window, settings: &mut Settings) 
     plain_row(
         ui,
         t!("Nouveau profil", "New profile"),
-        t!("Une copie du profil général, sous ce nom. « Dupliquer », sur une carte, copie un autre profil.", "A copy of the general profile, under this name. \"Duplicate\", on a card, copies another profile."),
+        t!("Une copie du profil général, sous ce nom. « Dupliquer », sur un autre profil, copie celui-là.", "A copy of the general profile, under this name. \"Duplicate\", on another profile, copies that one."),
         |ui| {
-            let make = t!("Créer le profil", "Make the profile");
+            let make = t!("Créer le profil", "Create the profile");
             let field = (ui.available_width() - KEEP_WIDTH - ui.spacing().item_spacing.x).clamp(SHORT, NAME_WIDTH);
             let response = ui.add(
                 egui::TextEdit::singleline(&mut window.profile_name)
@@ -166,7 +166,7 @@ fn new_profile(ui: &mut egui::Ui, window: &mut Window, settings: &mut Settings) 
             widgets::name(&response, t!("Nom du nouveau profil", "Name of the new profile"));
             let enter = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
             let named = !window.profile_name.trim().is_empty();
-            let clicked = theme::primary_button(ui, make, KEEP_WIDTH, named).on_hover_text(t!("Une copie du profil général, à modifier ensuite", "A copy of the general profile, to be changed next")).clicked();
+            let clicked = theme::primary_button(ui, make, KEEP_WIDTH, named).on_hover_text(t!("Une copie du profil général, à modifier ensuite", "A copy of the general profile, to be edited next")).clicked();
             if (clicked || enter) && named {
                 match settings.add_profile(&window.profile_name, None) {
                     Ok(_) => {

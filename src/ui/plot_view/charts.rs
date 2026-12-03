@@ -49,7 +49,7 @@ pub(super) fn charts(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: O
         let lines: Vec<(usize, &Curve, Vec<[f64; 2]>)> = group.iter().map(|(index, curve)| (*index, *curve, curve.reduced(x, shown.0, shown.1, columns))).collect();
         // The legend on the side the curves' ends leave free, where their names stand: at the top
         // left when an end is in the right half, at the top right when they all are in the left one
-        // (a few measures in; seen over the legend in the real window, 19/11/2026).
+        // (a few readings in; seen over the legend in the real window, 19/11/2026).
         let width = (shown.1 - shown.0).abs().max(f64::MIN_POSITIVE);
         let ends_right = lines.iter().filter_map(|(_, _, points)| points.last()).any(|end| (end[0] - shown.0) / width > 0.5);
         let corner = if ends_right { egui_plot::Corner::LeftTop } else { egui_plot::Corner::RightTop };
@@ -132,7 +132,7 @@ fn chart_words<'a>(curves: impl Iterator<Item = (&'a Curve, bool)>, x: XAxis, sh
             }
             match (curve.last_within(x, shown.0, shown.1), curve.range(x, shown.0, shown.1)) {
                 (Some(last), Some((low, high))) => tr!("{name} : {}, de {} à {}", "{name}: {}, from {} to {}", number(last), number(low), number(high)),
-                _ => tr!("{name} : aucune mesure dans la part montrée", "{name}: no measure in the part shown"),
+                _ => tr!("{name} : aucune mesure dans la part montrée", "{name}: no reading in the part shown"),
             }
         })
         .collect();
@@ -163,7 +163,7 @@ fn curve_names(ui: &egui::Ui, area: egui::Rect, mut ends: Vec<(&str, egui::Pos2)
     }
 }
 
-/// The period chosen: the span up to the last measure; with "All", every measure kept.
+/// The period chosen: the span up to the last reading; with "All", every reading kept.
 pub(super) fn period(plot: &Plot, span: Span, x: XAxis) -> (f64, f64) {
     let last = plot.last(x);
     match span.length(x) {

@@ -1,4 +1,4 @@
-//! The application's sections of the settings: "Look" and "About", with the licences.
+//! The application's sections of the settings: "Appearance" and "About", with the licences.
 
 use eframe::egui::{self, Align, RichText};
 
@@ -64,7 +64,7 @@ pub(super) fn about(ui: &mut egui::Ui, window: &mut Window, settings: &mut Setti
     // A label that stays when a name is typed (WCAG 3.3.2), the first word of the field's name
     // (2.5.3).
     ui.horizontal(|ui| {
-        ui.label(t!("Chercher", "Find"));
+        ui.label(t!("Chercher", "Search"));
         let search = ui.add(
             egui::TextEdit::singleline(&mut window.about_search)
                 .hint_text(t!("Un composant ou une licence", "A component or a licence"))
@@ -72,7 +72,7 @@ pub(super) fn about(ui: &mut egui::Ui, window: &mut Window, settings: &mut Setti
                 .min_size(egui::vec2(0.0, CONTROL_HEIGHT))
                 .vertical_align(Align::Center),
         );
-        widgets::name(&search, t!("Chercher un composant ou une licence", "Find a component or a licence"));
+        widgets::name(&search, t!("Chercher un composant ou une licence", "Search for a component or a licence"));
     });
     let wanted = window.about_search.trim().to_lowercase();
     let shown: Vec<&licences::Component> =

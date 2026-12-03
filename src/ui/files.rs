@@ -105,7 +105,7 @@ impl App {
         let name = format!("rsc-{}-{}.log", file_stem(&tab_name(&self.settings.tabs[i])), now.format("%Y%m%d-%H%M%S"));
         let path = match self.settings.profile_of(i).journal_folder() {
             Some(folder) => folder.join(name),
-            None => match save_dialog(t!("Journal", "Journal"), &name, Saved::Journal) {
+            None => match save_dialog(t!("Journal", "Log"), &name, Saved::Journal) {
                 Some(path) => path,
                 None => return,
             },
@@ -115,10 +115,10 @@ impl App {
         match started {
             Ok(journal) => {
                 session.console.follow(true);
-                session.console.notice(&tr!("Journal : {}", "Journal: {}", path.display()), now);
+                session.console.notice(&tr!("Journal : {}", "Log: {}", path.display()), now);
                 session.journal = Some(journal);
             }
-            Err(error) => session.problem = Some(tr!("Journal impossible dans {} : {error}", "No journal in {}: {error}", path.display())),
+            Err(error) => session.problem = Some(tr!("Journal impossible dans {} : {error}", "No log in {}: {error}", path.display())),
         }
     }
 
@@ -127,18 +127,18 @@ impl App {
         self.hand_lines(i);
         let session = &mut self.sessions[i];
         if session.journal.take().is_some() {
-            session.console.notice(t!("Journal arrêté", "Journal stopped"), now);
+            session.console.notice(t!("Journal arrêté", "Log stopped"), now);
         }
     }
 
     pub(super) fn export_curves(&mut self, i: usize, now: Time) {
-        let name = format!("rsc-{}-{}-courbes.csv", file_stem(&tab_name(&self.settings.tabs[i])), now.format("%Y%m%d-%H%M%S"));
-        let Some(path) = save_dialog(t!("Exporter les courbes", "Export the curves"), &name, Saved::Curves) else {
+        let name = format!("rsc-{}-{}-{}.csv", file_stem(&tab_name(&self.settings.tabs[i])), now.format("%Y%m%d-%H%M%S"), t!("courbes", "readings"));
+        let Some(path) = save_dialog(t!("Exporter les courbes", "Export the readings"), &name, Saved::Curves) else {
             return;
         };
         let session = &mut self.sessions[i];
         match fs::write(&path, session.plot.csv(t!("temps (s)", "time (s)"))) {
-            Ok(()) => session.console.notice(&tr!("Courbes exportées dans {}", "Curves exported to {}", path.display()), now),
+            Ok(()) => session.console.notice(&tr!("Courbes exportées dans {}", "Readings exported to {}", path.display()), now),
             Err(error) => session.problem = Some(tr!("{} ne s'écrit pas : {error}", "{} cannot be written: {error}", path.display())),
         }
     }

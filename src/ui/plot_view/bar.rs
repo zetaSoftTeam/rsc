@@ -13,7 +13,7 @@ pub(super) fn bar(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: Opti
     ui.horizontal(|ui| {
         // The title, painted once the row has its height: a label would be centred on the row as it
         // is when the label comes, before the taller controls after it (3 px too high, 18/11/2026).
-        let title = egui::WidgetText::from(RichText::new(t!("Courbes", "Curves")).strong().color(theme::CONSOLE_TEXT)).into_galley(
+        let title = egui::WidgetText::from(RichText::new(t!("Courbes", "Plot")).strong().color(theme::CONSOLE_TEXT)).into_galley(
             ui,
             Some(egui::TextWrapMode::Extend),
             f32::INFINITY,
@@ -27,7 +27,7 @@ pub(super) fn bar(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: Opti
             &[(XAxis::Time, t!("Temps", "Time")), (XAxis::Number, t!("N°", "No."))],
             t!(
                 "L'axe horizontal : le temps, ou le numéro de la mesure (1 pour la première ligne de mesures, 2 pour la suivante…)",
-                "The horizontal axis: the time, or the number of the measure (1 for the first line of measures, 2 for the next…)"
+                "The horizontal axis: the time, or the reading number (1 for the first line of values, 2 for the next…)"
             ),
         );
         if x != options.x {
@@ -67,35 +67,35 @@ pub(super) fn bar(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: Opti
                     }
                 })
                 .response;
-            widgets::name(&list, t!("Part des mesures montrée", "Part of the measures shown"));
-            list.on_hover_text(t!("La part des mesures montrée, jusqu'à la dernière", "The part of the measures shown, up to the last one"));
+            widgets::name(&list, t!("Part des mesures montrée", "Part of the readings shown"));
+            list.on_hover_text(t!("La part des mesures montrée, jusqu'à la dernière", "The part of the readings shown, up to the last one"));
             let places = widgets::icon_button(
                 ui,
                 icons::ROWS,
-                t!("Haut ou bas", "Above or below"),
-                t!("Chaque courbe dans le graphique du haut ou du bas, chacun avec son échelle", "Each curve in the chart above or below, each with its own scale"),
+                t!("Haut ou bas", "Upper or lower"),
+                t!("Chaque courbe dans le graphique du haut ou du bas, chacun avec son échelle", "Each curve in the upper or the lower chart, each chart with its own scale"),
                 !plot.is_empty(),
             );
             if let Some(menu) = egui::Popup::menu(&places).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| places_menu(ui, plot, options, asked)) {
-                widgets::name(&menu.response, t!("Menu Haut ou bas", "Menu Above or below"));
+                widgets::name(&menu.response, t!("Menu Haut ou bas", "Menu Upper or lower"));
             }
             let (icon, label, hint) = if options.paused {
-                (icons::PLAY, t!("Reprendre", "Resume"), t!("Reprendre : les nouvelles mesures s'ajoutent de nouveau", "Resume: new measures are added again"))
+                (icons::PLAY, t!("Reprendre", "Resume"), t!("Reprendre : les nouvelles mesures s'ajoutent de nouveau", "Resume: new readings are added again"))
             } else {
                 (
                     icons::PAUSE,
                     t!("Pause", "Pause"),
-                    t!("Pause : plus de mesure ajoutée ; les courbes se zooment et se déplacent le long de l'axe horizontal", "Pause: no measure added; the curves can be zoomed and moved along the horizontal axis"),
+                    t!("Pause : plus de mesure ajoutée ; les courbes se zooment et se déplacent le long de l'axe horizontal", "Pause: no reading added; the curves can be zoomed and moved along the horizontal axis"),
                 )
             };
             if widgets::icon_button(ui, icon, label, hint, true).clicked() {
                 asked.pause = true;
             }
-            let clear = t!("Effacer les courbes ; la console n'est pas touchée", "Clear the curves; the console is not touched");
-            if widgets::icon_button(ui, icons::ERASER, t!("Effacer les courbes", "Clear the curves"), clear, !plot.is_empty()).clicked() {
+            let clear = t!("Effacer les courbes ; la console n'est pas touchée", "Clear the plot; the console is not touched");
+            if widgets::icon_button(ui, icons::ERASER, t!("Effacer les courbes", "Clear the plot"), clear, !plot.is_empty()).clicked() {
                 asked.clear = true;
             }
-            let export = t!("Exporter les mesures gardées en CSV, pour un tableur", "Export the measures kept as CSV, for a spreadsheet");
+            let export = t!("Exporter les mesures gardées en CSV, pour un tableur", "Export the readings kept as CSV, for a spreadsheet");
             if widgets::icon_button(ui, icons::UPLOAD, t!("Exporter en CSV", "Export as CSV"), export, !plot.is_empty()).clicked() {
                 asked.export = true;
             }
@@ -119,7 +119,7 @@ fn places_menu(ui: &mut egui::Ui, plot: &Plot, options: Options<'_>, asked: &mut
             widgets::segmented(
                 ui,
                 &mut below,
-                &[(false, t!("Haut", "Above")), (true, t!("Bas", "Below"))],
+                &[(false, t!("Haut", "Upper")), (true, t!("Bas", "Lower"))],
                 &tr!("Le graphique de « {name} »", "The chart of \"{name}\"", name = curve.name),
             );
             ui.label(&curve.name);
