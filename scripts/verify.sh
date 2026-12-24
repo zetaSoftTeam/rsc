@@ -52,14 +52,18 @@ skip() {
 # The text files of the repository, tracked, or new and not ignored; the licences of others, the
 # recordings of terminals and the package list of cargo apart.
 files=()
+rust_files=()
 python_scripts=()
 shell_scripts=()
+powershell_scripts=()
 while IFS= read -r file; do
     [ -f "$file" ] || continue
     files+=("$file")
     case "$file" in
+        *.rs) rust_files+=("$file") ;;
         *.py) python_scripts+=("$file") ;;
         *.sh) shell_scripts+=("$file") ;;
+        *.ps1) powershell_scripts+=("$file") ;;
     esac
 done < <(git ls-files --cached --others --exclude-standard -- . ':!assets/licences' ':!assets/fonts' ':!LICENSE' ':!Cargo.lock' |
     grep -E '\.(rs|toml|md|yml|sh|ps1|py|ino|desktop)$|^\.git(ignore|attributes)$')
@@ -99,8 +103,9 @@ search "tool mentions" '(?i)\bc[l]aude\b|co-a[u]thored-by|a[n]thropic' 'zetaSoft
 # LF line ends only.
 search "line ends" '\r$' '.'
 
-# lint <name> <log> <number of scripts> <version read> <version wanted> <command...>: a linter, at the
-# version named here: another may hold other rules. No setting of a folder above, any finding fails.
+# lint <name> <log> <number of files> <version read> <version wanted> <command...>: a linter or a
+# formatter, at the version named here: another may hold other rules. No setting of a folder above, any
+# finding fails.
 lint() {
     local name="$1" log="build/verify/$2.log" count="$3" version="$4" wanted="$5"
     shift 5
@@ -109,20 +114,60 @@ lint() {
     elif [ "$version" != "$wanted" ]; then
         skip "$name" "$1 $version, the check reads $1 $wanted"
     elif [ "$count" -eq 0 ]; then
-        fail "$name" "no script to read"
+        fail "$name" "no file to read"
     elif "$@" >"$log" 2>&1; then
-        pass "$name" "$1 $wanted on $count script(s), 0 finding"
+        pass "$name" "$1 $wanted on $count file(s), 0 finding"
     else
-        fail "$name" "$(grep -cE '^[^ ]+:[0-9]+:[0-9]+:' "$log") finding(s), see $log"
+        fail "$name" "$1 $wanted: see $log"
     fi
 }
 ruff_version=0.17.8
 shellcheck_version=0.12.0
+shfmt_version=3.15.0
+psscriptanalyzer_version=1.25.0
 # ruff's default rules, with those against an error thrown away: a bare or a blind except, one that passes.
 lint "python lint" python-lint "${#python_scripts[@]}" "$(ruff --version 2>/dev/null | sed 's/^ruff //')" "$ruff_version" \
     ruff check --isolated --no-cache --quiet --extend-select E722,BLE001,S110,S112 --output-format concise -- "${python_scripts[@]}"
 lint "shell lint" shell-lint "${#shell_scripts[@]}" "$(shellcheck --version 2>/dev/null | sed -n 's/^version: //p')" "$shellcheck_version" \
     shellcheck --norc --format=gcc -- "${shell_scripts[@]}"
+
+# The PowerShell scripts, read and never run: each finding on a line, then those not formatted. Left
+# out: Write-Host, for scripts that speak to a person; names for each argument, and ShouldProcess, for
+# their own small functions; a parameter unused, which a function that uses it does not clear.
+# shellcheck disable=SC2016,SC2329 # the quoted variables are PowerShell's; run by lint
+psscriptanalyzer() {
+    RSC_CHECK="$1" RSC_VERSION="$psscriptanalyzer_version" RSC_FILES=$(printf '%s\n' "${powershell_scripts[@]}") pwsh -NoProfile -NonInteractive -Command '
+        $ErrorActionPreference = "Stop"
+        Import-Module PSScriptAnalyzer -RequiredVersion $env:RSC_VERSION
+        $leftOut = "PSAvoidUsingWriteHost", "PSAvoidUsingPositionalParameters", "PSUseShouldProcessForStateChangingFunctions", "PSReviewUnusedParameter"
+        $found = foreach ($file in $env:RSC_FILES -split "`n") {
+            if ($env:RSC_CHECK -eq "lint") {
+                Invoke-ScriptAnalyzer -Path $file -ExcludeRule $leftOut | ForEach-Object { "${file}:$($_.Line):$($_.Column): $($_.RuleName): $($_.Message)" }
+            } else {
+                $text = [IO.File]::ReadAllText((Resolve-Path $file).Path)
+                if ((Invoke-Formatter -ScriptDefinition $text) -cne $text) { "${file}: not formatted" }
+            }
+        }
+        $found
+        if ($found) { exit 1 }'
+}
+# shellcheck disable=SC2016 # as above
+psscriptanalyzer_found=$(pwsh -NoProfile -NonInteractive -Command 'Get-Module PSScriptAnalyzer -ListAvailable | ForEach-Object { "$($_.Version)" }' 2>/dev/null | tr -d '\r' | grep -xF "$psscriptanalyzer_version" | head -n 1)
+lint "powershell lint" powershell-lint "${#powershell_scripts[@]}" "$psscriptanalyzer_found" "$psscriptanalyzer_version" \
+    psscriptanalyzer lint
+
+# Each language as its formatter writes it: Rust from rustfmt.toml, with the Rust in use; the others by
+# the options here. To format: cargo fmt; ruff format and shfmt -w with the same options.
+rustfmt_found=$(rustfmt --version 2>/dev/null | sed 's/^rustfmt //; s/ .*//')
+# shellcheck disable=SC2329 # run by lint
+rustfmt() { cargo fmt --check; }
+lint "rust format" rust-format "${#rust_files[@]}" "$rustfmt_found" "$rustfmt_found" rustfmt
+lint "python format" python-format "${#python_scripts[@]}" "$(ruff --version 2>/dev/null | sed 's/^ruff //')" "$ruff_version" \
+    ruff format --isolated --no-cache --line-length 160 --diff -- "${python_scripts[@]}"
+lint "shell format" shell-format "${#shell_scripts[@]}" "$(shfmt --version 2>/dev/null | sed 's/^v//')" "$shfmt_version" \
+    shfmt -i 4 -ci -d -- "${shell_scripts[@]}"
+lint "powershell format" powershell-format "${#powershell_scripts[@]}" "$psscriptanalyzer_found" "$psscriptanalyzer_version" \
+    psscriptanalyzer format
 
 # cargo_check <name> <log> <arguments of cargo...>: warnings are errors, from Cargo.toml.
 cargo_check() {

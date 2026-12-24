@@ -106,7 +106,7 @@ function Find-Type($root, $type) {
 }
 
 # The text elements under an element, as a screen reader goes through them: their names, in order.
-function Lines-Of($element) {
+function Get-Line($element) {
     $condition = New-Object System.Windows.Automation.PropertyCondition -ArgumentList $Element::ControlTypeProperty, ([System.Windows.Automation.ControlType]::Text)
     @($element.FindAll($Scope::Descendants, $condition) | ForEach-Object { $_.Current.Name })
 }
@@ -128,7 +128,7 @@ function Capture([IntPtr]$hwnd, [string]$file) {
 
 # RSC's window brought in front. Windows lets a program in the background do it only while its input
 # is joined to the one of the window in front. No mouse, no key: if it fails, the run stops there.
-function Bring-Front([IntPtr]$hwnd) {
+function Show-Front([IntPtr]$hwnd) {
     $front = [Device.Win]::GetForegroundWindow()
     if ($front -eq $hwnd) { return }
     $mine = [Device.Win]::GetCurrentThreadId()
@@ -155,7 +155,7 @@ function Press($element) {
 }
 
 # Keys typed by Windows' keyboard, RSC's window in front or nothing typed at all.
-function Type-Keys([IntPtr]$hwnd, [string]$keys, [int]$wait = 800) {
+function Send-Key([IntPtr]$hwnd, [string]$keys, [int]$wait = 800) {
     if ([Device.Win]::GetForegroundWindow() -ne $hwnd) { throw "RSC's window is not in front: nothing typed." }
     [System.Windows.Forms.SendKeys]::SendWait($keys)
     Write-Host "  typed: $keys"
@@ -194,23 +194,23 @@ try {
         Write-Host "  connected to $Port"
         # RSC in front: the keys typed go to it. (The accessibility's SetFocus refuses RSC's window:
         # "the target element cannot receive the focus".)
-        Bring-Front $hwnd
+        Show-Front $hwnd
 
         if ($Curves) {
             # temp and compteur above, pression below on its own scale; along the time, then the
             # numbers of the measures.
-            Type-Keys $hwnd "{ENTER}"
-            Type-Keys $hwnd "mesures{ENTER}" 4000
+            Send-Key $hwnd "{ENTER}"
+            Send-Key $hwnd "mesures{ENTER}" 4000
             & $shot "courbes-1-temps"
             # Ctrl+C without a selection: interrupts the board; the curves stay.
-            Type-Keys $hwnd "^c" 1000
+            Send-Key $hwnd "^c" 1000
             Press (Find-Named $window ("N" + [char]0x00B0))
             Start-Sleep -Milliseconds 800
             & $shot "courbes-2-numero"
 
             # What a screen reader gets, read as the Narrator reads it.
             $screen = Find-Named $window ([string][char]0x00C9 + "cran du terminal")
-            $rows = Lines-Of $screen
+            $rows = Get-Line $screen
             Write-Host "  terminal: $($screen.Current.ControlType.ProgrammaticName), $($rows.Count) row(s) with text"
             $rows | Select-Object -Last 3 | ForEach-Object { Write-Host "    | $_" }
             if ($rows.Count -eq 0) { throw "The terminal's screen gives no row." }
@@ -224,7 +224,7 @@ try {
             Press (Find-Named $window "Terminal")
             Start-Sleep -Milliseconds 800
             $console = Find-Named $window "Console"
-            $lines = Lines-Of $console
+            $lines = Get-Line $console
             Write-Host "  console: $($console.Current.ControlType.ProgrammaticName), $($lines.Count) line(s) in view"
             $lines | Select-Object -Last 3 | ForEach-Object { Write-Host "    | $_" }
             if ($lines.Count -eq 0) { throw "The console gives no line." }
@@ -240,21 +240,21 @@ try {
             return
         }
 
-        Type-Keys $hwnd "{ENTER}"
+        Send-Key $hwnd "{ENTER}"
         & $shot "1-invite"
-        Type-Keys $hwnd "taille{ENTER}" 1200
+        Send-Key $hwnd "taille{ENTER}" 1200
         & $shot "2-taille"
-        Type-Keys $hwnd "menu{ENTER}" 1200
+        Send-Key $hwnd "menu{ENTER}" 1200
         & $shot "3-menu"
-        Type-Keys $hwnd "{DOWN}"
+        Send-Key $hwnd "{DOWN}"
         & $shot "4-menu-ligne-2"
-        Type-Keys $hwnd "{ENTER}"
+        Send-Key $hwnd "{ENTER}"
         & $shot "5-choix"
-        Type-Keys $hwnd "couleurs{ENTER}" 1200
+        Send-Key $hwnd "couleurs{ENTER}" 1200
         & $shot "6-couleurs"
-        Type-Keys $hwnd "mesures{ENTER}" 1500
+        Send-Key $hwnd "mesures{ENTER}" 1500
         # Ctrl+C without a selection: interrupts the board.
-        Type-Keys $hwnd "^c" 1000
+        Send-Key $hwnd "^c" 1000
         & $shot "7-mesures-arretees"
     }
     finally {

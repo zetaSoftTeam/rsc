@@ -1,0 +1,10 @@
+# Commits that only changed the form of the code, for git blame to pass over:
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+# [QA] Format the Rust code with rustfmt
+858f516ff9a748ecbb25c91c192f16b02a426c0a
+# [QA] Format the Python scripts with ruff
+5ed9144d780f22ae28bec5023082ecbf8324774e
+# [QA] Format the shell scripts with shfmt
+ebea21711f8a2b6893c1a644435e954275a3cffb
+# [QA] Format the PowerShell scripts with PSScriptAnalyzer
+e76eb0efdba18130428674dd89c5851d2a1e3c32

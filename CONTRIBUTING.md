@@ -7,7 +7,8 @@ The rules of RSC's code, for anyone who changes it. How RSC is built, tested and
 - `bash scripts/verify.sh` says PASS. It prints one line per check, PASS, FAIL or NOT RUN: a NOT RUN says which tool is missing, and is not a PASS. The CI runs the same gate on Windows, macOS and Linux. `--search-only` runs the checks that build nothing, in a few seconds.
 - Each behaviour comes with its test, in the same commit; each fix, with a test that fails on the code before it.
 - A test is never weakened to pass: no expected value changed, no test removed, ignored or skipped. A test that looks wrong is reported, not edited.
-- No warning: those of rustc, clippy, ruff and shellcheck are errors, and unsafe code is forbidden. An error thrown away on purpose says why: `#[expect(clippy::let_underscore_must_use, reason = "...")]`.
+- The code is written as its formatter writes it: `cargo fmt` for Rust; for the scripts, the options `scripts/verify.sh` gives to ruff, shfmt and PSScriptAnalyzer.
+- No warning: those of rustc, clippy, ruff, shellcheck and PSScriptAnalyzer are errors, and unsafe code is forbidden. An error thrown away on purpose says why: `#[expect(clippy::let_underscore_must_use, reason = "...")]`.
 
 ## Where code goes
 
@@ -21,7 +22,7 @@ The rules of RSC's code, for anyone who changes it. How RSC is built, tested and
 
 Proposed first, with its reason; the commit says so.
 
-- The gate and what it reads: `scripts/verify.sh`, `tests/ratchet.rs`, `.github/workflows`, the `[lints]` of `Cargo.toml`.
+- The gate and what it reads: `scripts/verify.sh`, `tests/ratchet.rs`, `.github/workflows`, `rustfmt.toml`, the `[lints]` of `Cargo.toml`.
 - The dependencies: a package or a tool added, or changed in version. The licence record follows in the same commit (`tests/licences.rs`).
 - The keys of the settings file: a file written by any earlier version is still read, and never lost.
 - What goes over the network: one request, to GitHub, for the latest release.
@@ -32,8 +33,9 @@ Proposed first, with its reason; the commit says so.
 - The real window and a real device: `scripts/window-check.ps1`, `scripts/device-check.ps1` and `tests/arduino.rs` run by hand. The tests drive the window without a screen, on ports played in memory.
 - What a screen reader says, and the speed: the audit and the measurements run by hand.
 - Linux arm64, which is built and not run.
-- The PowerShell scripts and the Arduino program: no linter reads them.
-- Assumed of the machine: git, bash, perl, the Rust version of the CI, ruff and shellcheck at the versions `scripts/verify.sh` names.
+- The PowerShell scripts are read, never run: they need Windows, and most of them a device.
+- The Arduino program: no linter and no formatter reads it.
+- Assumed of the machine: git, bash, perl, the Rust version of the CI, and ruff, shellcheck, shfmt, PowerShell and PSScriptAnalyzer, at the versions `scripts/verify.sh` names.
 
 ## Known defects
 

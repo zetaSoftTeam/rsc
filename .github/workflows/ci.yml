@@ -1,6 +1,6 @@
-# The gate, scripts/verify.sh, on the three systems RSC is made for: the searches, clippy with no
-# warning, the ratchet, the whole test suite; under Linux, the linters of the scripts too. And the
-# packages RSC is built with against the RustSec advisories.
+# The gate, scripts/verify.sh, on the three systems RSC is made for: the searches, rustfmt,
+# clippy with no warning, the ratchet, the whole test suite; under Linux, the linters and the
+# formatters of the scripts too. And the packages RSC is built with against the RustSec advisories.
 name: CI
 
 on:
@@ -31,10 +31,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The Rust RSC is checked with on the developer's machine.
-      - name: Rust 1.100.0 and clippy
+      - name: Rust 1.100.0, clippy and rustfmt
         shell: bash
         run: |
-          rustup toolchain install 1.100.0 --profile minimal --component clippy
+          rustup toolchain install 1.100.0 --profile minimal --component clippy --component rustfmt
           rustup default 1.100.0
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -46,24 +46,36 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
 
-      # The linters of the scripts, at the versions the gate names, each release checked against its
+      # The linters and formatters of the scripts, at the versions the gate names, each release checked against its
       # SHA-256: raising a version there changes its sum here. The scripts are the same on every
       # system: once, under Linux, is enough.
-      - name: ruff and shellcheck
+      - name: ruff, shellcheck, shfmt and PSScriptAnalyzer
         if: runner.os == 'Linux'
         env:
           RUFF_SHA256: eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5
           SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+          SHFMT_SHA256: f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
+          PSSCRIPTANALYZER_SHA256: 14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60
         run: |
           set -euo pipefail
           ruff=$(sed -n 's/^ruff_version=//p' scripts/verify.sh)
           shellcheck=$(sed -n 's/^shellcheck_version=//p' scripts/verify.sh)
+          shfmt=$(sed -n 's/^shfmt_version=//p' scripts/verify.sh)
+          analyzer=$(sed -n 's/^psscriptanalyzer_version=//p' scripts/verify.sh)
           bin="$RUNNER_TEMP/linters"
           mkdir -p "$bin"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/ruff.tar.gz" "https://github.com/astral-sh/ruff/releases/download/$ruff/ruff-x86_64-unknown-linux-gnu.tar.gz"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/shellcheck.tar.xz" "https://github.com/koalaman/shellcheck/releases/download/v$shellcheck/shellcheck-v$shellcheck.linux.x86_64.tar.xz"
+          curl -fsSL --retry 3 -o "$bin/shfmt" "https://github.com/mvdan/sh/releases/download/v$shfmt/shfmt_v${shfmt}_linux_amd64"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/analyzer.zip" "https://github.com/PowerShell/PSScriptAnalyzer/releases/download/$analyzer/PSScriptAnalyzer.$analyzer.nupkg"
           echo "$RUFF_SHA256  $RUNNER_TEMP/ruff.tar.gz" | sha256sum -c -
           echo "$SHELLCHECK_SHA256  $RUNNER_TEMP/shellcheck.tar.xz" | sha256sum -c -
+          echo "$SHFMT_SHA256  $bin/shfmt" | sha256sum -c -
+          echo "$PSSCRIPTANALYZER_SHA256  $RUNNER_TEMP/analyzer.zip" | sha256sum -c -
+          chmod +x "$bin/shfmt"
+          module="$HOME/.local/share/powershell/Modules/PSScriptAnalyzer/$analyzer"
+          mkdir -p "$module"
+          unzip -q "$RUNNER_TEMP/analyzer.zip" -d "$module"
           tar -xf "$RUNNER_TEMP/ruff.tar.gz" -C "$bin" --strip-components=1
           tar -xf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$bin" --strip-components=1
           echo "$bin" >>"$GITHUB_PATH"
@@ -73,7 +85,7 @@ jobs:
         shell: bash
         env:
           CARGO_TARGET_DIR: target
-          VERIFY_MUST: ${{ runner.os == 'Linux' && 'python lint,shell lint,clippy,ratchet,tests' || 'clippy,ratchet,tests' }}
+          VERIFY_MUST: ${{ runner.os == 'Linux' && 'python lint,shell lint,powershell lint,rust format,python format,shell format,powershell format,clippy,ratchet,tests' || 'rust format,clippy,ratchet,tests' }}
         run: bash scripts/verify.sh
 
       - name: What the gate read, when it failed

@@ -22,7 +22,7 @@ $fqbn = "arduino:avr:leonardo"
 $work = Join-Path ([IO.Path]::GetTempPath()) "rsc-essai"
 
 # The USB identity of the device on a port, as "2341:8036", or nothing.
-function Usb-Of([string]$name) {
+function Get-UsbId([string]$name) {
     foreach ($entity in Get-CimInstance Win32_PnPEntity) {
         if ($entity.Name -like "*($name)" -and $entity.PNPDeviceID -match 'VID_([0-9A-F]{4})&PID_([0-9A-F]{4})') {
             return "$($Matches[1]):$($Matches[2])"
@@ -39,7 +39,7 @@ function Run([string]$program, [string[]]$arguments) {
     if ($LASTEXITCODE -ne 0) { throw "Failed ($LASTEXITCODE): $program" }
 }
 
-$usb = Usb-Of $Port
+$usb = Get-UsbId $Port
 if ($null -eq $usb -or -not $usb.StartsWith("2341:")) { throw "$Port carries no Arduino (USB '$usb'): refused." }
 Write-Host "$Port : an Arduino, USB $usb"
 New-Item -ItemType Directory -Force $work | Out-Null
