@@ -105,6 +105,20 @@ fn the_about_section_lists_the_components_and_shows_their_licence() {
 }
 
 #[test]
+fn the_components_are_searched_by_their_licence_too() {
+    let notices = crate::licences::bundled();
+    let serialport = notices.components.iter().find(|component| component.name == "serialport").expect("serialport");
+    assert!(serialport.licence.contains("MPL-2.0") && !serialport.name.contains("mpl"), "found by its licence alone");
+    let fake = FakePorts::default();
+    let mut harness = harness(&fake, Settings::default(), "about-licence");
+    let mut window = settings_window::Window::at(Section::About, None);
+    window.about_search = "mpl-2.0".into();
+    harness.state_mut().window = Some(window);
+    harness.run();
+    harness.get_by_label(&format!("{} · {}", serialport.label(), serialport.licence));
+}
+
+#[test]
 fn the_about_section_gives_rsc_s_own_licence() {
     let fake = FakePorts::default();
     let mut harness = harness(&fake, Settings::default(), "about-own");
@@ -274,6 +288,29 @@ fn a_licence_text_keeps_its_lines_whole() {
     let shown = harness.get_by_label(&notice.body).rect();
     let row = harness.ctx.fonts_mut(|fonts| fonts.row_height(&egui::FontId::monospace(12.0)));
     assert!(shown.height() < 2.5 * row, "{} px high, rows of {row} px: a line is cut", shown.height());
+}
+
+/// Not cut at the edge either: the text is as wide as its longest line, and scrolls sideways.
+#[test]
+fn a_licence_line_goes_past_the_width_of_the_section() {
+    let notices = crate::licences::bundled();
+    let serialport = notices.components.iter().find(|component| component.name == "serialport").expect("serialport");
+    let notice = notices.texts_of(serialport).find(|text| text.title == "LICENSE.txt").expect("its notice");
+    let longest = notice.body.lines().map(|line| line.chars().count()).max().unwrap_or_default();
+    let fake = FakePorts::default();
+    let mut harness = harness(&fake, Settings::default(), "licence-width");
+    let mut window = settings_window::Window::at(Section::About, None);
+    window.about_search = "serialport".into();
+    harness.state_mut().window = Some(window);
+    harness.run();
+    harness.get_by_label("Chercher un composant ou une licence").scroll_to_me();
+    harness.run();
+    harness.get_by_label(&format!("{} · {}", serialport.label(), serialport.licence)).click();
+    harness.run();
+    let shown = harness.get_by_label(&notice.body).rect().width();
+    let letter = harness.ctx.fonts_mut(|fonts| fonts.glyph_width(&egui::FontId::monospace(12.0), 'm'));
+    let whole = letter * f32::from(u16::try_from(longest).unwrap());
+    assert!(shown > whole - letter, "{shown} px wide, {whole} px for {longest} characters");
 }
 
 #[test]

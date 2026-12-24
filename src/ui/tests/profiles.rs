@@ -1,6 +1,8 @@
 //! The profiles: the profile a tab uses and what changes it, the profile's pill and its menu, the
 //! settings window on a profile, the library of profiles and the named devices in the settings.
 
+use egui::accesskit::Role;
+
 use super::*;
 
 fn bare_port(name: &str) -> PortInfo {
@@ -43,6 +45,22 @@ fn a_device_chosen_opens_its_port_with_its_profile() {
     assert_eq!(harness.state().settings.general.baud_rate, 115_200, "the general profile keeps its own");
     let (saved, _) = Settings::load(&path);
     assert_eq!(saved.tabs[0].device.as_deref(), Some("Sonde"), "written at once: {}", path.display());
+}
+
+/// Picked in the first list of the bar, by its name and its port.
+#[test]
+fn a_device_picked_in_the_list_is_the_one_of_the_tab() {
+    let fake = FakePorts::default();
+    let mut settings = sonde_and_bare_port(&fake);
+    settings.active = 1;
+    let mut harness = harness(&fake, settings, "device-picked");
+    until(&mut harness, "ports listed", |app| !app.ports.is_empty());
+    harness.get_by_role_and_label(Role::ComboBox, "Appareil").click();
+    harness.run();
+    harness.get_by_role_and_label(Role::Button, "Sonde · COM9").click();
+    harness.run();
+    let tab = &harness.state().settings.tabs[1];
+    assert_eq!((tab.device.as_deref(), tab.port.as_str()), (Some("Sonde"), "COM9"));
 }
 
 #[test]
@@ -457,4 +475,22 @@ fn the_button_that_names_a_device_leaves_the_settings_at_their_width() {
         let (name, after) = (harness.get_by_label(name).rect().right(), harness.get_by_label(close).rect().right());
         assert!((after - before).abs() < 0.5 && name <= after + 0.5, "english {english}: the window ends at {before}, then at {after}; the button at {name}");
     }
+}
+
+/// Another profile chosen in the list at the top of the settings is the one changed from then on.
+#[test]
+fn a_profile_chosen_at_the_top_of_the_settings_is_the_one_changed() {
+    let fake = FakePorts::default();
+    let settings = sonde_and_bare_port(&fake);
+    let mut harness = harness(&fake, settings, "settings-choice");
+    harness.state_mut().window = Some(settings_window::Window::default());
+    harness.run();
+    harness.get_by_role_and_label(Role::ComboBox, "Vous modifiez").click();
+    harness.run();
+    harness.get_by_role_and_label(Role::Button, "Mesure").click();
+    harness.run();
+    harness.get_by_label("7").click();
+    harness.run();
+    let app = harness.state();
+    assert_eq!((app.settings.general.data_bits, app.settings.find_profile("Mesure").unwrap().values.data_bits), (8, 7));
 }

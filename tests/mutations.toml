@@ -1,0 +1,417 @@
+# Mutations of RSC: each changes one exact text of the code, and the test it names must then fail.
+# They change the files changed most often, where a fault costs the most, and put back the faults
+# already fixed. They run by hand, before a release and after a change of these files or of their
+# tests, on a copy of the repository: for each one, `old` is replaced by `new` in `file`, `test` is
+# run, and the file is put back.
+# The gate checks that each still applies, `old` found once in its file: a change of a line one of
+# them mutates moves that mutation to the new code, in the same commit. Removing one is a decision of
+# its own, as removing a test is.
+
+# The settings are written at each frame of a drag
+[[mutation]]
+id = 'U1'
+file = 'src/ui/mod.rs'
+old = 'if !ctx.input(|input| input.pointer.any_down()) {'
+new = 'if ctx.input(|_| true) {'
+test = 'cargo test --locked --lib a_dragged_value_is_written_once'
+
+# The terminal's screen stays once its mode is off
+[[mutation]]
+id = 'U2'
+file = 'src/ui/mod.rs'
+old = '(false, true) => session.terminal = None,'
+new = '(false, true) => {}'
+test = 'cargo test --locked --lib the_terminal_switch_shows'
+
+# A press of the pointer shows the focus ring
+[[mutation]]
+id = 'U3'
+file = 'src/ui/mod.rs'
+old = '''} else if pointer {
+            self.keyboard = false;'''
+new = '''} else if pointer {
+            self.keyboard = true;'''
+test = 'cargo test --locked --lib a_click_shows_no_focus_ring'
+
+# egui's memory stays in the file of the window's place
+[[mutation]]
+id = 'U4'
+file = 'src/ui/mod.rs'
+old = 'storage.remove_string(EGUI_MEMORY_KEY);'
+new = '_ = storage.get_string(EGUI_MEMORY_KEY);'
+test = 'cargo test --locked --lib eframe_keeps_the_window_place'
+
+# A settings file without a copy is forgotten at once, then written over
+[[mutation]]
+id = 'U5'
+file = 'src/ui/mod.rs'
+old = 'app.unkept = Some(aside);'
+new = 'app.unkept = None;'
+test = 'cargo test --locked --lib a_settings_file_without_a_copy'
+
+# Ctrl+Tab goes back
+[[mutation]]
+id = 'U6'
+file = 'src/ui/mod.rs'
+old = 'Some(egui::FocusDirection::Next)'
+new = 'Some(egui::FocusDirection::Previous)'
+test = 'cargo test --locked --lib ctrl_tab_leaves_the_terminal'
+
+# A file of an earlier version is not written again
+[[mutation]]
+id = 'U7'
+file = 'src/ui/mod.rs'
+old = 'matches!(loaded, Loaded::Converted(_)) || ('
+new = 'false || ('
+test = 'cargo test --locked --lib a_file_of_an_earlier_version_is_written_again'
+
+# The check at start asks when it is off
+[[mutation]]
+id = 'U8'
+file = 'src/ui/mod.rs'
+old = 'if settings.check_at_start {'
+new = 'if !settings.check_at_start {'
+test = 'cargo test --locked --lib the_check_at_start_asks_once'
+
+# A tab whose port was refused looks merely closed
+[[mutation]]
+id = 'U9'
+file = 'src/ui/mod.rs'
+old = 'State::Closed if self.problem.is_some() => Tone::Bad,'
+new = 'State::Closed if self.problem.is_some() => Tone::Neutral,'
+test = 'cargo test --locked --lib a_refused_port_is_marked_as_a_problem'
+
+# The state stays under the bar although it holds on the row of the tabs
+[[mutation]]
+id = 'T1'
+file = 'src/ui/top.rs'
+old = 'up = natural + 16.0 + switches > full &&'
+new = 'up = natural + 16.0 + switches < full &&'
+test = 'cargo test --locked --lib the_state_goes_up_to_the_tabs'
+
+# « Déconnecter » connects again
+[[mutation]]
+id = 'T2'
+file = 'src/ui/top.rs'
+old = '_ => self.disconnect(i, now),'
+new = '_ => if enabled { self.connect(i, now) } else { self.disconnect(i, now) },'
+test = 'cargo test --locked --lib disconnecting_leaves_the_port_closed'
+
+# A device chosen in the list is not given to the tab
+[[mutation]]
+id = 'T3'
+file = 'src/ui/top.rs'
+old = 'self.settings.choose_device(i, &name);'
+new = '_ = i;'
+test = 'cargo test --locked --lib a_device_picked_in_the_list_is_the_one_of_the_tab'
+
+# A baud rate chosen in the bar is not kept
+[[mutation]]
+id = 'T4'
+file = 'src/ui/top.rs'
+old = 'self.settings.edit_tab_profile(i, |profile| profile.baud_rate = rate);'
+new = '_ = i;'
+test = 'cargo test --locked --lib a_baud_rate_chosen_in_the_bar'
+
+# The state line is not announced to screen readers
+[[mutation]]
+id = 'T5'
+file = 'src/ui/top.rs'
+old = 'node.set_live(egui::accesskit::Live::Polite);'
+new = 'node.set_live(egui::accesskit::Live::Off);'
+test = 'cargo test --locked --lib the_state_line_is_announced'
+
+# The sign of a newer version opens nothing
+[[mutation]]
+id = 'T6'
+file = 'src/ui/top.rs'
+old = 'ui.ctx().open_url(egui::OpenUrl::same_tab(update::PAGE));'
+new = '_ = update::PAGE;'
+test = 'cargo test --locked --lib the_sign_opens_the_release_page'
+
+# The file being sent is not said
+[[mutation]]
+id = 'T7'
+file = 'src/ui/top.rs'
+old = 'if let Some(sending) = &session.sending {'
+new = '''if let Some(sending) = &session.sending
+            && sending.percent > 100
+        {'''
+test = 'cargo test --locked --lib the_state_line_shows_a_file_being_sent'
+
+# A settings file that does not open is taken for none
+[[mutation]]
+id = 'S1'
+file = 'src/settings/mod.rs'
+old = 'Err(error) if error.kind() == io::ErrorKind::NotFound =>'
+new = 'Err(error) if error.kind() != io::ErrorKind::Other =>'
+test = 'cargo test --locked --lib a_file_that_does_not_open_is_not_taken'
+
+# Closing a tab after the one in front moves it
+[[mutation]]
+id = 'S2'
+file = 'src/settings/mod.rs'
+old = 'if self.active > index ||'
+new = 'if self.active < index ||'
+test = 'cargo test --locked --lib closing_a_tab_keeps_the_one_in_front'
+
+# A tab does not take the profile of its device
+[[mutation]]
+id = 'S3'
+file = 'src/settings/mod.rs'
+old = 'Some(device) => device.profile.as_deref(),'
+new = 'Some(_) => tab.profile.as_deref(),'
+test = 'cargo test --locked --lib a_named_device_imposes_its_own'
+
+# A profile renamed is lost to those that use it
+[[mutation]]
+id = 'S4'
+file = 'src/settings/mod.rs'
+old = '*name = Some(new.clone());'
+new = '*name = None;'
+test = 'cargo test --locked --lib a_renamed_profile_stays'
+
+# A name already taken makes a second profile of the same name
+[[mutation]]
+id = 'S5'
+file = 'src/settings/mod.rs'
+old = 'let name = self.free_profile_name(name)?;'
+new = 'let name = name.trim().to_owned();'
+test = 'cargo test --locked --lib a_profile_is_made_from_the_general_one'
+
+# A port that carries a named device does not say where the device is now
+[[mutation]]
+id = 'S6'
+file = 'src/settings/mod.rs'
+old = 'self.seen(&name, port);'
+new = ''
+test = 'cargo test --locked --lib choosing_a_port_takes_the_device'
+
+# The tab in front may be one the file does not hold
+[[mutation]]
+id = 'S7'
+file = 'src/settings/mod.rs'
+old = 'self.active = self.active.min(self.tabs.len() - 1);'
+new = ''
+test = 'cargo test --locked --lib a_tab_in_front_that_the_file_does_not_hold'
+
+# The search of a component looks no more at its licence
+[[mutation]]
+id = 'A1'
+file = 'src/ui/settings_window/application.rs'
+old = 'component.licence.to_lowercase().contains(&wanted)'
+new = 'false'
+test = 'cargo test --locked --lib the_components_are_searched_by_their_licence_too'
+
+# A click on a component does not show its licence
+[[mutation]]
+id = 'A2'
+file = 'src/ui/settings_window/application.rs'
+old = 'window.about_chosen = (!chosen).then_some(label);'
+new = 'window.about_chosen = chosen.then_some(label);'
+test = 'cargo test --locked --lib the_about_section_lists_the_components'
+
+# « Vérifier les mises à jour » asks nothing
+[[mutation]]
+id = 'A3'
+file = 'src/ui/settings_window/application.rs'
+old = 'updates.ask(ui.ctx(), false);'
+new = ''
+test = 'cargo test --locked --lib checking_for_updates_asks_at_a_click'
+
+# The switch of the check at start changes nothing
+[[mutation]]
+id = 'A4'
+file = 'src/ui/settings_window/application.rs'
+old = '&mut settings.check_at_start,'
+new = '&mut settings.check_at_start.clone(),'
+test = 'cargo test --locked --lib the_switch_turns_the_check_at_start_off'
+
+# The technical detail of a failure is not shown
+[[mutation]]
+id = 'A5'
+file = 'src/ui/settings_window/application.rs'
+old = 'Failure::Unreachable(detail)))) = updates.shown() {'
+new = '''Failure::Unreachable(detail)))) = updates.shown()
+        && detail.is_empty()
+    {'''
+test = 'cargo test --locked --lib a_failure_s_detail_is_on_a_line'
+
+# The licences are cut at the window's width
+[[mutation]]
+id = 'A6'
+file = 'src/ui/settings_window/application.rs'
+old = 'ui.add(egui::Label::new(RichText::new(&text.body).monospace().size(12.0)).extend());'
+new = 'ui.add(egui::Label::new(RichText::new(&text.body).monospace().size(12.0)).truncate());'
+test = 'cargo test --locked --lib a_licence_line_goes_past_the_width_of_the_section'
+
+# The settings do not keep the keyboard
+[[mutation]]
+id = 'W1'
+file = 'src/ui/settings_window/mod.rs'
+old = 'ctx.memory_mut(|memory| memory.set_modal_layer(shown.response.layer_id));'
+new = '_ = shown;'
+test = 'cargo test --locked --lib the_settings_opened_at_the_keyboard'
+
+# A focus left behind the settings stays there
+[[mutation]]
+id = 'W2'
+file = 'src/ui/settings_window/mod.rs'
+old = 'ctx.memory_mut(|memory| memory.surrender_focus(behind.id));'
+new = '_ = behind;'
+test = 'cargo test --locked --lib nothing_typed_goes_under_the_settings'
+
+# The section chosen stays out of view on a low window
+[[mutation]]
+id = 'W3'
+file = 'src/ui/settings_window/mod.rs'
+old = 'response.scroll_to_me(None);'
+new = ''
+test = 'cargo test --locked --lib the_chosen_section_is_in_view'
+
+# A profile chosen at the top of the settings is not the one changed
+[[mutation]]
+id = 'W4'
+file = 'src/ui/settings_window/mod.rs'
+old = 'window.profile = Some(profile.name.clone());'
+new = 'window.profile = None;'
+test = 'cargo test --locked --lib a_profile_chosen_at_the_top_of_the_settings'
+
+# The settings open on the general profile, not on the tab's
+[[mutation]]
+id = 'W5'
+file = 'src/ui/settings_window/mod.rs'
+old = 'Self { profile: settings.profile_name_of(tab).map(str::to_owned), ..Self::default() }'
+new = '''{
+            _ = (settings, tab);
+            Self::default()
+        }'''
+test = 'cargo test --locked --lib the_settings_change_the_profile_chosen'
+
+# The settings are written although their file could not be copied
+[[mutation]]
+id = 'E1'
+file = 'src/ui/session.rs'
+old = 'let kept = aside.copy(path)?;'
+new = 'let kept = aside.copy(path).unwrap_or(None);'
+test = 'cargo test --locked --lib a_settings_file_without_a_copy'
+
+# A lost port that is not ready yet is given up
+[[mutation]]
+id = 'E2'
+file = 'src/ui/session.rs'
+old = 'if matches!(self.state, State::Opening { again: true, .. }) {'
+new = 'if false {'
+test = 'cargo test --locked --lib a_lost_port_is_opened_again'
+
+# A lost port is waited for only when the profile does not ask for it
+[[mutation]]
+id = 'E3'
+file = 'src/ui/session.rs'
+old = 'if self.settings.profile_of(i).reconnect {'
+new = 'if !self.settings.profile_of(i).reconnect {'
+test = 'cargo test --locked --lib a_lost_port_is'
+
+# The curves go on while paused
+[[mutation]]
+id = 'E4'
+file = 'src/ui/session.rs'
+old = 'if profile.plot && !session.plot_paused {'
+new = 'if profile.plot {'
+test = 'cargo test --locked --lib a_pause_stops_the_curves'
+
+# The share of a file sent stays at nothing
+[[mutation]]
+id = 'E5'
+file = 'src/ui/session.rs'
+old = 'sending.percent = sent * 10 / total * 10;'
+new = 'sending.percent = 0;'
+test = 'cargo test --locked --lib the_state_line_shows_a_file_being_sent'
+
+# A baud rate changed leaves the port open with the old one
+[[mutation]]
+id = 'E6'
+file = 'src/ui/session.rs'
+old = '&& (port != &tab.port || link != &wanted)'
+new = '&& (port != &tab.port || link == &wanted && false)'
+test = 'cargo test --locked --lib a_new_baud_rate_opens_the_port_again'
+
+# A drag moves the separation the other way
+[[mutation]]
+id = 'N1'
+file = 'src/ui/middle.rs'
+old = '*share = (*share - response.drag_delta().y / total)'
+new = '*share = (*share + response.drag_delta().y / total)'
+test = 'cargo test --locked --lib the_separation_moves_by_a_click'
+
+# The arrows move the separation the other way
+[[mutation]]
+id = 'N2'
+file = 'src/ui/middle.rs'
+old = 'let steps = up as f32 - down as f32;'
+new = 'let steps = down as f32 - up as f32;'
+test = 'cargo test --locked --lib the_separation_moves_with_the_arrows'
+
+# A height chosen in the menu is not taken
+[[mutation]]
+id = 'N3'
+file = 'src/ui/middle.rs'
+old = '*share = height;'
+new = '_ = height;'
+test = 'cargo test --locked --lib the_separation_moves_by_a_click'
+
+# A second file can be sent over the first
+[[mutation]]
+id = 'B1'
+file = 'src/ui/bottom.rs'
+old = 'send_hint, open && !sending)'
+new = 'send_hint, open)'
+test = 'cargo test --locked --lib the_send_file_button_waits'
+
+# A line can be sent on a closed port
+[[mutation]]
+id = 'B2'
+file = 'src/ui/bottom.rs'
+old = 'session.is_open() && something)'
+new = 'something)'
+test = 'cargo test --locked --lib the_send_button_waits_for_an_open_port'
+
+# The choice of what is shown changes nothing
+[[mutation]]
+id = 'B3'
+file = 'src/ui/bottom.rs'
+old = 'session.display = shown;'
+new = '_ = shown;'
+test = 'cargo test --locked --lib both_are_shown_when_the_window_has_room'
+
+# The up arrow brings back no line
+[[mutation]]
+id = 'B4'
+file = 'src/ui/bottom.rs'
+old = 'session.history.older(&session.input).map(str::to_owned)'
+new = 'None::<String>'
+test = 'cargo test --locked --lib the_arrows_bring_back_the_lines_sent'
+
+# The bars are laid out by the width of the frame before
+[[mutation]]
+id = 'G1'
+file = 'src/ui/widgets.rs'
+old = 'ui.ctx().request_discard("a width laid out by has changed");'
+new = ''
+test = 'cargo test --locked --lib the_connection_bar_keeps_its_place'
+
+# A second copy cannot be made: the first one's name is taken
+[[mutation]]
+id = 'K1'
+file = 'src/settings/aside.rs'
+old = 'if !first.exists() {'
+new = 'if true {'
+test = 'cargo test --locked --lib a_second_unreadable_file'
+
+# A sequence cut by CAN goes on
+[[mutation]]
+id = 'D1'
+file = 'src/terminal/line_drawing.rs'
+old = '0x40..=0x7e | 0x18 | 0x1a => Within::Text,'
+new = '0x40..=0x7e => Within::Text,'
+test = 'cargo test --locked --lib a_sequence_cut_short_gives_the_lines_back'

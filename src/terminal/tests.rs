@@ -125,6 +125,16 @@ fn the_line_drawing_set_holds_across_reads_and_spares_the_sequences() {
     assert_eq!(rows(&terminal)[1], "─│qx");
 }
 
+/// CAN and SUB end a sequence where they come: what follows is text again, drawn as lines.
+#[test]
+fn a_sequence_cut_short_gives_the_lines_back() {
+    for end in [0x18, 0x1a] {
+        let mut terminal = Terminal::new(2, 10, 0);
+        terminal.receive(&[b"\x1b(0\x1b[1".as_slice(), &[end], b"qqx"].concat());
+        assert_eq!(rows(&terminal)[0], "──│", "ended by {end:#x}");
+    }
+}
+
 #[test]
 fn each_line_drawing_letter_has_its_character() {
     let letters: Vec<char> = (b'`'..=b'~').filter_map(drawn).collect();

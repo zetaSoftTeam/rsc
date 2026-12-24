@@ -85,7 +85,7 @@ jobs:
         shell: bash
         env:
           CARGO_TARGET_DIR: target
-          VERIFY_MUST: ${{ runner.os == 'Linux' && 'python lint,shell lint,powershell lint,rust format,python format,shell format,powershell format,clippy,ratchet,tests' || 'rust format,clippy,ratchet,tests' }}
+          VERIFY_MUST: ${{ runner.os == 'Linux' && 'python lint,shell lint,powershell lint,rust format,python format,shell format,powershell format,mutations,clippy,ratchet,tests' || 'rust format,clippy,ratchet,tests' }}
         run: bash scripts/verify.sh
 
       - name: What the gate read, when it failed

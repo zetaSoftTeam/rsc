@@ -158,3 +158,14 @@ fn a_file_nested_too_deep_does_not_stop_rsc() {
     assert_eq!(Settings::load(&path).0, Settings::default());
     fs::remove_dir_all(folder).expect("the test's folder removed");
 }
+
+/// A file changed by hand: the tab in front is brought back to one the file holds.
+#[test]
+fn a_tab_in_front_that_the_file_does_not_hold_is_the_last_one() {
+    let folder = test_folder("active");
+    let path = folder.join("settings.json");
+    fs::write(&path, r#"{"general": {}, "tabs": [{"port": "COM7"}, {"port": "COM8"}], "active": 9}"#).unwrap();
+    let (settings, loaded) = Settings::load(&path);
+    assert_eq!((loaded, settings.tabs.len(), settings.active), (Loaded::Read, 2, 1));
+    fs::remove_dir_all(folder).expect("the test's folder removed");
+}

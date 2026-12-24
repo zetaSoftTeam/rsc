@@ -305,6 +305,7 @@ fn the_settings_keep_the_focus() {
     let (mut harness, _fake) = open(Screen::Settings(Section::Link), Theme::Light, WINDOW, 1.0, false);
     let (_, inside) = settings_window(&harness).expect("the settings' window");
     let met = tab_walk(&mut harness, |_, _| {});
+    assert!(!met.is_empty(), "Tab reaches the settings");
     let outside: Vec<String> = met.iter().filter(|element| !inside.contains(&element.id)).map(Element::called).collect();
     assert!(outside.is_empty(), "Tab left the settings for {outside:?}");
     harness.get_by_label("COM4").click();
@@ -334,6 +335,24 @@ fn the_settings_opened_at_the_keyboard_take_the_next_tab() {
         "Tab goes into the settings, not to {:?}",
         focused(&harness).map(|element| element.called())
     );
+}
+
+/// The settings opened while the send line is being typed in: what is typed next does not reach it.
+#[test]
+fn nothing_typed_goes_under_the_settings() {
+    let (mut harness, _fake) = open(Screen::Line, Theme::Light, WINDOW, 1.0, false);
+    harness.get_by_label("Ligne à envoyer").focus();
+    harness.run();
+    harness.event(egui::Event::Text("a".into()));
+    harness.run();
+    let typed = harness.state().sessions[0].input.clone();
+    assert!(typed.contains('a'), "the send line is typed in: « {typed} »");
+    harness.state_mut().window = Some(crate::ui::settings_window::Window::at(Section::Link, None));
+    // The very next frame: a key typed as the settings open counts too.
+    harness.step();
+    harness.event(egui::Event::Text("b".into()));
+    harness.run();
+    assert_eq!(harness.state().sessions[0].input, typed);
 }
 
 /// Tab goes left to right along a row, and the settings' "Close" comes after their sections.

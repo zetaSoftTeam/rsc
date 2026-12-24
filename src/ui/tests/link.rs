@@ -32,6 +32,19 @@ fn nothing_is_sent_while_the_port_is_closed() {
 }
 
 #[test]
+fn the_send_button_waits_for_an_open_port() {
+    let fake = FakePorts::with(&["COM7"]);
+    let mut harness = harness(&fake, on("COM7"), "send-waits");
+    harness.state_mut().sessions[0].input = "status".into();
+    harness.run();
+    assert!(is_disabled(&harness, "Envoyer"), "no port is open");
+    harness.get_by_label("Connecter").click();
+    until(&mut harness, "connected", |app| app.sessions[0].is_open());
+    harness.run();
+    assert!(!is_disabled(&harness, "Envoyer"), "the port is open");
+}
+
+#[test]
 fn hexadecimal_input_sends_its_bytes_and_says_what_is_wrong() {
     let fake = FakePorts::with(&["COM7"]);
     let mut settings = on("COM7");
@@ -175,6 +188,20 @@ fn cut_short(harness: &mut Harness<'static, App>, fake: &FakePorts, file: &[u8],
 }
 
 #[test]
+fn disconnecting_leaves_the_port_closed() {
+    let fake = FakePorts::with(&["COM7"]);
+    let mut harness = harness(&fake, on("COM7"), "disconnect");
+    harness.get_by_label("Connecter").click();
+    until(&mut harness, "connected", |app| app.sessions[0].is_open());
+    harness.run();
+    harness.get_by_label("Déconnecter").click();
+    harness.run();
+    assert!(matches!(harness.state().sessions[0].state, State::Closed), "closed, and not opened again");
+    assert_eq!(fake.0.lock().unwrap().opened.len(), 1, "opened once");
+    harness.get_by_label("Connecter");
+}
+
+#[test]
 fn disconnecting_stops_a_file_being_sent() {
     let fake = FakePorts::with(&["COM7"]);
     let (mut harness, file) = sending(&fake, on("COM7"), "file-disconnect", 100);
@@ -296,4 +323,59 @@ fn a_real_device_opens_with_the_profile_of_its_tab() {
     harness.get_by_label("Déconnecter").click();
     until(&mut harness, "closed", |app| app.sessions[i].state == State::Closed);
     eprintln!("{port} closed");
+}
+
+/// A port the system refuses says why, in the console and in the state, and its tab is marked in red;
+/// the next attempt takes it away.
+#[test]
+fn a_refused_port_is_marked_as_a_problem() {
+    let fake = FakePorts::with(&["COM7"]);
+    fake.0.lock().unwrap().refuse = Some("access denied".into());
+    let mut harness = harness(&fake, on("COM7"), "refused");
+    harness.get_by_label("Connecter").click();
+    until(&mut harness, "refused", |app| app.sessions[0].problem.is_some());
+    let session = &harness.state().sessions[0];
+    assert!(matches!(session.state, State::Closed) && session.tone() == Tone::Bad, "closed, and marked as a problem");
+    assert!(session.problem.as_deref().is_some_and(|problem| problem.starts_with("COM7 ne s'ouvre pas") && problem.contains("access denied")));
+    assert!(console_text(harness.state(), 0).contains("COM7 ne s'ouvre pas"));
+    harness.get_by_label("Connecter").click();
+    until(&mut harness, "connected", |app| app.sessions[0].is_open());
+    assert!(harness.state().sessions[0].problem.is_none(), "connected: the problem is over");
+}
+
+#[test]
+fn a_lost_port_is_let_go_when_its_profile_does_not_reconnect() {
+    let fake = FakePorts::with(&["COM7"]);
+    let mut settings = on("COM7");
+    settings.general.reconnect = false;
+    let mut harness = harness(&fake, settings, "let-go");
+    harness.get_by_label("Connecter").click();
+    until(&mut harness, "connected", |app| app.sessions[0].is_open());
+    fake.0.lock().unwrap().incoming.push_back(Err(io::Error::new(io::ErrorKind::BrokenPipe, "device unplugged")));
+    until(&mut harness, "lost", |app| !app.sessions[0].is_open());
+    let session = &harness.state().sessions[0];
+    assert!(matches!(session.state, State::Closed), "not waited for");
+    assert_eq!(session.problem.as_deref(), Some("COM7 perdu"));
+}
+
+/// In the send line, the up arrow brings back the lines sent, the last one first, and the down arrow
+/// goes the other way.
+#[test]
+fn the_arrows_bring_back_the_lines_sent() {
+    let fake = FakePorts::with(&["COM7"]);
+    let mut harness = harness(&fake, on("COM7"), "history");
+    harness.get_by_label("Connecter").click();
+    until(&mut harness, "connected", |app| app.sessions[0].is_open());
+    for line in ["first", "second"] {
+        harness.state_mut().sessions[0].input = line.into();
+        harness.get_by_label("Envoyer").click();
+        harness.run();
+    }
+    harness.get_by_label("Ligne à envoyer").focus();
+    harness.run();
+    for (key, expected) in [(Key::ArrowUp, "second"), (Key::ArrowUp, "first"), (Key::ArrowDown, "second")] {
+        harness.key_press(key);
+        harness.run();
+        assert_eq!(harness.state().sessions[0].input, expected, "after {key:?}");
+    }
 }

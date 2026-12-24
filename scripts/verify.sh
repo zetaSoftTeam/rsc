@@ -169,6 +169,22 @@ lint "shell format" shell-format "${#shell_scripts[@]}" "$(shfmt --version 2>/de
 lint "powershell format" powershell-format "${#powershell_scripts[@]}" "$psscriptanalyzer_found" "$psscriptanalyzer_version" \
     psscriptanalyzer format
 
+# Each mutation of tests/mutations.toml still applies: its text is found once in its file, and changed.
+if ! python3 -I -c 'import tomllib' 2>/dev/null; then
+    skip "mutations" "python3 3.11 or later is not installed"
+elif found=$(python3 -I - 2>&1 <<'END'
+import pathlib, sys, tomllib
+mutations = tomllib.loads(pathlib.Path("tests/mutations.toml").read_text(encoding="utf-8"))["mutation"]
+lost = [m["id"] for m in mutations if m["old"] == m["new"] or pathlib.Path(m["file"]).read_text(encoding="utf-8").count(m["old"]) != 1]
+print(f"no longer apply: {' '.join(lost)}" if lost else f"{len(mutations)} of {len(mutations)} apply")
+sys.exit(bool(lost) or not mutations)
+END
+); then
+    pass "mutations" "$found"
+else
+    fail "mutations" "$(tail -n 1 <<<"$found")"
+fi
+
 # cargo_check <name> <log> <arguments of cargo...>: warnings are errors, from Cargo.toml.
 cargo_check() {
     local name="$1" log="$2"
