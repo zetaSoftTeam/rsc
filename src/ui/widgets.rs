@@ -247,10 +247,12 @@ pub fn measured(ui: &egui::Ui, id: egui::Id) -> Option<f32> {
     ui.data(|data| data.get_temp::<f32>(id))
 }
 
-/// Keeps the width `id` takes, for the next frame to lay out by it; a change draws once more.
+/// Keeps the width `id` takes, to lay out by it. A frame laid out by a width that has changed since
+/// is laid out again before it is shown; the next one is asked for, where egui cannot.
 pub fn measure(ui: &egui::Ui, id: egui::Id, width: f32) {
     if measured(ui, id).is_none_or(|known| (known - width).abs() > 0.5) {
         ui.data_mut(|data| data.insert_temp(id, width));
+        ui.ctx().request_discard("a width laid out by has changed");
         ui.ctx().request_repaint();
     }
 }

@@ -184,6 +184,25 @@ fn disconnecting_stops_a_file_being_sent() {
     assert!(!console_text(harness.state(), 0).contains("Fichier envoyé"), "a file cut short is not said sent");
 }
 
+/// A file on its way makes the state long: it goes up beside the tabs, against the right edge. The
+/// first frame that shows it there was laid out by the width its group had before: the row ran out
+/// of the window, and the button to disconnect with it.
+#[test]
+fn the_connection_bar_keeps_its_place_as_the_state_goes_up() {
+    let fake = FakePorts::with(&["COM7"]);
+    let mut harness = harness(&fake, on("COM7"), "bar-keeps-its-place");
+    harness.get_by_label("Connecter").click();
+    until(&mut harness, "connected", |app| app.sessions[0].is_open());
+    harness.run_steps(3);
+    let place = harness.get_by_label("Déconnecter").rect();
+    let file = slow_file(&fake, 100);
+    harness.state_mut().send_file_bytes(0, "firmware.bin", file);
+    for frame in 0..5 {
+        harness.step();
+        assert_eq!(harness.get_by_label("Déconnecter").rect(), place, "frame {frame}: the button has moved");
+    }
+}
+
 #[test]
 fn closing_its_tab_stops_a_file_and_closes_the_port() {
     let fake = FakePorts::with(&["COM7"]);
