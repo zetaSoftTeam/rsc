@@ -101,3 +101,22 @@ fn a_second_unreadable_file_does_not_overwrite_the_first() {
     assert_eq!(fs::read_to_string(second).unwrap(), "{ second");
     let _ = fs::remove_dir_all(folder);
 }
+
+/// A file nested beyond reason ends as settings, never as a stack overflow: brackets alone, then a
+/// key that serde_json reads as JSON within JSON when its `raw_value` feature is on, which went past
+/// its limit of depth before 1.0.157 (RUSTSEC-2026-0650).
+#[test]
+fn a_file_nested_too_deep_does_not_stop_rsc() {
+    let folder = test_folder("nested");
+    let path = folder.join("settings.json");
+    fs::write(&path, "[".repeat(100_000)).unwrap();
+    assert_eq!(Settings::load(&path), (Settings::default(), Loaded::SetAside(folder.join("settings.json.bad"))));
+    let mut nested = "1".to_owned();
+    for _ in 0..400 {
+        let text = format!("{}{nested}{}", "[".repeat(120), "]".repeat(120)).replace('\\', "\\u005c").replace('"', "\\u0022");
+        nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+    }
+    fs::write(&path, nested).unwrap();
+    assert_eq!(Settings::load(&path).0, Settings::default());
+    let _ = fs::remove_dir_all(folder);
+}

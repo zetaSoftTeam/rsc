@@ -200,7 +200,7 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | egui_plot | 0.37.0 | the plot |
 | serialport | 4.10.1 | the ports, without libudev |
 | vt100, vte | 0.18.1, 0.15.0 | the terminal mode's screen |
-| serde, serde_json | 1.0.229, 1.0.151 | the settings |
+| serde, serde_json | 1.0.229, 1.0.157 | the settings |
 | rfd | 0.15.4 | the system's file windows |
 | chrono | 0.4.45 | the local time |
 | ureq | 3.5.2 | **Check for updates**: one HTTPS request to GitHub, at start and at a click, through rustls and its ring cryptography, Mozilla's roots built in (webpki-roots), without OpenSSL or gzip |
