@@ -13,7 +13,7 @@ use crate::console::{Shown, Time};
 use crate::link::{Command, Event};
 use crate::ports;
 use crate::send::{self, EscapeError};
-use crate::settings::{Aside, FlowControl};
+use crate::settings::{Aside, FlowControl, LinkSettings};
 
 /// How often a lost port that is back is tried again.
 pub(super) const RETRY_EVERY: Duration = Duration::from_secs(1);
@@ -65,6 +65,20 @@ fn escape_problem(error: EscapeError) -> String {
     }
 }
 
+impl Session {
+    fn refused(&mut self, port: String, error: &str, now: Time) {
+        if matches!(self.state, State::Opening { again: true, .. }) {
+            // Back in the list but not ready yet: tried again a moment later.
+            self.state = State::Waiting { port, tried: Some(Instant::now()) };
+        } else {
+            let text = tr!("{port} ne s'ouvre pas : {error}", "{port} does not open: {error}");
+            self.console.notice(&text, now);
+            self.problem = Some(text);
+            self.state = State::Closed;
+        }
+    }
+}
+
 impl App {
     pub(super) fn on_event(&mut self, i: usize, event: Event, now: Time) {
         let session = &mut self.sessions[i];
@@ -80,33 +94,8 @@ impl App {
                     }
                 }
             }
-            Event::Opened { port, link } => {
-                session
-                    .console
-                    .notice(&tr!("Connecté à {port} · {} · {}", "Connected to {port} · {} · {}", link.summary(), flow_label(link.flow_control)), now);
-                session.state = State::Open { port: port.clone(), link };
-                // Connected in the terminal mode: the keys go to the device at once.
-                session.terminal_view.focus = session.terminal.is_some();
-                session.problem = None;
-                if let Some(name) = self.settings.tabs[i].device.clone() {
-                    self.settings.seen(&name, &port);
-                }
-                let profile = self.settings.profile_of(i);
-                if profile.journal_on_connect && profile.journal_folder().is_some() && self.sessions[i].journal.is_none() {
-                    self.start_journal(i, now);
-                }
-            }
-            Event::Refused { port, error } => {
-                if matches!(session.state, State::Opening { again: true, .. }) {
-                    // Back in the list but not ready yet: tried again a moment later.
-                    session.state = State::Waiting { port, tried: Some(Instant::now()) };
-                } else {
-                    let text = tr!("{port} ne s'ouvre pas : {error}", "{port} does not open: {error}");
-                    session.console.notice(&text, now);
-                    session.problem = Some(text);
-                    session.state = State::Closed;
-                }
-            }
+            Event::Opened { port, link } => self.opened(i, port, link, now),
+            Event::Refused { port, error } => session.refused(port, &error, now),
             // Closed as asked: when it is to open it again, the state is already the next one.
             Event::Closed(None) => {
                 if !matches!(session.state, State::Opening { .. }) {
@@ -114,20 +103,7 @@ impl App {
                     session.state = State::Closed;
                 }
             }
-            Event::Closed(Some(why)) => {
-                let port = match &session.state {
-                    State::Open { port, .. } | State::Opening { port, .. } => port.clone(),
-                    _ => self.settings.tabs[i].port.clone(),
-                };
-                session.console.notice(&tr!("{port} perdu : {why}", "{port} lost: {why}"), now);
-                if self.settings.profile_of(i).reconnect {
-                    session.console.notice(t!("Reconnexion dès son retour.", "Reconnecting as soon as it is back."), now);
-                    session.state = State::Waiting { port, tried: None };
-                } else {
-                    session.problem = Some(tr!("{port} perdu", "{port} lost"));
-                    session.state = State::Closed;
-                }
-            }
+            Event::Closed(Some(why)) => self.lost(i, &why, now),
             Event::FileProgress { sent, total } if sent < total => {
                 if let Some(sending) = &mut session.sending {
                     sending.percent = sent * 10 / total * 10;
@@ -143,6 +119,39 @@ impl App {
                     session.console.notice(&tr!("Envoi arrêté : {name}, {sent} octets sur {total}", "Sending stopped: {name}, {sent} of {total} bytes"), now);
                 }
             }
+        }
+    }
+
+    fn opened(&mut self, i: usize, port: String, link: LinkSettings, now: Time) {
+        let session = &mut self.sessions[i];
+        session.console.notice(&tr!("Connecté à {port} · {} · {}", "Connected to {port} · {} · {}", link.summary(), flow_label(link.flow_control)), now);
+        session.state = State::Open { port: port.clone(), link };
+        // Connected in the terminal mode: the keys go to the device at once.
+        session.terminal_view.focus = session.terminal.is_some();
+        session.problem = None;
+        if let Some(name) = self.settings.tabs[i].device.clone() {
+            self.settings.seen(&name, &port);
+        }
+        let profile = self.settings.profile_of(i);
+        if profile.journal_on_connect && profile.journal_folder().is_some() && self.sessions[i].journal.is_none() {
+            self.start_journal(i, now);
+        }
+    }
+
+    /// The port went away by itself: waited for when the profile asks for it.
+    fn lost(&mut self, i: usize, why: &str, now: Time) {
+        let session = &mut self.sessions[i];
+        let port = match &session.state {
+            State::Open { port, .. } | State::Opening { port, .. } => port.clone(),
+            _ => self.settings.tabs[i].port.clone(),
+        };
+        session.console.notice(&tr!("{port} perdu : {why}", "{port} lost: {why}"), now);
+        if self.settings.profile_of(i).reconnect {
+            session.console.notice(t!("Reconnexion dès son retour.", "Reconnecting as soon as it is back."), now);
+            session.state = State::Waiting { port, tried: None };
+        } else {
+            session.problem = Some(tr!("{port} perdu", "{port} lost"));
+            session.state = State::Closed;
         }
     }
 

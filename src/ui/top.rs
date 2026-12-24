@@ -238,21 +238,31 @@ impl App {
         });
     }
 
-    /// The named devices, plugged in or not, then the ports that carry none.
-    fn device_choice(&mut self, ui: &mut egui::Ui, i: usize, width: f32) {
-        let tab = &self.settings.tabs[i];
-        let label_of = |device: &Device| match port_of(device, &self.ports) {
+    /// A device, with the port it is on.
+    fn label_of(&self, device: &Device) -> String {
+        match port_of(device, &self.ports) {
             Some(port) => format!("{} · {port}", device.name),
             None => tr!("{} (absent)", "{} (not plugged in)", device.name),
-        };
-        let selected = match tab.device.as_deref().and_then(|name| self.settings.find_device(name)) {
-            Some(device) => label_of(device),
+        }
+    }
+
+    /// What the choice of the device shows closed: the tab's device, else its port.
+    fn selected_on(&self, i: usize) -> String {
+        let tab = &self.settings.tabs[i];
+        match tab.device.as_deref().and_then(|name| self.settings.find_device(name)) {
+            Some(device) => self.label_of(device),
             None => match self.ports.iter().find(|port| port.name == tab.port) {
                 Some(port) => port.label(),
                 None if tab.port.is_empty() => t!("Choisir un appareil ou un port", "Choose a device or a port").to_owned(),
                 None => tr!("{} (absent)", "{} (not plugged in)", tab.port),
             },
-        };
+        }
+    }
+
+    /// The named devices, plugged in or not, then the ports that carry none.
+    fn device_choice(&mut self, ui: &mut egui::Ui, i: usize, width: f32) {
+        let tab = &self.settings.tabs[i];
+        let selected = self.selected_on(i);
         let (mut device, mut port, mut name_it) = (None, None, false);
         // A USB device on the tab's port that has no name yet: it can get one from here.
         let unnamed = tab.device.is_none()
@@ -264,7 +274,7 @@ impl App {
             .show_ui(ui, |ui| {
                 for known in &self.settings.devices {
                     let chosen = tab.device.as_deref() == Some(known.name.as_str());
-                    if ui.selectable_label(chosen, label_of(known)).on_hover_text(known.usb.label()).clicked() {
+                    if ui.selectable_label(chosen, self.label_of(known)).on_hover_text(known.usb.label()).clicked() {
                         device = Some(known.name.clone());
                     }
                 }

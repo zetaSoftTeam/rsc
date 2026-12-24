@@ -133,9 +133,7 @@ impl App {
         let terminal = self.sessions[i].terminal.as_ref();
         let empty = terminal.map_or(console_empty, |terminal| terminal.screen().contents().trim().is_empty() && terminal.history() == 0);
         let in_terminal = terminal.is_some();
-        let open = self.sessions[i].is_open();
         let plot_on = self.settings.profile_of(i).plot;
-        let dark = ui.visuals().dark_mode;
         ui.horizontal(|ui| {
             if widgets::icon_button(
                 ui,
@@ -167,36 +165,8 @@ impl App {
             {
                 self.save_console(i, now);
             }
-            let journal = self.sessions[i].journal.is_some();
-            let (name, hint) = if journal {
-                (t!("Arrêter le journal", "Stop the log"), t!("Arrêter le journal en cours", "Stop the running log"))
-            } else {
-                (
-                    t!("Démarrer le journal", "Start a log"),
-                    t!("Écrire tout ce qui arrive dans un fichier, au fil de l'eau", "Write everything that arrives to a file, as it goes"),
-                )
-            };
-            let response = widgets::icon_button(ui, icons::FILE_TEXT, name, hint, true);
-            if journal {
-                widgets::badge(ui, &response, Palette::of(dark).tone(Tone::Bad, dark));
-            }
-            if response.clicked() {
-                if journal {
-                    self.stop_journal(i, now);
-                } else {
-                    self.start_journal(i, now);
-                }
-            }
-            // One file at a time: the button waits for the end of the one going out.
-            let sending = self.sessions[i].sending.is_some();
-            let send_hint = if sending {
-                t!("Un fichier part déjà : attendez sa fin, ou Déconnecter l'arrête.", "A file is being sent: wait for its end, or Disconnect stops it.")
-            } else {
-                t!("Envoyer un fichier à l'appareil, tel quel (16 Mo au plus)", "Send a file to the device, as it is (16 MB at most)")
-            };
-            if widgets::icon_button(ui, icons::FILE_INPUT, t!("Envoyer un fichier", "Send a file"), send_hint, open && !sending).clicked() {
-                self.send_file(i);
-            }
+            self.journal_button(ui, i, now);
+            self.send_file_button(ui, i);
             let clear_hint = if in_terminal {
                 t!(
                     "Effacer l'écran du terminal ; la console en mode ligne et le journal ne sont pas touchés",
@@ -206,44 +176,92 @@ impl App {
                 t!("Effacer la console ; le journal n'est pas touché", "Clear the console; the log is not touched")
             };
             if widgets::icon_button(ui, icons::ERASER, t!("Effacer", "Clear"), clear_hint, !empty).clicked() {
-                let session = &mut self.sessions[i];
-                if let Some(terminal) = &mut session.terminal {
-                    terminal.clear();
-                    session.terminal_view.clear_selection();
-                } else {
-                    session.console.clear();
-                    session.view.clear_selection();
-                }
+                self.clear(i);
             }
-            // The curves on: what the middle of the window shows. On a window too low for the two,
-            // « Les deux » is closed, and the one shown is chosen (WCAG 1.4.4).
             if plot_on {
-                let session = &mut self.sessions[i];
-                let room = session.room_for_both;
-                let mut shown = match session.display {
-                    Display::Both if !room => Display::Console,
-                    display => display,
-                };
-                let before = shown;
-                let console = if in_terminal { t!("Terminal", "Terminal") } else { t!("Console", "Console") };
-                widgets::at_right(ui, egui::Id::new("display-choice"), |ui| {
-                    ui.label(t!("Affichage", "Display"));
-                    widgets::segmented_where(
-                        ui,
-                        &mut shown,
-                        &[(Display::Console, console), (Display::Curves, t!("Courbes", "Plot")), (Display::Both, t!("Les deux", "Both"))],
-                        t!(
-                            "Ce que montre le milieu de la fenêtre : la console, les courbes, ou les deux l'une au-dessus de l'autre",
-                            "What the middle of the window shows: the console, the plot, or both, the plot under the console"
-                        ),
-                        |option| option != Display::Both || room,
-                        t!("Trop bas pour les deux : agrandir la fenêtre", "Too short for both: make the window taller"),
-                    );
-                });
-                if shown != before {
-                    session.display = shown;
-                }
+                self.display_choice(ui, i);
             }
         });
+    }
+
+    /// Starts the log, or stops the running one, which a badge shows.
+    fn journal_button(&mut self, ui: &mut egui::Ui, i: usize, now: Time) {
+        let dark = ui.visuals().dark_mode;
+        let journal = self.sessions[i].journal.is_some();
+        let (name, hint) = if journal {
+            (t!("Arrêter le journal", "Stop the log"), t!("Arrêter le journal en cours", "Stop the running log"))
+        } else {
+            (
+                t!("Démarrer le journal", "Start a log"),
+                t!("Écrire tout ce qui arrive dans un fichier, au fil de l'eau", "Write everything that arrives to a file, as it goes"),
+            )
+        };
+        let response = widgets::icon_button(ui, icons::FILE_TEXT, name, hint, true);
+        if journal {
+            widgets::badge(ui, &response, Palette::of(dark).tone(Tone::Bad, dark));
+        }
+        if response.clicked() {
+            if journal {
+                self.stop_journal(i, now);
+            } else {
+                self.start_journal(i, now);
+            }
+        }
+    }
+
+    fn send_file_button(&mut self, ui: &mut egui::Ui, i: usize) {
+        let open = self.sessions[i].is_open();
+        // One file at a time: the button waits for the end of the one going out.
+        let sending = self.sessions[i].sending.is_some();
+        let send_hint = if sending {
+            t!("Un fichier part déjà : attendez sa fin, ou Déconnecter l'arrête.", "A file is being sent: wait for its end, or Disconnect stops it.")
+        } else {
+            t!("Envoyer un fichier à l'appareil, tel quel (16 Mo au plus)", "Send a file to the device, as it is (16 MB at most)")
+        };
+        if widgets::icon_button(ui, icons::FILE_INPUT, t!("Envoyer un fichier", "Send a file"), send_hint, open && !sending).clicked() {
+            self.send_file(i);
+        }
+    }
+
+    /// Clears what the tab shows: the terminal's screen in its mode, else the console.
+    fn clear(&mut self, i: usize) {
+        let session = &mut self.sessions[i];
+        if let Some(terminal) = &mut session.terminal {
+            terminal.clear();
+            session.terminal_view.clear_selection();
+        } else {
+            session.console.clear();
+            session.view.clear_selection();
+        }
+    }
+
+    /// What the middle of the window shows, the curves on. On a window too low for the two,
+    /// « Les deux » is closed, and the one shown is chosen (WCAG 1.4.4).
+    fn display_choice(&mut self, ui: &mut egui::Ui, i: usize) {
+        let session = &mut self.sessions[i];
+        let room = session.room_for_both;
+        let mut shown = match session.display {
+            Display::Both if !room => Display::Console,
+            display => display,
+        };
+        let before = shown;
+        let console = if session.terminal.is_some() { t!("Terminal", "Terminal") } else { t!("Console", "Console") };
+        widgets::at_right(ui, egui::Id::new("display-choice"), |ui| {
+            ui.label(t!("Affichage", "Display"));
+            widgets::segmented_where(
+                ui,
+                &mut shown,
+                &[(Display::Console, console), (Display::Curves, t!("Courbes", "Plot")), (Display::Both, t!("Les deux", "Both"))],
+                t!(
+                    "Ce que montre le milieu de la fenêtre : la console, les courbes, ou les deux l'une au-dessus de l'autre",
+                    "What the middle of the window shows: the console, the plot, or both, the plot under the console"
+                ),
+                |option| option != Display::Both || room,
+                t!("Trop bas pour les deux : agrandir la fenêtre", "Too short for both: make the window taller"),
+            );
+        });
+        if shown != before {
+            session.display = shown;
+        }
     }
 }

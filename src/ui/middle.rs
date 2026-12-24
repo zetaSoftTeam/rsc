@@ -47,6 +47,45 @@ pub(super) fn shortcuts_line(ui: &mut egui::Ui, rows: u16, cols: u16) {
     });
 }
 
+/// The separation of the console and the curves: `share` is the curves' part of the `total` height,
+/// changed by a drag, the arrows, or the menu of a click.
+fn separation(ui: &mut egui::Ui, palette: &Palette, share: &mut f32, width: f32, total: f32) {
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, SPLIT), Sense::click_and_drag());
+    if response.hovered() || response.dragged() {
+        ui.ctx().set_cursor_icon(CursorIcon::ResizeVertical);
+    }
+    if response.dragged() && total > 0.0 {
+        *share = (*share - response.drag_delta().y / total).clamp(*PLOT_SHARES.start(), *PLOT_SHARES.end());
+    }
+    // At the keyboard (WCAG 2.1.1): the arrows move it by 5 % of the height, and do not move
+    // the focus away.
+    if response.has_focus() {
+        ui.memory_mut(|memory| memory.set_focus_lock_filter(response.id, egui::EventFilter { vertical_arrows: true, ..Default::default() }));
+        let (up, down) =
+            ui.input_mut(|input| (input.count_and_consume_key(Modifiers::NONE, Key::ArrowUp), input.count_and_consume_key(Modifiers::NONE, Key::ArrowDown)));
+        let steps = up as f32 - down as f32;
+        *share = (*share + PLOT_SHARE_STEP * steps).clamp(*PLOT_SHARES.start(), *PLOT_SHARES.end());
+    }
+    // Without a drag (WCAG 2.5.7): a click, or Enter at the keyboard, offers three heights.
+    // Under the grip, at the middle: where the pointer clicks, and where the keyboard's focus is.
+    let heights = egui::Popup::menu(&response).anchor(egui::PopupAnchor::Position(rect.center_bottom())).show(|ui| {
+        ui.label(RichText::new(t!("Hauteur des courbes", "Height of the plot")).color(palette.muted));
+        for (height, label) in [(0.25, t!("Un quart", "A quarter")), (0.5, t!("La moitié", "Half")), (0.75, t!("Trois quarts", "Three quarters"))] {
+            if ui.button(label).clicked() {
+                *share = height;
+            }
+        }
+    });
+    if let Some(heights) = heights {
+        widgets::name(&heights.response, t!("Menu Hauteur des courbes", "Menu Height of the plot"));
+    }
+    let percent = f64::from((*share * 100.0).round());
+    response.widget_info(|| egui::WidgetInfo::slider(true, percent, t!("Séparation console et courbes", "Separation of the console and the plot")));
+    let grip = egui::Rect::from_center_size(rect.center(), egui::vec2(48.0, 3.0));
+    // The muted text at rest, 5.65:1 and 5.82:1 on the card (WCAG 1.4.11); the text under the pointer.
+    ui.painter().rect_filled(grip, CornerRadius::same(2), if response.hovered() || response.dragged() { palette.text } else { palette.muted });
+}
+
 impl App {
     /// The console, and the curves under it when they are on, the height shared by a separation
     /// that is dragged, or moved by the arrows once it has the focus; or one of the two alone, as
@@ -82,43 +121,14 @@ impl App {
             let console_most = (total - SPLIT - curves_least).max(console_least);
             let console_height = (total * (1.0 - self.sessions[i].plot_share) - SPLIT / 2.0).clamp(console_least, console_most);
             ui.allocate_ui(egui::vec2(width, console_height), |ui| self.console(ui));
-            let (rect, response) = ui.allocate_exact_size(egui::vec2(width, SPLIT), Sense::click_and_drag());
-            if response.hovered() || response.dragged() {
-                ui.ctx().set_cursor_icon(CursorIcon::ResizeVertical);
-            }
-            let session = &mut self.sessions[i];
-            if response.dragged() && total > 0.0 {
-                session.plot_share = (session.plot_share - response.drag_delta().y / total).clamp(*PLOT_SHARES.start(), *PLOT_SHARES.end());
-            }
-            // At the keyboard (WCAG 2.1.1): the arrows move it by 5 % of the height, and do not move
-            // the focus away.
-            if response.has_focus() {
-                ui.memory_mut(|memory| memory.set_focus_lock_filter(response.id, egui::EventFilter { vertical_arrows: true, ..Default::default() }));
-                let (up, down) = ui.input_mut(|input| {
-                    (input.count_and_consume_key(Modifiers::NONE, Key::ArrowUp), input.count_and_consume_key(Modifiers::NONE, Key::ArrowDown))
-                });
-                let steps = up as f32 - down as f32;
-                session.plot_share = (session.plot_share + PLOT_SHARE_STEP * steps).clamp(*PLOT_SHARES.start(), *PLOT_SHARES.end());
-            }
-            // Without a drag (WCAG 2.5.7): a click, or Enter at the keyboard, offers three heights.
-            // Under the grip, at the middle: where the pointer clicks, and where the keyboard's focus is.
-            let heights = egui::Popup::menu(&response).anchor(egui::PopupAnchor::Position(rect.center_bottom())).show(|ui| {
-                ui.label(RichText::new(t!("Hauteur des courbes", "Height of the plot")).color(palette.muted));
-                for (share, label) in [(0.25, t!("Un quart", "A quarter")), (0.5, t!("La moitié", "Half")), (0.75, t!("Trois quarts", "Three quarters"))] {
-                    if ui.button(label).clicked() {
-                        session.plot_share = share;
-                    }
-                }
-            });
-            if let Some(heights) = heights {
-                widgets::name(&heights.response, t!("Menu Hauteur des courbes", "Menu Height of the plot"));
-            }
-            let share = f64::from((session.plot_share * 100.0).round());
-            response.widget_info(|| egui::WidgetInfo::slider(true, share, t!("Séparation console et courbes", "Separation of the console and the plot")));
-            let grip = egui::Rect::from_center_size(rect.center(), egui::vec2(48.0, 3.0));
-            // The muted text at rest, 5.65:1 and 5.82:1 on the card (WCAG 1.4.11); the text under the pointer.
-            ui.painter().rect_filled(grip, CornerRadius::same(2), if response.hovered() || response.dragged() { palette.text } else { palette.muted });
+            separation(ui, palette, &mut self.sessions[i].plot_share, width, total);
         }
+        self.curves(ui, i, now);
+    }
+
+    /// The curves, and what their bar asked for.
+    fn curves(&mut self, ui: &mut egui::Ui, i: usize, now: Time) {
+        let profile = self.settings.profile_of(i);
         let session = &mut self.sessions[i];
         let id = egui::Id::new(("curves", i));
         let options = plot_view::Options { paused: session.plot_paused, x: profile.plot_x, below: &profile.plot_below };
