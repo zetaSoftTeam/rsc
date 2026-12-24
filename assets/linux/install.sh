@@ -30,7 +30,7 @@ mkdir -p "$bin" "$apps"
 cp "$here/rsc" "$bin/rsc"
 chmod 755 "$bin/rsc"
 # Its full path: ~/.local/bin is not always on the menus' PATH.
-sed "s|^Exec=.*|Exec=$bin/rsc|" "$here/rsc.desktop" > "$apps/rsc.desktop"
+sed "s|^Exec=.*|Exec=$bin/rsc|" "$here/rsc.desktop" >"$apps/rsc.desktop"
 for size in $sizes; do
     mkdir -p "$icons/${size}x${size}/apps"
     cp "$here/icons/rsc-$size.png" "$icons/${size}x${size}/apps/rsc.png"

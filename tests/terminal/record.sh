@@ -27,62 +27,86 @@ start() {
 }
 
 # Keys by their tmux name (Enter, Up, Escape), or text as it is.
-keys() { tmux "${server[@]}" send-keys -t "$1" "${@:2}"; sleep 0.6; }
-text() { tmux "${server[@]}" send-keys -t "$1" -l "$2"; sleep 0.6; }
+keys() {
+    tmux "${server[@]}" send-keys -t "$1" "${@:2}"
+    sleep 0.6
+}
+text() {
+    tmux "${server[@]}" send-keys -t "$1" -l "$2"
+    sleep 0.6
+}
 
 finish() {
     local name=$1
     sleep 1
-    tmux "${server[@]}" capture-pane -p -t "$name" > "$here/$name.screen"
+    tmux "${server[@]}" capture-pane -p -t "$name" >"$here/$name.screen"
     # -N keeps the blanks at the end of each row: they may be in inverse or on a colour.
-    tmux "${server[@]}" capture-pane -p -e -N -t "$name" > "$here/$name.colors"
-    tmux "${server[@]}" display-message -p -t "$name" '#{cursor_x} #{cursor_y} #{alternate_on}' > "$here/$name.state"
+    tmux "${server[@]}" capture-pane -p -e -N -t "$name" >"$here/$name.colors"
+    tmux "${server[@]}" display-message -p -t "$name" '#{cursor_x} #{cursor_y} #{alternate_on}' >"$here/$name.state"
     tmux "${server[@]}" pipe-pane -t "$name"
     tmux "${server[@]}" kill-session -t "$name"
-    echo "$name: $(wc -c < "$here/$name.out") bytes"
+    echo "$name: $(wc -c <"$here/$name.out") bytes"
 }
 
 # The shell's line editing and history, colours, the line-drawing set, a completion.
 record_shell() {
-    printf 'contenu de alpha\n' > "$work/alpha.txt"
+    printf 'contenu de alpha\n' >"$work/alpha.txt"
     start shell
-    text shell "echo ac"; keys shell Left; text shell "b"; keys shell Enter
-    keys shell Up; keys shell Enter
-    text shell "printf '\\033[1;31mrouge\\033[0m \\033[38;5;208morange\\033[0m \\033[48;2;0;90;160mfond\\033[0m \\033[4msous\\033[0m \\033[7minverse\\033[0m\\n'"; keys shell Enter
-    text shell "printf '\\033(0lqqqk\\033(B cadre\\n\\033(0x   x\\033(B\\n\\033(0mqqqj\\033(B\\n'"; keys shell Enter
-    text shell "cat alp"; keys shell Tab; keys shell Enter
+    text shell "echo ac"
+    keys shell Left
+    text shell "b"
+    keys shell Enter
+    keys shell Up
+    keys shell Enter
+    text shell "printf '\\033[1;31mrouge\\033[0m \\033[38;5;208morange\\033[0m \\033[48;2;0;90;160mfond\\033[0m \\033[4msous\\033[0m \\033[7minverse\\033[0m\\n'"
+    keys shell Enter
+    text shell "printf '\\033(0lqqqk\\033(B cadre\\n\\033(0x   x\\033(B\\n\\033(0mqqqj\\033(B\\n'"
+    keys shell Enter
+    text shell "cat alp"
+    keys shell Tab
+    keys shell Enter
     finish shell
 }
 
 # vi on the alternate screen, with line numbers.
 record_vi() {
     start vi
-    text vi "vi -u NONE -i NONE -n notes.txt"; keys vi Enter
-    text vi "iPremière ligne"; keys vi Enter; text vi "deuxième ligne"; keys vi Escape
+    text vi "vi -u NONE -i NONE -n notes.txt"
+    keys vi Enter
+    text vi "iPremière ligne"
+    keys vi Enter
+    text vi "deuxième ligne"
+    keys vi Escape
     sleep 1.2
-    text vi ":set number"; keys vi Enter
+    text vi ":set number"
+    keys vi Enter
     finish vi
 }
 
 # less, a page down.
 record_less() {
-    seq -f 'ligne %g de cent' 1 100 > "$work/cent.txt"
+    seq -f 'ligne %g de cent' 1 100 >"$work/cent.txt"
     start less
-    text less "less cent.txt"; keys less Enter; keys less Space
+    text less "less cent.txt"
+    keys less Enter
+    keys less Space
     finish less
 }
 
 # nano, its bars in inverse.
 record_nano() {
     start nano
-    text nano "nano -I notes.txt"; keys nano Enter; text nano "Bonjour nano"
+    text nano "nano -I notes.txt"
+    keys nano Enter
+    text nano "Bonjour nano"
     finish nano
 }
 
 # A whiptail menu: a framed box, the line chosen moved down.
 record_menu() {
     start menu
-    text menu "whiptail --title Liaison --menu 'Choisir un débit' 14 50 4 un '115200 bauds' deux '9600 bauds' trois '921600 bauds'"; keys menu Enter
+    text menu "whiptail --title Liaison --menu 'Choisir un débit' 14 50 4 un '115200 bauds' deux '9600 bauds' trois '921600 bauds'"
+    keys menu Enter
     keys menu Down
     finish menu
 }
@@ -91,7 +115,8 @@ record_menu() {
 record_colours() {
     cp "$here/colours.py" "$work/"
     start colours
-    text colours "python3 colours.py"; keys colours Enter
+    text colours "python3 colours.py"
+    keys colours Enter
     finish colours
 }
 

@@ -22,10 +22,14 @@ search_only=false
 case "${1:-}" in
     "") ;;
     --search-only) search_only=true ;;
-    *) echo "usage: bash scripts/verify.sh [--search-only]" >&2; exit 2 ;;
+    *)
+        echo "usage: bash scripts/verify.sh [--search-only]" >&2; exit 2
+        ;;
 esac
 for tool in git perl; do
-    command -v "$tool" >/dev/null || { echo "NOT RUN  $tool is needed"; exit 2; }
+    command -v "$tool" >/dev/null || {
+        echo "NOT RUN  $tool is needed"; exit 2
+    }
 done
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/rsc/target}"
 logs="$root/build/verify"
@@ -34,7 +38,10 @@ mkdir -p "$logs" || exit 2
 failed=0
 line() { printf '%-8s %-21s %s\n' "$1" "$2" "$3"; }
 pass() { line PASS "$1" "$2"; }
-fail() { line FAIL "$1" "$2"; failed=1; }
+fail() {
+    line FAIL "$1" "$2"
+    failed=1
+}
 skip() {
     case ",${VERIFY_MUST:-}," in
         *",$1,"*) fail "$1" "must run here: $2" ;;
@@ -56,7 +63,9 @@ while IFS= read -r file; do
     esac
 done < <(git ls-files --cached --others --exclude-standard -- . ':!assets/licences' ':!assets/fonts' ':!LICENSE' ':!Cargo.lock' |
     grep -E '\.(rs|toml|md|yml|sh|ps1|py|ino|desktop)$|^\.git(ignore|attributes)$')
-if [ "${#files[@]}" -eq 0 ]; then echo "NOT RUN  no file to search"; exit 2; fi
+if [ "${#files[@]}" -eq 0 ]; then
+    echo "NOT RUN  no file to search"; exit 2
+fi
 
 # matches <perl regex>: the lines of the files that match it, as file:line. The files are read as
 # UTF-8; a pattern comes through the environment as bytes, and is decoded first.
@@ -71,7 +80,7 @@ search() {
     if [ "$witness" -eq 0 ]; then
         fail "$1" "witness not found: the search reads nothing"
     elif [ -n "$found" ]; then
-        fail "$1" "$(wc -l <<< "$found" | tr -d ' ') line(s): $(head -n 5 <<< "$found" | paste -sd ' ' -)"
+        fail "$1" "$(wc -l <<<"$found" | tr -d ' ') line(s): $(head -n 5 <<<"$found" | paste -sd ' ' -)"
     else
         pass "$1" "0 line in ${#files[@]} files, witness $witness"
     fi
@@ -143,6 +152,8 @@ else
     cargo_check "advisories" advisories audit
 fi
 
-if [ "$failed" -eq 0 ]; then echo "verdict  PASS"; exit 0; fi
+if [ "$failed" -eq 0 ]; then
+    echo "verdict  PASS"; exit 0
+fi
 echo "verdict  FAIL"
 exit 1

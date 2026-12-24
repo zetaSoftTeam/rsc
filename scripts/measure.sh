@@ -51,14 +51,42 @@ count() { case "$1" in "" | *[!0-9]*) usage ;; esac; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --out) [ $# -ge 2 ] || usage; out=$2; shift 2 ;;
-        --starts) [ $# -ge 2 ] || usage; count "$2"; starts=$2; shift 2 ;;
-        --rests) [ $# -ge 2 ] || usage; count "$2"; rests=$2; shift 2 ;;
-        --settle) [ $# -ge 2 ] || usage; count "$2"; settle=$2; shift 2 ;;
-        --window) [ $# -ge 2 ] || usage; count "$2"; window=$2; shift 2 ;;
-        --tabs) [ $# -ge 2 ] || usage; count "$2"; tabs=$2; shift 2 ;;
-        --exe) [ $# -ge 2 ] || usage; exe=$2; shift 2 ;;
-        --terminal) terminal=1; shift ;;
+        --out)
+            [ $# -ge 2 ] || usage
+            out=$2; shift 2
+            ;;
+        --starts)
+            [ $# -ge 2 ] || usage
+            count "$2"
+            starts=$2; shift 2
+            ;;
+        --rests)
+            [ $# -ge 2 ] || usage
+            count "$2"
+            rests=$2; shift 2
+            ;;
+        --settle)
+            [ $# -ge 2 ] || usage
+            count "$2"
+            settle=$2; shift 2
+            ;;
+        --window)
+            [ $# -ge 2 ] || usage
+            count "$2"
+            window=$2; shift 2
+            ;;
+        --tabs)
+            [ $# -ge 2 ] || usage
+            count "$2"
+            tabs=$2; shift 2
+            ;;
+        --exe)
+            [ $# -ge 2 ] || usage
+            exe=$2; shift 2
+            ;;
+        --terminal)
+            terminal=1; shift
+            ;;
         *) usage ;;
     esac
 done
@@ -69,10 +97,14 @@ case "$system-$(uname -m)" in
     Darwin-*) built="$root/build/macos/RSC.app/Contents/MacOS/rsc" ;;
     Linux-aarch64 | Linux-arm64) built="$root/build/linux-arm64/rsc" ;;
     Linux-*) built="$root/build/linux-x86/rsc" ;;
-    *) echo "macOS and Linux only; under Windows, measure.ps1." >&2; exit 1 ;;
+    *)
+        echo "macOS and Linux only; under Windows, measure.ps1." >&2; exit 1
+        ;;
 esac
 exe=${exe:-$built}
-[ -x "$exe" ] || { echo "No $exe: run ./build.sh first." >&2; exit 1; }
+[ -x "$exe" ] || {
+    echo "No $exe: run ./build.sh first." >&2; exit 1
+}
 if pgrep -x rsc >/dev/null; then
     echo "RSC is running: close it first, it would be measured too." >&2
     exit 1
@@ -123,7 +155,7 @@ clock() { python3 -I -c 'import time; print("%.6f" % time.monotonic())'; }
 watch=none
 if [ "$system" = Darwin ]; then
     watch=swift
-    cat > "$work/window_wait.swift" <<'SWIFT'
+    cat >"$work/window_wait.swift" <<'SWIFT'
 // Launches RSC, waits for one of its windows on screen, then prints RSC's process id and the
 // milliseconds from its launch. RSC's own output goes to the file named second: this program's
 // output is read until it ends, and RSC outlives it.
@@ -152,7 +184,7 @@ while !shown() {
 }
 print(pid, Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6)
 SWIFT
-    swiftc -O -o "$work/window-wait" "$work/window_wait.swift" 2> "$work/swiftc.err" || {
+    swiftc -O -o "$work/window-wait" "$work/window_wait.swift" 2>"$work/swiftc.err" || {
         cat "$work/swiftc.err" >&2
         echo "swiftc failed: the Command Line Tools are needed (xcode-select --install)." >&2
         exit 1
@@ -173,10 +205,13 @@ start_rsc() {
     if [ "$tabs" -gt 1 ] || [ "$terminal" = 1 ]; then
         local general='{}' list='{}' tab=1
         [ "$terminal" = 0 ] || general='{"terminal":true}'
-        while [ "$tab" -lt "$tabs" ]; do list="$list,{}"; tab=$((tab + 1)); done
-        printf '{"general":%s,"tabs":[%s]}\n' "$general" "$list" > "$RSC_SETTINGS"
+        while [ "$tab" -lt "$tabs" ]; do
+            list="$list,{}"
+            tab=$((tab + 1))
+        done
+        printf '{"general":%s,"tabs":[%s]}\n' "$general" "$list" >"$RSC_SETTINGS"
     fi
-    : > "$work/$name.err"
+    : >"$work/$name.err"
     ms=""
     case "$watch" in
         swift)
@@ -191,18 +226,22 @@ start_rsc() {
         xdotool)
             local begin now
             begin=$(date +%s%N)
-            env -u WAYLAND_DISPLAY "$exe" < /dev/null > /dev/null 2> "$work/$name.err" &
+            env -u WAYLAND_DISPLAY "$exe" </dev/null >/dev/null 2>"$work/$name.err" &
             pid=$!
-            until xdotool search --onlyvisible --pid "$pid" > /dev/null 2>&1; do
-                kill -0 "$pid" 2>/dev/null || { echo "RSC ended before showing its window (run $name)." >&2; exit 1; }
+            until xdotool search --onlyvisible --pid "$pid" >/dev/null 2>&1; do
+                kill -0 "$pid" 2>/dev/null || {
+                    echo "RSC ended before showing its window (run $name)." >&2; exit 1
+                }
                 now=$(date +%s%N)
-                [ $((now - begin)) -lt 30000000000 ] || { echo "No window within 30 s (run $name)." >&2; exit 1; }
+                [ $((now - begin)) -lt 30000000000 ] || {
+                    echo "No window within 30 s (run $name)." >&2; exit 1
+                }
             done
             now=$(date +%s%N)
             ms=$(LC_ALL=C awk -v ns=$((now - begin)) 'BEGIN { print ns / 1e6 }')
             ;;
         none)
-            "$exe" < /dev/null > /dev/null 2> "$work/$name.err" &
+            "$exe" </dev/null >/dev/null 2>"$work/$name.err" &
             pid=$!
             ;;
     esac
@@ -250,11 +289,12 @@ if [ "$watch" != none ]; then
     for run in $(seq 0 "$starts"); do
         start_rsc "start-$run"
         stop_rsc
-        warmup=0; [ "$run" != 0 ] || warmup=1
+        warmup=0
+        [ "$run" != 0 ] || warmup=1
         lines="$lines"$'\n'"$run;$warmup;$(french "$ms" '%.1f')"
         echo "start $run/$starts: $(LC_ALL=C awk -v ms="$ms" 'BEGIN { printf "%.1f", ms }') ms"
     done
-    printf '%s\n' "$lines" > "$out/start.csv"
+    printf '%s\n' "$lines" >"$out/start.csv"
 fi
 
 lines="run;warmup;cpu_ms_per_s;private_mb;resident_mb"
@@ -266,13 +306,14 @@ for run in $(seq 0 "$rests"); do
     sleep "$window"
     after=$(cpu_ms)
     to=$(clock)
-    read -r private resident <<< "$(memory_mb)"
+    read -r private resident <<<"$(memory_mb)"
     stop_rsc
     cpu=$(LC_ALL=C awk -v a="$after" -v b="$before" -v t="$from" -v u="$to" 'BEGIN { print (a - b) / (u - t) }')
-    warmup=0; [ "$run" != 0 ] || warmup=1
+    warmup=0
+    [ "$run" != 0 ] || warmup=1
     lines="$lines"$'\n'"$run;$warmup;$(french "$cpu" '%.2f');$(french "$private" '%.1f');$(french "$resident" '%.1f')"
     LC_ALL=C awk -v r="$run" -v n="$rests" -v c="$cpu" -v p="$private" -v s="$resident" \
         'BEGIN { printf "rest %d/%d: %.2f ms of processor per s, %.1f MB private, %.1f MB resident\n", r, n, c, p, s }'
 done
-printf '%s\n' "$lines" > "$out/rest.csv"
+printf '%s\n' "$lines" >"$out/rest.csv"
 echo "-> $out"

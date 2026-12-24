@@ -34,10 +34,21 @@ usage() {
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --port) [ $# -ge 2 ] || usage; port=$2; shift 2 ;;
-        --keep) [ $# -ge 2 ] || usage; keep=$2; shift 2 ;;
-        --tools) [ $# -ge 2 ] || usage; tools=$2; shift 2 ;;
-        --build-only) build_only=1; shift ;;
+        --port)
+            [ $# -ge 2 ] || usage
+            port=$2; shift 2
+            ;;
+        --keep)
+            [ $# -ge 2 ] || usage
+            keep=$2; shift 2
+            ;;
+        --tools)
+            [ $# -ge 2 ] || usage
+            tools=$2; shift 2
+            ;;
+        --build-only)
+            build_only=1; shift
+            ;;
         *) usage ;;
     esac
 done
@@ -71,7 +82,7 @@ config="$tools/arduino-cli.yaml"
 mkdir -p "$tools"
 if [ ! -f "$config" ]; then
     printf 'directories:\n  data: "%s"\n  downloads: "%s"\n  user: "%s"\n' \
-        "$tools/data" "$tools/staging" "$tools/user" > "$config"
+        "$tools/data" "$tools/staging" "$tools/user" >"$config"
 fi
 arduino() { "$cli" --config-file "$config" "$@"; }
 
@@ -131,13 +142,15 @@ if [ -n "$keep" ]; then
     while [ -z "$boot" ] && [ $((SECONDS - start)) -lt 10 ]; do
         boot=$(ports --discovery-timeout 500ms | awk '$2 == "2341:0036" { print $1; exit }')
     done
-    [ -n "$boot" ] || { echo "No bootloader port within 10 s." >&2; exit 1; }
+    [ -n "$boot" ] || {
+        echo "No bootloader port within 10 s." >&2; exit 1
+    }
     echo "bootloader on $boot"
     avrdude=$(find "$tools/data/packages/arduino/tools/avrdude" -type f -path '*/bin/avrdude' | head -n 1)
     conf=$(find "$tools/data/packages/arduino/tools/avrdude" -type f -name avrdude.conf | head -n 1)
     "$avrdude" -C "$conf" -p atmega32u4 -c avr109 -P "$boot" -b 57600 -D -U "flash:r:$work/kept.hex:i"
     cp "$work/kept.hex" "$keep"
-    echo "kept: $keep ($(wc -c < "$keep" | tr -d ' ') bytes)"
+    echo "kept: $keep ($(wc -c <"$keep" | tr -d ' ') bytes)"
     exit 0
 fi
 

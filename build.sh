@@ -23,7 +23,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/rsc/target}"
 
-usage() { echo "usage: $0 [--run | --install | --uninstall | --linux-arm64 | --linux-x86]" >&2; exit 2; }
+usage() {
+    echo "usage: $0 [--run | --install | --uninstall | --linux-arm64 | --linux-x86]" >&2; exit 2
+}
 run=false
 # The target of a build with zig, for an older glibc; empty for this machine's.
 zig_target=""
@@ -50,7 +52,9 @@ icons="$HOME/.local/share/icons/hicolor"
 sizes="16 24 32 48 64 128 256"
 
 if "$install" || "$uninstall"; then
-    [ "$system" = Linux ] || { echo "--install and --uninstall: under Linux only" >&2; exit 1; }
+    [ "$system" = Linux ] || {
+        echo "--install and --uninstall: under Linux only" >&2; exit 1
+    }
 fi
 
 if "$uninstall"; then
@@ -66,10 +70,14 @@ if [ -n "$zig_target" ]; then
         aarch64-*) out="$here/build/linux-arm64" ;;
         *) out="$here/build/linux-x86" ;;
     esac
-    command -v cargo-zigbuild >/dev/null || { echo "cargo-zigbuild is missing: cargo install cargo-zigbuild" >&2; exit 1; }
+    command -v cargo-zigbuild >/dev/null || {
+        echo "cargo-zigbuild is missing: cargo install cargo-zigbuild" >&2; exit 1
+    }
     # Read whole before the search: under pipefail, grep -q may stop first and fail the pipe.
     installed="$(rustup target list --installed)"
-    grep -qx "$target" <<< "$installed" || { echo "target missing: rustup target add $target" >&2; exit 1; }
+    grep -qx "$target" <<<"$installed" || {
+        echo "target missing: rustup target add $target" >&2; exit 1
+    }
     # cargo-zigbuild finds zig on PATH, or through CARGO_ZIGBUILD_ZIG_PATH.
     if [ -n "${ZIG:-}" ]; then export CARGO_ZIGBUILD_ZIG_PATH="$ZIG"; fi
     cargo zigbuild --release --manifest-path "$here/Cargo.toml" --target "$target.2.31"
@@ -96,7 +104,7 @@ if [ "$system" = Darwin ]; then
     cp "$CARGO_TARGET_DIR/release/rsc" "$app/Contents/MacOS/rsc"
     cp "$here/assets/rsc.icns" "$app/Contents/Resources/rsc.icns"
     version="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$here/Cargo.toml" | head -n 1)"
-    cat > "$app/Contents/Info.plist" <<PLIST
+    cat >"$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -128,7 +136,7 @@ echo "-> $out/rsc"
 if "$install"; then
     install -Dm755 "$out/rsc" "$bin/rsc"
     # Its full path: ~/.local/bin is not always on the menus' PATH.
-    sed "s|^Exec=.*|Exec=$bin/rsc|" "$here/assets/rsc.desktop" > "$CARGO_TARGET_DIR/rsc.desktop"
+    sed "s|^Exec=.*|Exec=$bin/rsc|" "$here/assets/rsc.desktop" >"$CARGO_TARGET_DIR/rsc.desktop"
     install -Dm644 "$CARGO_TARGET_DIR/rsc.desktop" "$apps/rsc.desktop"
     for size in $sizes; do install -Dm644 "$here/assets/linux/rsc-$size.png" "$icons/${size}x${size}/apps/rsc.png"; done
     # The menus see it at once where these are installed; at the next session otherwise.
