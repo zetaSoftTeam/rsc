@@ -67,7 +67,9 @@ if [ -n "$zig_target" ]; then
         *) out="$here/build/linux-x86" ;;
     esac
     command -v cargo-zigbuild >/dev/null || { echo "cargo-zigbuild is missing: cargo install cargo-zigbuild" >&2; exit 1; }
-    rustup target list --installed | grep -qx "$target" || { echo "target missing: rustup target add $target" >&2; exit 1; }
+    # Read whole before the search: under pipefail, grep -q may stop first and fail the pipe.
+    installed="$(rustup target list --installed)"
+    grep -qx "$target" <<< "$installed" || { echo "target missing: rustup target add $target" >&2; exit 1; }
     # cargo-zigbuild finds zig on PATH, or through CARGO_ZIGBUILD_ZIG_PATH.
     if [ -n "${ZIG:-}" ]; then export CARGO_ZIGBUILD_ZIG_PATH="$ZIG"; fi
     cargo zigbuild --release --manifest-path "$here/Cargo.toml" --target "$target.2.31"
