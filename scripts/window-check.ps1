@@ -27,7 +27,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-if (-not (Test-Path $Exe)) { throw "No $Exe: run .\build.ps1 first." }
+if (-not (Test-Path $Exe)) { throw "No ${Exe}: run .\build.ps1 first." }
 if (Get-Process -Name "rsc" -ErrorAction SilentlyContinue) { throw "RSC is running: close it first, app.ron is shared." }
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing

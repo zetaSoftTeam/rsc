@@ -3,7 +3,8 @@
 //! `build.sh` and to `tests/terminal/record.sh`. A script is a file named `*.sh`, or whose first
 //! line begins with `#!/`; its owner must be able to run it. Linux and macOS only: Windows has no
 //! such right. The shell each script is written for reads it without running it (`bash -n`,
-//! `sh -n`): a script written on one system and run on the other shows its syntax error here.
+//! `sh -n`): a script written on one system and run on the other shows its syntax error here. No
+//! PowerShell here: its scripts are searched for the one mistake that stopped three of them.
 
 #![cfg(unix)]
 
@@ -150,4 +151,38 @@ fn every_shell_script_parses() {
     fs::write(&spoilt, "#!/usr/bin/env bash\nif true; then\n    echo never closed\n").expect("the spoilt script");
     let found = unreadable(&[(spoilt, "spoilt.sh".to_owned())]);
     assert_eq!(found.len(), 1, "{found:?}");
+}
+
+/// The variables of a PowerShell text that a colon follows at once, as in `"No $Exe: ..."`: it reads
+/// `$Exe:` as a drive, finds no name after it, and refuses the whole script. `${Exe}:` is right, and
+/// so are `$env:APPDATA` and `$Scope::Children`.
+fn cut_by_a_colon(text: &str) -> Vec<String> {
+    let named = |c: char| c.is_alphanumeric() || c == '_';
+    text.split('$')
+        .skip(1)
+        .filter_map(|after| {
+            let end = after.find(|c| !named(c))?;
+            let (name, rest) = after.split_at(end);
+            let next = rest.strip_prefix(':')?.chars().next().unwrap_or(' ');
+            (!name.is_empty() && !named(next) && next != ':').then(|| format!("${name}:"))
+        })
+        .collect()
+}
+
+#[test]
+fn no_powershell_variable_is_cut_by_a_colon() {
+    let root = root();
+    let mut read = 0;
+    for folder in ["", "scripts", "tests/arduino"] {
+        for entry in fs::read_dir(root.join(folder)).expect("a folder of scripts") {
+            let path = entry.expect("an entry of the folder").path();
+            if path.extension().is_some_and(|extension| extension == "ps1") {
+                let found = cut_by_a_colon(&fs::read_to_string(&path).expect("the script"));
+                assert!(found.is_empty(), "{}: PowerShell refuses {found:?}", path.display());
+                read += 1;
+            }
+        }
+    }
+    assert_eq!(read, 5, "the PowerShell scripts read");
+    assert_eq!(cut_by_a_colon(r#""No $Exe: run" "${Exe}: run" $env:APPDATA $Scope::Children"#), ["$Exe:"]);
 }
