@@ -26,6 +26,7 @@ pub fn payload(text: &str, ending: LineEnding, escapes: bool) -> Result<Vec<u8>,
     Ok(bytes)
 }
 
+#[expect(clippy::map_err_ignore, reason = "the window says what is wrong in its own words, the parser's error adds nothing")]
 fn unescape(text: &str) -> Result<Vec<u8>, EscapeError> {
     let mut bytes = Vec::with_capacity(text.len());
     let mut chars = text.chars();

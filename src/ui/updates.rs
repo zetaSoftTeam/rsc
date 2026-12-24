@@ -40,7 +40,7 @@ impl Updates {
         let (give, answer) = mpsc::channel();
         let (check, ctx) = (std::sync::Arc::clone(&self.check), ctx.clone());
         let started = std::thread::Builder::new().name("update-check".into()).spawn(move || {
-            // The window may be closed by then: nobody to tell.
+            #[expect(clippy::let_underscore_must_use, reason = "the window may be closed by then: nobody to tell")]
             let _ = give.send(check());
             ctx.request_repaint();
         });

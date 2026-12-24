@@ -65,13 +65,13 @@ mod tests {
         assert_eq!(journal.path(), path);
         drop(journal);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "boot ok\nready\n10:15:02.250 > status\n6C 61 74 65 72 0A\n");
-        let _ = std::fs::remove_dir_all(folder);
+        std::fs::remove_dir_all(folder).expect("the test's folder removed");
     }
 
     #[test]
     fn a_file_that_cannot_be_opened_says_so() {
         let folder = test_folder("journal-refused");
         assert!(Journal::start(&folder.join("missing").join("capture.log")).is_err());
-        let _ = std::fs::remove_dir_all(folder);
+        std::fs::remove_dir_all(folder).expect("the test's folder removed");
     }
 }

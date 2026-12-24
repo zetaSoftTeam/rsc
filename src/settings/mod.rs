@@ -163,7 +163,7 @@ impl Settings {
                 Version::DeviceProfiles => legacy::device_profiles(value),
             }?;
             let kept = free_beside(path, "old");
-            // Best effort, as for a file set aside.
+            #[expect(clippy::let_underscore_must_use, reason = "best effort, as for a file set aside")]
             let _ = fs::write(&kept, &bytes);
             Some((settings, Loaded::Converted(kept)))
         });
@@ -171,7 +171,7 @@ impl Settings {
             return (settings.sanitized(), loaded);
         }
         let kept = free_beside(path, "bad");
-        // Best effort: where this fails, saving fails too, and says so.
+        #[expect(clippy::let_underscore_must_use, reason = "best effort: where this fails, saving fails too, and says so")]
         let _ = fs::write(&kept, bytes);
         (Self::default(), Loaded::SetAside(kept))
     }
@@ -547,7 +547,9 @@ fn version_of(value: &serde_json::Value) -> Version {
 #[cfg(test)]
 pub(crate) fn test_folder(test: &str) -> PathBuf {
     let folder = std::env::temp_dir().join("rsc-tests").join(test);
-    let _ = fs::remove_dir_all(&folder);
+    if folder.exists() {
+        fs::remove_dir_all(&folder).expect("the folder of the run before removed");
+    }
     fs::create_dir_all(&folder).expect("a folder for the test");
     folder
 }

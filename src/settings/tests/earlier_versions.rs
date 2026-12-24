@@ -47,7 +47,7 @@ fn a_file_with_presets_and_device_profiles_is_taken_in() {
     let text = fs::read_to_string(&path).unwrap();
     assert!(!text.contains("preset") && !text.contains("Seul"), "{text}");
     assert_eq!(Settings::load(&path), (settings, Loaded::Read), "read again, the same");
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -66,7 +66,7 @@ fn a_file_taken_in_is_kept_beside_as_it_was() {
     assert_eq!(loaded, Loaded::Converted(folder.join("settings.json.old-2")));
     assert_eq!(fs::read_to_string(folder.join("settings.json.old")).unwrap(), old, "the first copy as it was");
     assert_eq!(fs::read_to_string(folder.join("settings.json.old-2")).unwrap(), other);
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn a_file_without_the_general_profile_keeps_its_profiles() {
     assert_eq!(settings.find_profile("Balise GPS").map(|profile| profile.values.baud_rate), Some(9600), "its baud rate kept");
     assert_eq!(settings.find_device("Balise GPS").and_then(|device| device.profile.as_deref()), Some("Balise GPS"));
     assert_eq!((settings.general.clone(), settings.theme), (Profile::default(), Theme::Dark));
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -129,7 +129,7 @@ fn a_file_whose_device_profiles_are_called_equipments_is_taken_in_whole() {
     let text = fs::read_to_string(&path).unwrap();
     assert!(text.contains("\"profiles\"") && text.contains("\"devices\"") && text.contains("\"device\"") && !text.contains("equipment") && !text.contains("device_profile"), "{text}");
     assert_eq!(Settings::load(&path), (settings, Loaded::Read));
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 /// Run once on a real file of the "equipments" or "device_profiles" form, which is copied into a test
@@ -175,7 +175,7 @@ fn a_real_file_keeps_every_tab_s_values() {
         settings.tabs.len(),
         Overrides::between(&Profile::default(), &settings.general).len()
     );
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -196,7 +196,7 @@ fn a_device_whose_preset_is_the_general_link_stays_on_the_general_profile() {
     // Usine is the general link: the device changed nothing, it stays on the general profile.
     assert_eq!((settings.devices.len(), settings.devices[0].profile.clone(), settings.profiles.len()), (1, None, 0));
     assert_eq!((settings.tabs[0].device.as_deref(), settings.profile_of(0).font_size), (Some("Nano B100042"), 9.5));
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -222,7 +222,7 @@ fn the_file_of_the_first_version_is_taken_in() {
     assert_eq!((values.baud_rate, values.dtr, values.line_ending), (9600, false, LineEnding::Cr));
     assert_eq!(settings.tabs[0].device.as_deref(), Some("Carte Nano"));
     assert_eq!((settings.tabs[1].device.clone(), settings.general.baud_rate, settings.general.timestamps), (None, 4800, true), "the first bare tab gives the link");
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -263,5 +263,5 @@ fn a_file_of_device_profiles_is_taken_in_with_the_same_values() {
     let text = fs::read_to_string(&path).unwrap();
     assert!(text.contains("\"profiles\"") && text.contains("\"devices\"") && !text.contains("device_profile"), "{text}");
     assert_eq!(Settings::load(&path), (settings, Loaded::Read));
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }

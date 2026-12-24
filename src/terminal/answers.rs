@@ -1,8 +1,6 @@
 //! The answers to the device's questions, which vt100 leaves out: where the cursor is, how big
 //! the screen is.
 
-use std::fmt::Write as _;
-
 /// What the device asked and RSC answers, gathered while its bytes are read.
 #[derive(Default)]
 pub(super) struct Answers {
@@ -16,7 +14,7 @@ impl vt100::Callbacks for Answers {
             // Where the cursor is: how `resize` and line editors learn the size of the screen.
             (None, 'n', Some(6)) => {
                 let (row, col) = screen.cursor_position();
-                let _ = write!(Text(&mut self.bytes), "\x1b[{};{}R", row + 1, col + 1);
+                self.bytes.extend_from_slice(format!("\x1b[{};{}R", row + 1, col + 1).as_bytes());
             }
             // Whether the terminal is well.
             (None, 'n', Some(5)) => self.bytes.extend_from_slice(b"\x1b[0n"),
@@ -25,19 +23,9 @@ impl vt100::Callbacks for Answers {
             // How big the screen is, in characters.
             (None, 't', Some(18)) => {
                 let (rows, cols) = screen.size();
-                let _ = write!(Text(&mut self.bytes), "\x1b[8;{rows};{cols}t");
+                self.bytes.extend_from_slice(format!("\x1b[8;{rows};{cols}t").as_bytes());
             }
             _ => {}
         }
-    }
-}
-
-/// Bytes written as text.
-struct Text<'a>(&'a mut Vec<u8>);
-
-impl std::fmt::Write for Text<'_> {
-    fn write_str(&mut self, text: &str) -> std::fmt::Result {
-        self.0.extend_from_slice(text.as_bytes());
-        Ok(())
     }
 }

@@ -67,7 +67,7 @@ impl PortWatch {
     pub fn pace(&mut self, all_open: bool) {
         if self.all_open != Some(all_open) {
             self.all_open = Some(all_open);
-            // The thread only ends with the window.
+            #[expect(clippy::let_underscore_must_use, reason = "the thread only ends with the window")]
             let _ = self.pace.send(all_open);
         }
     }

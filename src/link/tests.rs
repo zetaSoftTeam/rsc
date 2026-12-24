@@ -157,6 +157,7 @@ fn the_window_is_woken_at_each_event() {
     let fake = FakePorts::default();
     let (woken, wakes) = channel();
     let link = Link::spawn(fake.clone(), move || {
+        #[expect(clippy::let_underscore_must_use, reason = "the test may be over: nobody to wake")]
         let _ = woken.send(());
     });
     open(&link, "COM7", LinkSettings::default());

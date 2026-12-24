@@ -80,7 +80,9 @@ fn iconutil_widths(icns: &[u8], name: &str) -> BTreeMap<String, u32> {
     std::fs::create_dir_all(&folder).expect("a folder for iconutil");
     let (file, iconset) = (folder.join(format!("{name}.icns")), folder.join(format!("{name}.iconset")));
     std::fs::write(&file, icns).expect("the .icns written");
-    let _ = std::fs::remove_dir_all(&iconset);
+    if iconset.exists() {
+        std::fs::remove_dir_all(&iconset).expect("the images of the run before removed");
+    }
     let status = std::process::Command::new("iconutil").arg("-c").arg("iconset").arg(&file).arg("-o").arg(&iconset).status().expect("iconutil runs");
     assert!(status.success(), "iconutil reads {name}.icns");
     let images = std::fs::read_dir(&iconset).expect("iconutil's images").map(|entry| {

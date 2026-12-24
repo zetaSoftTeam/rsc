@@ -58,6 +58,11 @@ warnings = "deny"
 
 [lints.clippy]
 all = { level = "deny", priority = -1 }
+# No error thrown away in silence: where one is, on purpose, `#[expect(..., reason = "...")]` says why.
+let_underscore_must_use = "deny"
+map_err_ignore = "deny"
+unused_result_ok = "deny"
+allow_attributes_without_reason = "deny"
 
 # The whole program optimized at once: 10.1 MB instead of 11.9 under Windows (17/11/2026, before the
 # check for updates), for a release rebuild of about a minute instead of a few seconds (62 s after a

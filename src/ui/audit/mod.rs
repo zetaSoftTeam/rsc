@@ -171,7 +171,9 @@ fn open(screen: Screen, theme: Theme, size: Vec2, scale: f32, drawn: bool) -> (H
     // One folder a test: tests run side by side.
     let test = std::thread::current().name().and_then(|name| name.rsplit("::").next()).unwrap_or("audit").to_owned();
     let folder = PathBuf::from("build").join("audit").join(test).join(format!("{}-{}-{}", screen.name(), theme_name(theme), (scale * 100.0) as u32));
-    let _ = fs::remove_dir_all(&folder);
+    if folder.exists() {
+        fs::remove_dir_all(&folder).expect("the folder of the run before removed");
+    }
     fs::create_dir_all(&folder).expect("a folder for the settings");
     let path = folder.join("settings.json");
     settings.save(&path).expect("settings written");

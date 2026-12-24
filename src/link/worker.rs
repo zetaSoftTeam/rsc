@@ -54,6 +54,7 @@ impl<P: Ports, W: Fn()> Worker<P, W> {
     }
 
     fn emit(&self, event: Event) {
+        #[expect(clippy::let_underscore_must_use, reason = "the window may be gone: nobody to tell")]
         let _ = self.out.send(event);
         (self.wake)();
     }

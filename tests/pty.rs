@@ -140,7 +140,9 @@ fn rows(terminal: &Terminal) -> Vec<String> {
 #[test]
 fn a_shell_and_vi_run_on_the_terminal_screen() {
     let folder = std::env::temp_dir().join("rsc-tests").join("pty-shell");
-    let _ = std::fs::remove_dir_all(&folder);
+    if folder.exists() {
+        std::fs::remove_dir_all(&folder).expect("the folder of the run before removed");
+    }
     std::fs::create_dir_all(&folder).expect("a folder");
     let (device, tool_end) = TTYPort::pair().expect("the pair the tool opens");
     let tool_path = tool_end.name().expect("its path");
@@ -191,11 +193,11 @@ fn a_shell_and_vi_run_on_the_terminal_screen() {
     assert_eq!(std::fs::read_to_string(folder.join("notes.txt")).expect("the file"), "ligne un\n");
 
     link.send(Command::Close);
-    let _ = shell.kill();
-    let _ = shell.wait();
+    shell.kill().expect("the shell stopped");
+    shell.wait().expect("the shell's end");
     stop.store(true, Ordering::Relaxed);
     for thread in threads {
-        let _ = thread.join();
+        thread.join().expect("a side of the bridge ends well");
     }
-    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::remove_dir_all(&folder).expect("the test's folder removed");
 }

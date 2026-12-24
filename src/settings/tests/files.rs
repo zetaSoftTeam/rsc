@@ -25,7 +25,7 @@ fn settings_come_back_as_saved() {
     assert!(text.contains("\"language\": \"en\"") && text.contains("\"theme\": \"dark\""), "{text}");
     let own = &text[text.find("\"values\"").unwrap()..];
     assert!(own.contains("\"baud_rate\": 9600") && !own[..own.find('}').unwrap()].contains("font_size"), "a profile is written by what differs from the defaults: {own}");
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -45,7 +45,7 @@ fn the_file_holds_only_what_differs_from_the_defaults() {
     let value: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(value["general"], serde_json::json!({ "font_size": 9.5 }));
     assert_eq!(Settings::load(&path), (settings, Loaded::Read));
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -63,14 +63,14 @@ fn a_general_profile_written_in_full_reads_the_same() {
     settings.save(&path).expect("saved");
     let value: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(value["general"], serde_json::json!({ "baud_rate": 9600 }));
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
 fn no_file_gives_the_defaults() {
     let folder = test_folder("fresh");
     assert_eq!(Settings::load(&folder.join("settings.json")), (Settings::default(), Loaded::Fresh));
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -83,7 +83,7 @@ fn an_unreadable_file_is_set_aside_not_lost() {
     assert_eq!(settings, Settings::default());
     assert_eq!(loaded, Loaded::SetAside(kept.clone()));
     assert_eq!(fs::read_to_string(kept).unwrap(), "{ not json");
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn a_second_unreadable_file_does_not_overwrite_the_first() {
     assert_eq!(loaded, Loaded::SetAside(second.clone()));
     assert_eq!(fs::read_to_string(folder.join("settings.json.bad")).unwrap(), "{ first");
     assert_eq!(fs::read_to_string(second).unwrap(), "{ second");
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 /// A file nested beyond reason ends as settings, never as a stack overflow: brackets alone, then a
@@ -118,5 +118,5 @@ fn a_file_nested_too_deep_does_not_stop_rsc() {
     }
     fs::write(&path, nested).unwrap();
     assert_eq!(Settings::load(&path).0, Settings::default());
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }

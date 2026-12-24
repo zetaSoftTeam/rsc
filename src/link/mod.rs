@@ -86,7 +86,7 @@ impl Link {
     }
 
     pub fn send(&self, command: Command) {
-        // The thread only ends with the window.
+        #[expect(clippy::let_underscore_must_use, reason = "the thread only ends with the window")]
         let _ = self.commands.send(command);
     }
 

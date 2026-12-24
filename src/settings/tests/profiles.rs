@@ -88,7 +88,7 @@ fn values_out_of_range_are_brought_back() {
     assert_eq!((settings.tabs.clone(), settings.active), (vec![Tab::default()], 0), "one tab at least");
     fs::write(&path, r#"{"general":{},"tabs":[{"port":"COM3","device":"Absent","profile":"Absent"}]}"#).unwrap();
     assert_eq!(Settings::load(&path).0.tabs[0], Tab { port: "COM3".into(), device: None, profile: None }, "no device nor profile that does not exist");
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
 #[test]
@@ -116,5 +116,5 @@ fn the_axis_and_the_curves_below_are_kept_by_profile() {
     assert_eq!(settings.general.describe(Field::PlotX), "numéro de la mesure");
     settings.save(&path).unwrap();
     assert_eq!(Settings::load(&path).0, settings, "written and read back");
-    let _ = fs::remove_dir_all(folder);
+    fs::remove_dir_all(folder).expect("the test's folder removed");
 }
