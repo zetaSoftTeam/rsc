@@ -24,8 +24,8 @@ def ico_images(path):
     assert kind == 1, "not an icon"
     images = {}
     for index in range(count):
-        width, _, _, _, _, _, size, offset = struct.unpack("<BBBBHHII", data[6 + 16 * index:22 + 16 * index])
-        image = data[offset:offset + size]
+        width, _, _, _, _, _, size, offset = struct.unpack("<BBBBHHII", data[6 + 16 * index : 22 + 16 * index])
+        image = data[offset : offset + size]
         assert image.startswith(PNG), f"image {index} is not a PNG"
         images[width or 256] = image
     return images

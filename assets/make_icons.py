@@ -49,11 +49,20 @@ MACOS_SHADOW_BLUR = 16
 MACOS_SHADOW_OPACITY = 0.2
 # The types of an .icns image by its size; the @2x ones are the size below on a retina screen.
 # icp6 is 48 pixels: Apple's iconutil reads it so, and brings a bigger image down to 48.
-ICNS_TYPES = {16: [b"icp4"], 32: [b"icp5", b"ic11"], 48: [b"icp6"], 64: [b"ic12"], 128: [b"ic07"], 256: [b"ic08", b"ic13"], 512: [b"ic09", b"ic14"], 1024: [b"ic10"]}
+ICNS_TYPES = {
+    16: [b"icp4"],
+    32: [b"icp5", b"ic11"],
+    48: [b"icp6"],
+    64: [b"ic12"],
+    128: [b"ic07"],
+    256: [b"ic08", b"ic13"],
+    512: [b"ic09", b"ic14"],
+    1024: [b"ic10"],
+}
 
 
 def rgb(color):
-    return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+    return tuple(int(color[i : i + 2], 16) for i in (1, 3, 5)) + (255,)
 
 
 def mix(stops, t):
@@ -75,8 +84,8 @@ def cubic(start, c1, c2, end, steps=40):
     for i in range(1, steps + 1):
         t = i / steps
         u = 1 - t
-        x = u ** 3 * start[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t ** 3 * end[0]
-        y = u ** 3 * start[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t ** 3 * end[1]
+        x = u**3 * start[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t**3 * end[0]
+        y = u**3 * start[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t**3 * end[1]
         points.append((x, y))
     return points
 
