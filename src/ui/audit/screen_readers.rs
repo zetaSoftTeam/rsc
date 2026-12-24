@@ -13,7 +13,9 @@ fn read_lines(harness: &Harness<'_, App>, name: &str) -> (Role, String, Vec<(Str
         .map(|line| line.accesskit_node())
         .filter(|line| line.role() == Role::Label)
         .map(|line| {
-            let at = line.bounding_box().map_or(Rect::NOTHING, |b| Rect::from_min_max(Pos2::new(b.x0 as f32 / scale, b.y0 as f32 / scale), Pos2::new(b.x1 as f32 / scale, b.y1 as f32 / scale)));
+            let at = line.bounding_box().map_or(Rect::NOTHING, |b| {
+                Rect::from_min_max(Pos2::new(b.x0 as f32 / scale, b.y0 as f32 / scale), Pos2::new(b.x1 as f32 / scale, b.y1 as f32 / scale))
+            });
             (line.value().unwrap_or_default(), line.description().unwrap_or_default(), at)
         })
         .collect();
@@ -118,7 +120,9 @@ fn the_console_scrolls_by_the_keyboard() {
 fn the_terminal_screen_gives_its_rows() {
     let (mut harness, fake) = open(Screen::Terminal, Theme::Light, WINDOW, 1.0, false);
     fake.device_sends(b"\x1b[2J\x1b[H\x1b[?25hbonjour\r\nmonde");
-    until(&mut harness, "two rows", |app| app.sessions[0].terminal.as_ref().is_some_and(|terminal| terminal.screen().contents().trim_end() == "bonjour\nmonde"));
+    until(&mut harness, "two rows", |app| {
+        app.sessions[0].terminal.as_ref().is_some_and(|terminal| terminal.screen().contents().trim_end() == "bonjour\nmonde")
+    });
     harness.run();
     let (role, said, rows) = read_lines(&harness, "Écran du terminal");
     assert_eq!(role, Role::Terminal, "the screen is a terminal");
@@ -140,7 +144,9 @@ fn every_chart_says_its_curves_and_their_values() {
         until(&mut harness, "measure", |app| app.sessions[0].plot.curves().first().is_some_and(|curve| curve.points().len() == n + 1));
     }
     harness.run();
-    let said = |harness: &Harness<'static, App>, chart: &str| harness.get_by(|node| node.label().as_deref() == Some(chart)).accesskit_node().description().unwrap_or_default();
+    let said = |harness: &Harness<'static, App>, chart: &str| {
+        harness.get_by(|node| node.label().as_deref() == Some(chart)).accesskit_node().description().unwrap_or_default()
+    };
     assert_eq!(said(&harness, "Courbes : temp"), "temp : 22, de 20.75 à 22");
     assert_eq!(said(&harness, "Courbes : hum"), "hum : 41, de 40 à 42.5");
     harness.get_by(|node| node.role() == Role::CheckBox && node.label().as_deref() == Some("hum")).click();
@@ -157,7 +163,8 @@ fn every_chart_says_its_curves_and_their_values() {
 #[test]
 fn closing_the_port_is_announced_once() {
     let (mut harness, _fake) = open(Screen::Line, Theme::Light, WINDOW, 1.0, false);
-    let state = |harness: &Harness<'static, App>| harness.query_by(|node| node.role() == Role::Status).map(|node| node.accesskit_node().label().unwrap_or_default());
+    let state =
+        |harness: &Harness<'static, App>| harness.query_by(|node| node.role() == Role::Status).map(|node| node.accesskit_node().label().unwrap_or_default());
     let mut before = state(&harness);
     let mut heard = Vec::new();
     harness.get_by_label("Déconnecter").click();
@@ -190,7 +197,8 @@ fn the_state_line_is_announced() {
     assert!(said.starts_with("Connecté à COM23"), "connected, it says « {said} »");
     // Where a screen reader frames it: where its words show.
     let place = elements(&harness).into_iter().find(|element| element.role == Role::Status).map(|element| element.rect);
-    let words = elements(&harness).into_iter().find(|element| element.role == Role::Label && element.value.starts_with("Connecté à")).expect("the state's words").rect;
+    let words =
+        elements(&harness).into_iter().find(|element| element.role == Role::Label && element.value.starts_with("Connecté à")).expect("the state's words").rect;
     assert!(place.is_some_and(|place| place.contains_rect(words)), "the status at {place:?}, its words at {words:?}");
     harness.get_by_label("Déconnecter").click();
     until(&mut harness, "closed", |app| !app.sessions[0].is_open());

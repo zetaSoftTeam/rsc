@@ -8,12 +8,12 @@ use std::time::{Duration, Instant};
 
 use eframe::egui;
 
+use super::{App, Sending, Session, State, waking};
 use crate::console::{Shown, Time};
 use crate::link::{Command, Event};
 use crate::ports;
 use crate::send::{self, EscapeError};
 use crate::settings::{Aside, FlowControl};
-use super::{App, Sending, Session, State, waking};
 
 /// How often a lost port that is back is tried again.
 pub(super) const RETRY_EVERY: Duration = Duration::from_secs(1);
@@ -29,15 +29,26 @@ pub(super) fn flow_label(flow: FlowControl) -> &'static str {
 pub(super) fn kept_words(aside: Aside, kept: &Path) -> String {
     let kept = kept.display();
     match aside {
-        Aside::Unreadable => tr!("Réglages illisibles : mis de côté dans {kept}, réglages par défaut.", "Settings unreadable: set aside in {kept}, defaults used."),
-        Aside::Earlier => tr!("Réglages d'une version précédente repris ; l'ancien fichier est gardé dans {kept}.", "Settings of an earlier version converted; the old file is kept in {kept}."),
+        Aside::Unreadable => {
+            tr!("Réglages illisibles : mis de côté dans {kept}, réglages par défaut.", "Settings unreadable: set aside in {kept}, defaults used.")
+        }
+        Aside::Earlier => tr!(
+            "Réglages d'une version précédente repris ; l'ancien fichier est gardé dans {kept}.",
+            "Settings of an earlier version converted; the old file is kept in {kept}."
+        ),
     }
 }
 
 pub(super) fn not_kept_words(aside: Aside, error: &str) -> String {
     match aside {
-        Aside::Unreadable => tr!("Réglages illisibles, copie impossible : fichier laissé intact, réglages par défaut. Cause : {error}", "Settings unreadable, no copy possible: file left as it is, defaults used. Cause: {error}"),
-        Aside::Earlier => tr!("Réglages d'une version précédente repris, copie impossible : fichier laissé intact. Cause : {error}", "Settings of an earlier version converted, no copy possible: file left as it is. Cause: {error}"),
+        Aside::Unreadable => tr!(
+            "Réglages illisibles, copie impossible : fichier laissé intact, réglages par défaut. Cause : {error}",
+            "Settings unreadable, no copy possible: file left as it is, defaults used. Cause: {error}"
+        ),
+        Aside::Earlier => tr!(
+            "Réglages d'une version précédente repris, copie impossible : fichier laissé intact. Cause : {error}",
+            "Settings of an earlier version converted, no copy possible: file left as it is. Cause: {error}"
+        ),
     }
 }
 
@@ -70,7 +81,9 @@ impl App {
                 }
             }
             Event::Opened { port, link } => {
-                session.console.notice(&tr!("Connecté à {port} · {} · {}", "Connected to {port} · {} · {}", link.summary(), flow_label(link.flow_control)), now);
+                session
+                    .console
+                    .notice(&tr!("Connecté à {port} · {} · {}", "Connected to {port} · {} · {}", link.summary(), flow_label(link.flow_control)), now);
                 session.state = State::Open { port: port.clone(), link };
                 // Connected in the terminal mode: the keys go to the device at once.
                 session.terminal_view.focus = session.terminal.is_some();
@@ -202,7 +215,10 @@ impl App {
         let text = session.input.clone();
         let bytes = if profile.hex_input {
             send::parse_hex(&text).map_err(|piece| {
-                tr!("« {piece} » n'est pas de l'hexadécimal : des octets comme 48 65 6C ou 0x48.", "\"{piece}\" is not hexadecimal: bytes such as 48 65 6C or 0x48.")
+                tr!(
+                    "« {piece} » n'est pas de l'hexadécimal : des octets comme 48 65 6C ou 0x48.",
+                    "\"{piece}\" is not hexadecimal: bytes such as 48 65 6C or 0x48."
+                )
             })
         } else {
             send::payload(&text, profile.line_ending, profile.escapes).map_err(escape_problem)
@@ -242,7 +258,10 @@ impl App {
         let shown = Shown { timestamps: profile.journal_timestamps, hex: profile.hex_view };
         let failed = session.journal.as_mut().and_then(|journal| {
             let path = journal.path().display().to_string();
-            journal.write(&lines, shown).err().map(|error| tr!("Journal arrêté, {path} ne s'écrit plus : {error}", "Log stopped, {path} can no longer be written: {error}"))
+            journal
+                .write(&lines, shown)
+                .err()
+                .map(|error| tr!("Journal arrêté, {path} ne s'écrit plus : {error}", "Log stopped, {path} can no longer be written: {error}"))
         });
         if let Some(problem) = failed {
             session.journal = None;

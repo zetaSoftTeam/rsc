@@ -448,7 +448,15 @@ mod tests {
     #[test]
     fn many_points_are_reduced_to_four_a_column_at_most_and_keep_their_peaks() {
         // 10 000 points over 10 s, a spike at 4.321 s; 100 columns of 0.1 s.
-        let curve = curve(10_000, |n| if n == 4321 { 99.0 } else if n == 7777 { -99.0 } else { (n as f64 / 500.0).sin() });
+        let curve = curve(10_000, |n| {
+            if n == 4321 {
+                99.0
+            } else if n == 7777 {
+                -99.0
+            } else {
+                (n as f64 / 500.0).sin()
+            }
+        });
         let reduced = curve.reduced(XAxis::Time, 0.0, 10.0, 100);
         assert!(reduced.len() <= 4 * 100 + 2, "{} points", reduced.len());
         assert!(reduced.contains(&[4.321, 99.0]), "the highest point is kept");
@@ -485,10 +493,7 @@ mod tests {
         for line in console.lines() {
             plot.read(line, "");
         }
-        assert_eq!(
-            plot.csv("temps (s)"),
-            "\u{feff}\"temps (s)\";\"temp\";\"hum\";\"\"\"x\"\"\"\r\n0;21,5;40;\r\n1,5;;41;\r\n2,001;;;3\r\n"
-        );
+        assert_eq!(plot.csv("temps (s)"), "\u{feff}\"temps (s)\";\"temp\";\"hum\";\"\"\"x\"\"\"\r\n0;21,5;40;\r\n1,5;;41;\r\n2,001;;;3\r\n");
         assert_eq!(Plot::new(10).csv("t"), "\u{feff}\"t\"\r\n", "the header alone");
     }
 

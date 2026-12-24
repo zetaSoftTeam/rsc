@@ -3,13 +3,13 @@
 
 use eframe::egui::{self, Align, CornerRadius, Key, Layout, RichText};
 
-use crate::ports::PortInfo;
-use crate::settings::Settings;
 use super::App;
 use super::icons;
 use super::settings_window;
 use super::theme::{self, CONTROL_HEIGHT, Palette, Tone};
 use super::widgets;
+use crate::ports::PortInfo;
+use crate::settings::Settings;
 
 const PROFILE_PILL_WIDTH: f32 = 230.0;
 /// A profile's name in the profile's pill, cut beyond.
@@ -207,7 +207,8 @@ impl App {
     /// Whether the tab's port carries a USB device that has no name yet.
     pub(super) fn unnamed_device(&self, i: usize) -> bool {
         let tab = &self.settings.tabs[i];
-        tab.device.is_none() && self.ports.iter().any(|known| known.name == tab.port && known.usb.as_ref().is_some_and(|usb| self.settings.device_of(usb).is_none()))
+        tab.device.is_none()
+            && self.ports.iter().any(|known| known.name == tab.port && known.usb.as_ref().is_some_and(|usb| self.settings.device_of(usb).is_none()))
     }
 
     /// The product on the tab's port, as the system names it: the name a device is first offered.

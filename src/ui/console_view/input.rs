@@ -3,8 +3,8 @@
 
 use eframe::egui;
 
-use super::{Asked, ConsoleView};
 use super::scene::Scene;
+use super::{Asked, ConsoleView};
 use crate::console::Position;
 
 impl ConsoleView {
@@ -47,7 +47,8 @@ impl ConsoleView {
             let (copy, all, typed) = ui.ctx().input(|input| {
                 let copy = input.events.iter().any(|event| matches!(event, egui::Event::Copy));
                 let all = input.modifiers.command && input.key_pressed(egui::Key::A);
-                let typed: String = input.events.iter().filter_map(|event| if let egui::Event::Text(text) = event { Some(text.as_str()) } else { None }).collect();
+                let typed: String =
+                    input.events.iter().filter_map(|event| if let egui::Event::Text(text) = event { Some(text.as_str()) } else { None }).collect();
                 (copy, all, typed)
             });
             if all {

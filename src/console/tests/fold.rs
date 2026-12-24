@@ -9,7 +9,9 @@ fn text_folds(widths: &[usize]) -> impl Iterator<Item = Fold> + '_ {
 
 /// Two folds of the same lines are the same: every row, and the row of every place of a line.
 fn same_fold(a: &Wrap, b: &Wrap, lines: usize) -> bool {
-    a.rows() == b.rows() && (0..a.rows()).all(|row| a.at_row(row) == b.at_row(row)) && (0..lines).all(|line| (0..400).step_by(7).all(|col| a.row_of(line, col) == b.row_of(line, col)))
+    a.rows() == b.rows()
+        && (0..a.rows()).all(|row| a.at_row(row) == b.at_row(row))
+        && (0..lines).all(|line| (0..400).step_by(7).all(|col| a.row_of(line, col) == b.row_of(line, col)))
 }
 
 #[test]

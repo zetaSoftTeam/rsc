@@ -15,7 +15,9 @@ const ICON_SIZE: f32 = 17.0;
 /// on hover, whether it is enabled or not.
 pub fn icon_button(ui: &mut egui::Ui, icon: Icon, name: &str, tooltip: &str, enabled: bool) -> Response {
     let palette = Palette::of(ui.visuals().dark_mode);
-    let button = egui::Button::new(icon.text(ICON_SIZE).color(palette.on_secondary)).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(CONTROL_HEIGHT + 6.0, CONTROL_HEIGHT));
+    let button = egui::Button::new(icon.text(ICON_SIZE).color(palette.on_secondary))
+        .corner_radius(CornerRadius::same(8))
+        .min_size(egui::vec2(CONTROL_HEIGHT + 6.0, CONTROL_HEIGHT));
     named(theme::filled_button(ui, button, palette.secondary, enabled), WidgetType::Button, name).on_hover_text(tooltip).on_disabled_hover_text(tooltip)
 }
 
@@ -68,7 +70,14 @@ pub fn segmented<T: PartialEq + Copy>(ui: &mut egui::Ui, value: &mut T, options:
 
 /// A choice in segments, some of whose options may be closed: `open` says which, `closed` why, in
 /// the closed option's tooltip.
-pub fn segmented_where<T: PartialEq + Copy>(ui: &mut egui::Ui, value: &mut T, options: &[(T, &str)], tooltip: &str, open: impl Fn(T) -> bool, closed: &str) -> Response {
+pub fn segmented_where<T: PartialEq + Copy>(
+    ui: &mut egui::Ui,
+    value: &mut T,
+    options: &[(T, &str)],
+    tooltip: &str,
+    open: impl Fn(T) -> bool,
+    closed: &str,
+) -> Response {
     let palette = Palette::of(ui.visuals().dark_mode);
     egui::Frame::new()
         .fill(palette.field)

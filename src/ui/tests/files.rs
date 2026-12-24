@@ -127,7 +127,10 @@ pub(super) fn opened(harness: &Harness<'static, App>) -> Vec<String> {
 /// zetaSoft's logo of `side` points: the window's, 24 at the right of its tabs, or that of "About",
 /// 48. The two are the same link, with the same name (WCAG 3.2.4).
 fn zetasoft_logo<'a>(harness: &'a Harness<'static, App>, side: f32) -> egui_kittest::Node<'a> {
-    harness.query_all_by_label("zetaSoft, zetasoft.fr").find(|node| (node.rect().width() - side).abs() < 0.5).unwrap_or_else(|| panic!("zetaSoft's logo of {side} points"))
+    harness
+        .query_all_by_label("zetaSoft, zetasoft.fr")
+        .find(|node| (node.rect().width() - side).abs() < 0.5)
+        .unwrap_or_else(|| panic!("zetaSoft's logo of {side} points"))
 }
 
 #[test]

@@ -16,7 +16,11 @@ fn findings(element: &Element, all: &[Element], window: Rect) -> Vec<String> {
         found.push("an icon's glyph in the name or the value (4.1.2)".to_owned());
     }
     if matches!(element.role, Role::TextInput | Role::MultilineTextInput | Role::SearchInput) && element.name.trim().is_empty() {
-        found.push(if element.placeholder.is_empty() { "field without a label (3.3.2)".to_owned() } else { "placeholder alone, without a label (3.3.2)".to_owned() });
+        found.push(if element.placeholder.is_empty() {
+            "field without a label (3.3.2)".to_owned()
+        } else {
+            "placeholder alone, without a label (3.3.2)".to_owned()
+        });
     }
     if !window.contains_rect(element.rect) {
         found.push("outside the window, wholly or partly".to_owned());
@@ -128,7 +132,11 @@ fn the_pill_gives_its_whole_name() {
     settings.rename_profile("Carte Nano n°3", "Carte Nano B100042 rev D").expect("renamed");
     harness.run();
     let whole = "Profil Carte Nano B100042 rev D";
-    let named: Vec<String> = elements(&harness).into_iter().filter(|element| element.role == Role::Button && element.name.starts_with("Profil ")).map(|element| element.name).collect();
+    let named: Vec<String> = elements(&harness)
+        .into_iter()
+        .filter(|element| element.role == Role::Button && element.name.starts_with("Profil "))
+        .map(|element| element.name)
+        .collect();
     assert_eq!(named, vec![whole.to_owned()], "the pill's name");
     assert!(texts(&harness).iter().any(|(_, text, _)| text == "Profil Carte Nano B100…"), "the bar shows the pill cut");
 }

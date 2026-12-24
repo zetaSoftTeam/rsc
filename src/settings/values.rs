@@ -4,8 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 /// The rates the selector offers; any other one can be typed.
-pub const BAUD_RATES: [u32; 14] =
-    [300, 1200, 2400, 4800, 9600, 19_200, 38_400, 57_600, 74_880, 115_200, 230_400, 460_800, 921_600, 1_000_000];
+pub const BAUD_RATES: [u32; 14] = [300, 1200, 2400, 4800, 9600, 19_200, 38_400, 57_600, 74_880, 115_200, 230_400, 460_800, 921_600, 1_000_000];
 
 /// The lines the console keeps, at least and at most.
 pub const SCROLLBACK: std::ops::RangeInclusive<usize> = 1_000..=1_000_000;
@@ -92,15 +91,7 @@ pub struct LinkSettings {
 
 impl Default for LinkSettings {
     fn default() -> Self {
-        Self {
-            baud_rate: 115_200,
-            data_bits: 8,
-            parity: Parity::None,
-            stop_bits: StopBits::One,
-            flow_control: FlowControl::None,
-            dtr: true,
-            rts: true,
-        }
+        Self { baud_rate: 115_200, data_bits: 8, parity: Parity::None, stop_bits: StopBits::One, flow_control: FlowControl::None, dtr: true, rts: true }
     }
 }
 

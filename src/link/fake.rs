@@ -34,8 +34,7 @@ pub(crate) struct FakePorts(pub Arc<Mutex<Shared>>);
 impl FakePorts {
     pub(crate) fn with(names: &[&str]) -> Self {
         let fake = Self::default();
-        fake.0.lock().unwrap().listed =
-            names.iter().map(|name| PortInfo { name: (*name).to_owned(), description: String::new(), usb: None }).collect();
+        fake.0.lock().unwrap().listed = names.iter().map(|name| PortInfo { name: (*name).to_owned(), description: String::new(), usb: None }).collect();
         fake
     }
 

@@ -117,7 +117,6 @@ impl Board {
             })
         })
     }
-
 }
 
 /// The port let go of however the test ends, a failure included, before the next test opens it.
@@ -160,7 +159,9 @@ fn the_board_s_console_menu_and_size_on_the_terminal_screen() {
     // A menu on the alternate screen, framed by the line-drawing set, led by the arrows.
     board.typed("menu");
     board.press(Key::Enter);
-    board.until("the menu", |board| board.terminal.screen().alternate_screen() && board.screen().contains("Menu d'essai") && board.inverse_at("Lire les capteurs"));
+    board.until("the menu", |board| {
+        board.terminal.screen().alternate_screen() && board.screen().contains("Menu d'essai") && board.inverse_at("Lire les capteurs")
+    });
     // The frame from column 10, counted from 1: nine blanks before its corner.
     assert!(board.rows().iter().any(|row| row.starts_with("         ┌─") && row.ends_with("─┐")), "the frame:\n{}", board.screen());
     assert!(board.rows().iter().filter(|row| row.trim_start().starts_with('│')).count() >= 7, "its sides");

@@ -80,7 +80,6 @@ impl Default for ConsoleView {
     }
 }
 
-
 /// Whether the console follows its last line after a frame: it stops when the view went up and
 /// left the bottom; it starts again when the view came back to the bottom.
 fn follow_next(follow: bool, moved_up: bool, was_at_bottom: bool, at_bottom: bool) -> bool {

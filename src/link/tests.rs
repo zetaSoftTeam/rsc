@@ -4,8 +4,8 @@ use std::io::ErrorKind;
 use std::time::Instant;
 
 use super::fake::FakePorts;
-use super::*;
 use super::watch::list_every;
+use super::*;
 
 /// No test waits longer than this for the thread.
 const DEADLINE: Duration = Duration::from_secs(5);
@@ -221,6 +221,10 @@ fn another_port_stops_the_file_sent_to_the_first() {
     let written = fake.written().len();
     assert!(written < file.len(), "{written} bytes of {}", file.len());
     let opened = Event::Opened { port: "COM8".into(), link: LinkSettings::default() };
-    assert_eq!(events, [Event::FileStopped { sent: written, total: file.len() }, Event::Closed(None), opened], "nothing more written: not the line behind it either");
+    assert_eq!(
+        events,
+        [Event::FileStopped { sent: written, total: file.len() }, Event::Closed(None), opened],
+        "nothing more written: not the line behind it either"
+    );
     assert_eq!(fake.closed(), 1);
 }

@@ -12,9 +12,9 @@ mod tests;
 pub use keys::{Key, Modifiers, key, pasted, typed};
 pub use line_drawing::LINE_DRAWING;
 
-use std::num::NonZeroU16;
 use answers::Answers;
 use line_drawing::LineDrawing;
+use std::num::NonZeroU16;
 
 /// The rows of history a terminal keeps at most, whatever the profile says.
 pub const LONGEST_HISTORY: usize = 10_000;
@@ -153,7 +153,8 @@ impl Terminal {
     pub fn word_at(&self, row: u16, col: u16) -> Option<(u16, u16)> {
         let screen = self.parser.screen();
         let (_, cols) = self.size();
-        let in_word = |col: u16| screen.cell(row, col).is_some_and(|cell| cell.contents().chars().next().is_some_and(|c| c.is_alphanumeric() || "_-./:@~".contains(c)));
+        let in_word =
+            |col: u16| screen.cell(row, col).is_some_and(|cell| cell.contents().chars().next().is_some_and(|c| c.is_alphanumeric() || "_-./:@~".contains(c)));
         if !in_word(col) {
             return None;
         }

@@ -24,7 +24,10 @@ fn settings_come_back_as_saved() {
     let text = fs::read_to_string(&path).unwrap();
     assert!(text.contains("\"language\": \"en\"") && text.contains("\"theme\": \"dark\""), "{text}");
     let own = &text[text.find("\"values\"").unwrap()..];
-    assert!(own.contains("\"baud_rate\": 9600") && !own[..own.find('}').unwrap()].contains("font_size"), "a profile is written by what differs from the defaults: {own}");
+    assert!(
+        own.contains("\"baud_rate\": 9600") && !own[..own.find('}').unwrap()].contains("font_size"),
+        "a profile is written by what differs from the defaults: {own}"
+    );
     fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
@@ -55,7 +58,8 @@ fn a_general_profile_written_in_full_reads_the_same() {
     let path = folder.join("settings.json");
     let mut full = serde_json::to_value(Profile::default()).unwrap();
     full["baud_rate"] = serde_json::json!(9600);
-    fs::write(&path, serde_json::json!({ "general": full, "tabs": [{ "port": "COM23" }], "active": 0, "theme": "system", "language": "fr" }).to_string()).unwrap();
+    fs::write(&path, serde_json::json!({ "general": full, "tabs": [{ "port": "COM23" }], "active": 0, "theme": "system", "language": "fr" }).to_string())
+        .unwrap();
     let (settings, loaded) = Settings::load(&path);
     assert_eq!(loaded, Loaded::Read);
     assert_eq!(settings.general, Profile { baud_rate: 9600, ..Profile::default() });
@@ -112,7 +116,9 @@ fn no_second_copy(folder: &Path) -> PathBuf {
 fn a_file_that_cannot_be_copied_is_said_not_kept() {
     let folder = test_folder("not-kept");
     let path = no_second_copy(&folder);
-    for (text, suffix, aside) in [("{ not json", "bad", Aside::Unreadable), (r#"{"tabs":[{"port":"COM4","link":{"baud_rate":4800}}],"presets":[]}"#, "old", Aside::Earlier)] {
+    for (text, suffix, aside) in
+        [("{ not json", "bad", Aside::Unreadable), (r#"{"tabs":[{"port":"COM4","link":{"baud_rate":4800}}],"presets":[]}"#, "old", Aside::Earlier)]
+    {
         fs::write(&path, text).unwrap();
         fs::write(beside(&path, suffix), "an earlier copy").unwrap();
         let (settings, loaded) = Settings::load(&path);

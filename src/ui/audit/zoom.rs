@@ -20,7 +20,18 @@ fn zoom() {
             harness.render().expect("drawn").save(captures.join(format!("{}-{}.png", screen.name(), theme_name(theme)))).unwrap();
             if matches!(theme, Theme::Light) {
                 for element in elements(&harness).iter().filter(|element| !element.name.is_empty() && !window.contains_rect(element.rect)) {
-                    writeln!(out, "{};{:?};{};{:.0};{:.0};{:.0};{:.0}", screen.name(), element.role, cell(&element.name), element.rect.min.x, element.rect.min.y, element.rect.width(), element.rect.height()).unwrap();
+                    writeln!(
+                        out,
+                        "{};{:?};{};{:.0};{:.0};{:.0};{:.0}",
+                        screen.name(),
+                        element.role,
+                        cell(&element.name),
+                        element.rect.min.x,
+                        element.rect.min.y,
+                        element.rect.width(),
+                        element.rect.height()
+                    )
+                    .unwrap();
                 }
             }
         }
@@ -62,7 +73,11 @@ fn looks() {
             let (mut harness, _fake) = open(screen, theme, WINDOW, 1.0, true);
             harness.render().expect("drawn").save(captures.join(format!("{}-{}.png", screen.name(), theme_name(theme)))).unwrap();
         }
-        for (screen, name, file) in [(Screen::Line, "Fermer l'onglet", "focus-cross"), (Screen::Settings(Section::Link), "8", "focus-choice"), (Screen::Terminal, "Écran du terminal", "focus-terminal")] {
+        for (screen, name, file) in [
+            (Screen::Line, "Fermer l'onglet", "focus-cross"),
+            (Screen::Settings(Section::Link), "8", "focus-choice"),
+            (Screen::Terminal, "Écran du terminal", "focus-terminal"),
+        ] {
             let (mut harness, _fake) = open(screen, theme, WINDOW, 1.0, true);
             unfocus(&mut harness);
             for _ in 0..MOST_TABS {
@@ -98,7 +113,12 @@ fn the_state_goes_up_to_the_tabs_at_the_least_size() {
     let state = label(&all, "Connecté à");
     assert!(state_on_tabs_row(&all), "the state not on the row of the tabs: {:?}", state.rect);
     assert!(whole(&harness, state), "« {} », cut short", state.value);
-    let switches: Vec<&Element> = all.iter().filter(|element| element.role == Role::CheckBox && ["Horodatage", "Défilement auto", "Affichage hex", "Courbes", "Terminal"].contains(&element.name.as_str())).collect();
+    let switches: Vec<&Element> = all
+        .iter()
+        .filter(|element| {
+            element.role == Role::CheckBox && ["Horodatage", "Défilement auto", "Affichage hex", "Courbes", "Terminal"].contains(&element.name.as_str())
+        })
+        .collect();
     assert_eq!(switches.len(), 5, "the five switches");
     assert!(switches.iter().all(|switch| (switch.rect.center().y - switches[0].rect.center().y).abs() < 2.0), "the switches on one row");
 }
@@ -167,7 +187,8 @@ fn the_list_of_the_sections_holds_at_the_size_by_default() {
     let (harness, _fake) = open(Screen::Settings(Section::Link), Theme::Light, WINDOW, 1.0, false);
     let all = elements(&harness);
     let list = all.iter().find(|element| element.role == Role::Button && element.name == "Liaison").expect("the list of the sections").rect;
-    let bars: Vec<Rect> = all.iter().filter(|element| element.role == Role::ScrollBar && element.rect.center().x < list.right() + 20.0).map(|element| element.rect).collect();
+    let bars: Vec<Rect> =
+        all.iter().filter(|element| element.role == Role::ScrollBar && element.rect.center().x < list.right() + 20.0).map(|element| element.rect).collect();
     let last = all.iter().find(|element| element.role == Role::Button && element.name == "À propos").expect("« À propos »").rect;
     assert!(bars.is_empty(), "the list scrolls: {bars:?}; « À propos » at {last:?}");
 }
@@ -212,14 +233,32 @@ fn the_curves_keep_their_room_at_the_least_size() {
     display(&mut harness, "Courbes");
     let chart = elements(&harness).into_iter().find(|element| element.name.starts_with("Courbes :")).expect("the chart");
     harness.hover_at(chart.rect.center());
-    harness.event(egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -1000.0), phase: egui::TouchPhase::Move, modifiers: Modifiers::NONE });
+    harness.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -1000.0),
+        phase: egui::TouchPhase::Move,
+        modifiers: Modifiers::NONE,
+    });
     harness.run();
     let all = elements(&harness);
     let chart = all.iter().find(|element| element.name.starts_with("Courbes :")).expect("the chart");
-    let axis = all.iter().find(|element| element.role == Role::Unknown && element.name.is_empty() && (element.rect.top() - chart.rect.bottom()).abs() < 2.0 && (element.rect.width() - chart.rect.width()).abs() < 1.0).expect("the marks under the chart");
+    let axis = all
+        .iter()
+        .find(|element| {
+            element.role == Role::Unknown
+                && element.name.is_empty()
+                && (element.rect.top() - chart.rect.bottom()).abs() < 2.0
+                && (element.rect.width() - chart.rect.width()).abs() < 1.0
+        })
+        .expect("the marks under the chart");
     let frame = all.iter().find(|element| element.role == Role::TextInput).expect("the send line").rect.top() - 18.0;
     let bar = all.iter().find(|element| element.name == "Exporter en CSV").expect("the curves' bar").rect.bottom();
-    assert!(axis.rect.bottom() + 4.0 <= frame, "the marks cut: they end at {}, the curves' frame at {frame}; the bar ends at {bar}, the chart is {:?}", axis.rect.bottom(), chart.rect);
+    assert!(
+        axis.rect.bottom() + 4.0 <= frame,
+        "the marks cut: they end at {}, the curves' frame at {frame}; the bar ends at {bar}, the chart is {:?}",
+        axis.rect.bottom(),
+        chart.rect
+    );
     harness.state_mut().settings.edit_tab_profile(0, |profile| profile.plot_below = vec!["hum".into()]);
     harness.run();
     let both = elements(&harness).into_iter().find(|element| element.role == Role::RadioButton && element.name == "Les deux").expect("the choice « Les deux »");
@@ -255,7 +294,13 @@ fn the_curves_keep_their_room_at_the_least_size() {
             let chart = all.iter().find(|element| element.name == name).expect("the chart");
             let send = all.iter().find(|element| element.role == Role::TextInput).expect("the send line");
             let bar = all.iter().find(|element| element.name == "Exporter en CSV").expect("the curves' bar");
-            assert!(chart.rect.top() >= bar.rect.bottom() && chart.rect.bottom() <= send.rect.top(), "« {name} » not brought whole into view: {:?}, the curves' bar ends at {}, the send line begins at {}", chart.rect, bar.rect.bottom(), send.rect.top());
+            assert!(
+                chart.rect.top() >= bar.rect.bottom() && chart.rect.bottom() <= send.rect.top(),
+                "« {name} » not brought whole into view: {:?}, the curves' bar ends at {}, the send line begins at {}",
+                chart.rect,
+                bar.rect.bottom(),
+                send.rect.top()
+            );
         }
     }
 }
@@ -326,7 +371,11 @@ fn the_first_start_fits_a_small_screen() {
         let mut asked = false;
         for _ in 0..3 {
             harness.step();
-            asked |= harness.output().viewport_output.get(&egui::ViewportId::ROOT).is_some_and(|output| output.commands.contains(&egui::ViewportCommand::Maximized(true)));
+            asked |= harness
+                .output()
+                .viewport_output
+                .get(&egui::ViewportId::ROOT)
+                .is_some_and(|output| output.commands.contains(&egui::ViewportCommand::Maximized(true)));
         }
         assert_eq!(asked, maximized, "a screen of {screen:?}, a window of {window:?}: maximized");
     }
@@ -351,7 +400,8 @@ fn every_chart_shows_its_vertical_marks() {
                 until(&mut harness, "measure", |app| app.sessions[0].plot.curves().iter().any(|curve| curve.name == "v" && curve.points().len() == n + 1));
             }
             harness.run();
-            let names: Vec<String> = elements(&harness).into_iter().filter(|element| element.name.starts_with("Courbes :")).map(|element| element.name).collect();
+            let names: Vec<String> =
+                elements(&harness).into_iter().filter(|element| element.name.starts_with("Courbes :")).map(|element| element.name).collect();
             assert_eq!(names.len(), 2, "two charts");
             for name in names {
                 // Brought into view: at the least size, the curves scroll.
@@ -360,10 +410,19 @@ fn every_chart_shows_its_vertical_marks() {
                 let chart = elements(&harness).into_iter().find(|element| element.name == name).expect("the chart").rect;
                 let marks: Vec<(Rect, String, Color32)> = texts(&harness)
                     .into_iter()
-                    .filter(|(rect, text, _)| !text.trim().is_empty() && rect.right() <= chart.left() + 1.0 && rect.left() >= chart.left() - 80.0 && chart.y_range().contains(rect.center().y))
+                    .filter(|(rect, text, _)| {
+                        !text.trim().is_empty()
+                            && rect.right() <= chart.left() + 1.0
+                            && rect.left() >= chart.left() - 80.0
+                            && chart.y_range().contains(rect.center().y)
+                    })
                     .collect();
                 let said: Vec<&str> = marks.iter().map(|(_, text, _)| text.as_str()).collect();
-                assert!(marks.len() >= 2, "{size:?}, values from {low} to {high}: « {name} » ({:.0} points high) shows {said:?} on its vertical axis", chart.height());
+                assert!(
+                    marks.len() >= 2,
+                    "{size:?}, values from {low} to {high}: « {name} » ({:.0} points high) shows {said:?} on its vertical axis",
+                    chart.height()
+                );
                 assert!(marks.iter().all(|(_, _, color)| color.a() == 255), "{size:?}, values from {low} to {high}: « {name} » fades its marks {said:?}");
             }
         }
@@ -401,7 +460,8 @@ fn every_vertical_mark_is_written_whole() {
                 until(&mut harness, "measure", |app| app.sessions[0].plot.curves().iter().any(|curve| curve.name == "v" && curve.points().len() == n + 1));
             }
             harness.run();
-            let names: Vec<String> = elements(&harness).into_iter().filter(|element| element.name.starts_with("Courbes :")).map(|element| element.name).collect();
+            let names: Vec<String> =
+                elements(&harness).into_iter().filter(|element| element.name.starts_with("Courbes :")).map(|element| element.name).collect();
             assert_eq!(names.len(), 2, "two charts");
             for name in &names {
                 // Brought into view: at the least size, the curves scroll.
@@ -415,7 +475,10 @@ fn every_vertical_mark_is_written_whole() {
                 let marks: Vec<(Rect, Rect, String)> = clipped_texts(&harness)
                     .into_iter()
                     .filter(|(rect, _, text)| {
-                        !text.trim().is_empty() && charts.iter().any(|chart| rect.right() <= chart.left() + 1.0 && rect.left() >= chart.left() - 80.0 && chart.y_range().contains(rect.center().y))
+                        !text.trim().is_empty()
+                            && charts.iter().any(|chart| {
+                                rect.right() <= chart.left() + 1.0 && rect.left() >= chart.left() - 80.0 && chart.y_range().contains(rect.center().y)
+                            })
                     })
                     .collect();
                 for (rect, clip, text) in marks.iter().filter(|(rect, _, _)| shown.y_range().contains(rect.center().y)) {
@@ -426,7 +489,11 @@ fn every_vertical_mark_is_written_whole() {
                 // What shows of each text, cut to where it is drawn: a text out of view covers
                 // nothing (at the least size, a mark of the lower chart under the area's end was
                 // taken over « Ligne », the send line's label, 19/11/2026).
-                let seen: Vec<(Rect, &str)> = marks.iter().map(|(rect, clip, text)| (rect.intersect(*clip), text.as_str())).filter(|(seen, _)| seen.width() > 0.5 && seen.height() > 0.5).collect();
+                let seen: Vec<(Rect, &str)> = marks
+                    .iter()
+                    .map(|(rect, clip, text)| (rect.intersect(*clip), text.as_str()))
+                    .filter(|(seen, _)| seen.width() > 0.5 && seen.height() > 0.5)
+                    .collect();
                 for (i, (first, one)) in seen.iter().enumerate() {
                     for (second, other) in &seen[i + 1..] {
                         let both = first.intersect(*second);
@@ -460,7 +527,12 @@ fn the_chosen_section_is_in_view_at_the_least_size() {
         let (item, top, close) = row(&harness);
         assert!(item.top() >= top && item.bottom() <= close - 4.0, "« {title} » out of the list's view: {item:?}, the list between {top} and {close}");
         harness.hover_at(item.center());
-        harness.event(egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, 1000.0), phase: egui::TouchPhase::Move, modifiers: Modifiers::NONE });
+        harness.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, 1000.0),
+            phase: egui::TouchPhase::Move,
+            modifiers: Modifiers::NONE,
+        });
         harness.run();
         let (moved, _, _) = row(&harness);
         assert!((moved.top() - item.top()).abs() > 1.0, "the list holds « {title} »: the wheel does not scroll it");

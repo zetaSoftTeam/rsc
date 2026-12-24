@@ -7,8 +7,8 @@ use std::rc::Rc;
 use eframe::egui::{self, CornerRadius};
 use egui_plot::{AxisHints, Legend, Line, Plot as Chart, PlotMemory, PlotPoint, PlotPoints};
 
-use super::{GAP, Group, Options, Span, View, X_AXIS, least_height, theme, widgets};
 use super::marks::{GRID_LEAST, MARK_GAP, MARK_HIDDEN, hover, mark_of, number, vertical_label, vertical_marks};
+use super::{GAP, Group, Options, Span, View, X_AXIS, least_height, theme, widgets};
 use crate::plot::{Curve, Plot, XAxis};
 
 /// The chart or the two charts: the curves of each, against the axis chosen, sharing `room`.
@@ -46,7 +46,8 @@ pub(super) fn charts(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: O
         let step = Rc::new(Cell::new(1.0));
         let found = Rc::clone(&step);
         // Each curve with the points it is drawn by, reduced to the chart's width.
-        let lines: Vec<(usize, &Curve, Vec<[f64; 2]>)> = group.iter().map(|(index, curve)| (*index, *curve, curve.reduced(x, shown.0, shown.1, columns))).collect();
+        let lines: Vec<(usize, &Curve, Vec<[f64; 2]>)> =
+            group.iter().map(|(index, curve)| (*index, *curve, curve.reduced(x, shown.0, shown.1, columns))).collect();
         // The legend on the side the curves' ends leave free, where their names stand: at the top
         // left when an end is in the right half, at the top right when they all are in the left one
         // (a few readings in; seen over the legend in the real window, 19/11/2026).
@@ -88,7 +89,9 @@ pub(super) fn charts(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: O
         let ends: Vec<(&str, egui::Pos2)> = lines
             .iter()
             .filter(|(_, curve, _)| !hidden.contains(&curve_id(&curve.name)))
-            .filter_map(|(_, curve, points)| points.last().map(|end| (curve.name.as_str(), response.transform.position_from_point(&PlotPoint::new(end[0], end[1])))))
+            .filter_map(|(_, curve, points)| {
+                points.last().map(|end| (curve.name.as_str(), response.transform.position_from_point(&PlotPoint::new(end[0], end[1]))))
+            })
             .collect();
         curve_names(ui, response.response.rect, ends);
         let names: Vec<&str> = group.iter().map(|(_, curve)| curve.name.as_str()).collect();
@@ -154,7 +157,11 @@ fn curve_names(ui: &egui::Ui, area: egui::Rect, mut ends: Vec<(&str, egui::Pos2)
     for (name, end) in ends {
         let galley = painter.layout_no_wrap(name.to_owned(), font.clone(), theme::CONSOLE_TEXT);
         let size = galley.size() + egui::vec2(8.0, 4.0);
-        let (left, top) = if end.x + 6.0 + size.x <= area.right() - 2.0 { (end.x + 6.0, end.y - size.y / 2.0) } else { ((end.x - size.x - 4.0).max(area.left() + 2.0), end.y - size.y - 4.0) };
+        let (left, top) = if end.x + 6.0 + size.x <= area.right() - 2.0 {
+            (end.x + 6.0, end.y - size.y / 2.0)
+        } else {
+            ((end.x - size.x - 4.0).max(area.left() + 2.0), end.y - size.y - 4.0)
+        };
         let top = top.max(free).min(area.bottom() - size.y);
         let chip = egui::Rect::from_min_size(egui::pos2(left, top), size);
         painter.rect_filled(chip, CornerRadius::same(4), theme::CONSOLE);

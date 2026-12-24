@@ -169,7 +169,12 @@ pub fn focus_ring(ctx: &egui::Context) {
         return;
     };
     let accent = Palette::of(ctx.global_style().visuals.dark_mode).accent;
-    ctx.layer_painter(response.layer_id).rect_stroke(response.interact_rect.expand(FOCUS_RING), CornerRadius::same(6), Stroke::new(FOCUS_RING, accent), StrokeKind::Outside);
+    ctx.layer_painter(response.layer_id).rect_stroke(
+        response.interact_rect.expand(FOCUS_RING),
+        CornerRadius::same(6),
+        Stroke::new(FOCUS_RING, accent),
+        StrokeKind::Outside,
+    );
 }
 
 /// Spacing, text sizes and colours, for the light and the dark theme alike.
@@ -245,14 +250,17 @@ fn paint(visuals: &mut Visuals, dark: bool) {
 /// The main button of a row, a filled pill of a fixed width.
 pub fn primary_button(ui: &mut egui::Ui, text: &str, width: f32, enabled: bool) -> egui::Response {
     let palette = Palette::of(ui.visuals().dark_mode);
-    let button = egui::Button::new(egui::RichText::new(text).color(palette.on_primary)).corner_radius(CornerRadius::same(16)).min_size(egui::vec2(width, CONTROL_HEIGHT));
+    let button = egui::Button::new(egui::RichText::new(text).color(palette.on_primary))
+        .corner_radius(CornerRadius::same(16))
+        .min_size(egui::vec2(width, CONTROL_HEIGHT));
     filled_button(ui, button, palette.primary, enabled)
 }
 
 /// Any other button: filled, quieter than the main one.
 pub fn secondary_button(ui: &mut egui::Ui, text: &str, enabled: bool) -> egui::Response {
     let palette = Palette::of(ui.visuals().dark_mode);
-    let button = egui::Button::new(egui::RichText::new(text).color(palette.on_secondary)).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, CONTROL_HEIGHT));
+    let button =
+        egui::Button::new(egui::RichText::new(text).color(palette.on_secondary)).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, CONTROL_HEIGHT));
     filled_button(ui, button, palette.secondary, enabled)
 }
 

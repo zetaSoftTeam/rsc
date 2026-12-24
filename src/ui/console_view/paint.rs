@@ -4,8 +4,8 @@
 use eframe::egui::text::LayoutJob;
 use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, TextFormat};
 
-use super::{ConsoleView, Look, MINIMAP_ROW, theme};
 use super::scene::Scene;
+use super::{ConsoleView, Look, MINIMAP_ROW, theme};
 use crate::console::{Color, Line, Position, TIME_WIDTH};
 
 impl ConsoleView {

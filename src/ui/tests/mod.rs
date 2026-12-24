@@ -17,11 +17,11 @@ use std::time::Duration;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
-use super::*;
 use super::files::{Saved, file_stem, save_filters};
 use super::pill::short_name;
 use super::settings_window::Section;
 use super::top::tab_name;
+use super::*;
 use crate::link::fake::FakePorts;
 use crate::plot::XAxis;
 use crate::ports::UsbId;

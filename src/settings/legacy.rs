@@ -49,8 +49,17 @@ impl DeviceProfiles {
     /// Every tab and every device keeps its values.
     fn library(self) -> Settings {
         let own = |old: &OldDeviceProfile| !old.overrides.is_empty();
-        let profiles = self.device_profiles.iter().filter(|old| own(old)).map(|old| NamedProfile { name: old.name.clone(), values: self.general.with(&old.overrides) }).collect();
-        let devices = self.device_profiles.into_iter().map(|old| Device { profile: own(&old).then(|| old.name.clone()), name: old.name, usb: old.usb, last_port: old.last_port }).collect();
+        let profiles = self
+            .device_profiles
+            .iter()
+            .filter(|old| own(old))
+            .map(|old| NamedProfile { name: old.name.clone(), values: self.general.with(&old.overrides) })
+            .collect();
+        let devices = self
+            .device_profiles
+            .into_iter()
+            .map(|old| Device { profile: own(&old).then(|| old.name.clone()), name: old.name, usb: old.usb, last_port: old.last_port })
+            .collect();
         let tabs = self.tabs.into_iter().map(|tab| Tab { port: tab.port, device: tab.device_profile, profile: None }).collect();
         Settings { general: self.general, profiles, devices, tabs, active: self.active, theme: self.theme, language: self.language, check_at_start: true }
     }
@@ -144,6 +153,8 @@ pub(super) fn convert(value: serde_json::Value) -> Option<Settings> {
         if old.equipments.iter().any(|known| known.name == preset.name || &known.usb == usb) {
             continue;
         }
+        // Not formatted: what reads the files of earlier versions stays as it was written.
+        #[rustfmt::skip]
         old.equipments.push(OldEquipment { name: preset.name.clone(), usb: usb.clone(), last_port: preset.port.clone().unwrap_or_default(), preset: Some(preset.name.clone()) });
         for tab in &mut old.tabs {
             if tab.preset.as_deref() == Some(preset.name.as_str()) {
@@ -200,6 +211,7 @@ pub(super) fn convert(value: serde_json::Value) -> Option<Settings> {
         general.plot = tab.plot;
     }
     // Each device profile: the link of its preset, else of its tab, kept where it differs.
+    #[rustfmt::skip]
     let device_profiles = old
         .equipments
         .iter()
@@ -220,6 +232,7 @@ pub(super) fn convert(value: serde_json::Value) -> Option<Settings> {
             OldDeviceProfile { name: equipment.name.clone(), usb: equipment.usb.clone(), last_port: equipment.last_port.clone(), overrides: Overrides::between(&general, &profile) }
         })
         .collect();
+    #[rustfmt::skip]
     let tabs = old.tabs.iter().map(|tab| OldNamedTab { port: tab.port.clone(), device_profile: tab.equipment.clone().filter(|_| known(&tab.equipment)) }).collect();
     Some(DeviceProfiles { general, device_profiles, tabs, active: old.active, theme: old.theme, language: old.language }.library())
 }

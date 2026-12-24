@@ -104,14 +104,8 @@ fn the_english_texts_keep_to_the_glossary() {
         ("comes", "arrives"),
     ];
     // A whole text that is no longer said.
-    const TEXTS: [(&str, &str); 6] = [
-        ("Curves", "Plot"),
-        ("Look", "Appearance"),
-        ("Find", "Search"),
-        ("Change", "Edit"),
-        ("Above", "Upper"),
-        ("Below", "Lower"),
-    ];
+    const TEXTS: [(&str, &str); 6] =
+        [("Curves", "Plot"), ("Look", "Appearance"), ("Find", "Search"), ("Change", "Edit"), ("Above", "Upper"), ("Below", "Lower")];
     // The panel under the console called by its series' name, the two charts by a place, the verbs
     // of the buttons, the settings said retained rather than saved.
     const PHRASES: [(&str, &str); 24] = [
@@ -201,7 +195,10 @@ fn every_character_of_the_window_has_its_glyph() {
     assert!(text.contains(&'é') && text.contains(&'«'), "the French texts are read");
     let fonts = egui::FontDefinitions::default();
     let faces = |family: egui::FontFamily| -> Vec<ab_glyph::FontRef<'_>> {
-        fonts.families[&family].iter().map(|name| ab_glyph::FontRef::try_from_slice_and_index(&fonts.font_data[name].font, fonts.font_data[name].index).expect(name)).collect()
+        fonts.families[&family]
+            .iter()
+            .map(|name| ab_glyph::FontRef::try_from_slice_and_index(&fonts.font_data[name].font, fonts.font_data[name].index).expect(name))
+            .collect()
     };
     let has = |face: &ab_glyph::FontRef<'_>, c: char| face.glyph_id(c).0 != 0;
     // The window's text: any font of its family.

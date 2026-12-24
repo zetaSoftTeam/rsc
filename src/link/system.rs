@@ -48,7 +48,10 @@ impl Ports for System {
             .map_err(|error| error.to_string())?;
         // The hardware flow control drives RTS itself.
         if link.flow_control != FlowControl::Hardware {
-            #[expect(clippy::let_underscore_must_use, reason = "as for DTR in the crate, a port that has no such line (a pseudo-terminal) is not refused for it")]
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "as for DTR in the crate, a port that has no such line (a pseudo-terminal) is not refused for it"
+            )]
             let _ = opened.write_request_to_send(link.rts);
         }
         Ok(Box::new(Serial { port: opened, baud_rate: link.baud_rate }))

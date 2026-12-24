@@ -133,7 +133,12 @@ fn pairs() -> Vec<Pair> {
         add("mark of the running log on its button", p.tone(Tone::Bad, dark), secondary, Graphic);
         add("bar of the profile edited (settings) against the card", p.accent, p.card, Graphic);
         for index in 0..6 {
-            add(&format!("menu \"Upper or lower\": square of curve {} on its swatch of the console's background", index + 1), theme::curve(index), theme::CONSOLE, Graphic);
+            add(
+                &format!("menu \"Upper or lower\": square of curve {} on its swatch of the console's background", index + 1),
+                theme::curve(index),
+                theme::CONSOLE,
+                Graphic,
+            );
         }
         add("primary button: fill against the card (its text names it)", p.primary, p.card, Info);
         add("secondary button: fill against the card (its text or its icon names it)", p.secondary, p.card, Info);
@@ -153,7 +158,12 @@ fn pairs() -> Vec<Pair> {
         let name = format!("console: ANSI colour {index} ({}{})", ANSI[usize::from(index % 8)], if index >= 8 { " bright" } else { "" });
         // Black: the device's program chooses the background it is written on.
         if index == 0 {
-            add(&format!("{name} · information: the device's program also chooses the background"), theme::ink(Kind::Received, Color::Ansi(index), true), theme::CONSOLE, Info);
+            add(
+                &format!("{name} · information: the device's program also chooses the background"),
+                theme::ink(Kind::Received, Color::Ansi(index), true),
+                theme::CONSOLE,
+                Info,
+            );
         } else {
             add(&name, theme::ink(Kind::Received, Color::Ansi(index), true), theme::CONSOLE, Text);
         }
@@ -189,7 +199,8 @@ fn contrast() {
             println!("{} · {} · {:.2}:1, needs {}", pair.theme, pair.place, measured, pair.need.name());
         }
         let least = pair.need.least().map_or_else(|| "·".to_owned(), |least| format!("{least}"));
-        writeln!(csv, "{};{};{};{};{measured:.2};{};{least};{verdict}", pair.theme, cell(&pair.place), hex(pair.front), hex(pair.back), cell(pair.need.name())).unwrap();
+        writeln!(csv, "{};{};{};{};{measured:.2};{};{least};{verdict}", pair.theme, cell(&pair.place), hex(pair.front), hex(pair.back), cell(pair.need.name()))
+            .unwrap();
     }
     println!("{count} pairs, {failing} failing");
     fs::write(folder().join("contrast.csv"), csv).unwrap();

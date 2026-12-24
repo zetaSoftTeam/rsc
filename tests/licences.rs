@@ -12,8 +12,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use serde_json::Value;
 use rsc::licences::{self, Component, Notices, Text};
+use serde_json::Value;
 
 /// Each system: its target, and its name in the record.
 const TARGETS: [(&str, &str); 4] = [
@@ -27,7 +27,8 @@ const TARGETS: [(&str, &str); 4] = [
 const LICENCE_FILES: [&str; 6] = ["license", "licence", "copying", "copyright", "unlicense", "notice"];
 
 /// Licence files a package brings elsewhere than at its root: the fonts of egui's window.
-const MORE_FILES: [(&str, &[&str]); 1] = [("epaint_default_fonts", &["fonts/OFL.txt", "fonts/UFL.txt", "fonts/Hack-Regular.txt", "fonts/emoji-icon-font-mit-license.txt"])];
+const MORE_FILES: [(&str, &[&str]); 1] =
+    [("epaint_default_fonts", &["fonts/OFL.txt", "fonts/UFL.txt", "fonts/Hack-Regular.txt", "fonts/emoji-icon-font-mit-license.txt"])];
 
 /// The licences whose own text goes with a package that brings none: the first the package allows.
 const OWN_TEXTS: [(&str, &str); 3] = [("MIT", "MIT.txt"), ("Apache-2.0", "Apache-2.0.txt"), ("BSL-1.0", "BSL-1.0.txt")];
@@ -70,7 +71,8 @@ fn read_text(path: &Path) -> Result<String, String> {
 
 /// The licence files at a package's root, in the order of their names; a folder of them, its files.
 fn licence_files(folder: &Path) -> Result<Vec<Text>, String> {
-    let mut entries: Vec<PathBuf> = fs::read_dir(folder).map_err(|error| format!("{}: {error}", folder.display()))?.filter_map(|entry| entry.ok().map(|entry| entry.path())).collect();
+    let mut entries: Vec<PathBuf> =
+        fs::read_dir(folder).map_err(|error| format!("{}: {error}", folder.display()))?.filter_map(|entry| entry.ok().map(|entry| entry.path())).collect();
     entries.sort();
     let mut texts = Vec::new();
     for entry in entries {
@@ -79,7 +81,11 @@ fn licence_files(folder: &Path) -> Result<Vec<Text>, String> {
             continue;
         }
         if entry.is_dir() {
-            let mut inside: Vec<PathBuf> = fs::read_dir(&entry).map_err(|error| error.to_string())?.filter_map(|file| file.ok().map(|file| file.path())).filter(|file| file.is_file()).collect();
+            let mut inside: Vec<PathBuf> = fs::read_dir(&entry)
+                .map_err(|error| error.to_string())?
+                .filter_map(|file| file.ok().map(|file| file.path()))
+                .filter(|file| file.is_file())
+                .collect();
             inside.sort();
             for file in inside {
                 let title = format!("{name}/{}", file.file_name().map(|file| file.to_string_lossy().into_owned()).unwrap_or_default());
@@ -119,7 +125,13 @@ fn found(package: &Value) -> Result<Found, String> {
     }
     if texts.is_empty() {
         // An author as "Emil Ernerfeldt <emil.ernerfeldt@gmail.com>": the name.
-        let authors: Vec<String> = package["authors"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|author| author.split(" <").next().unwrap_or(author).trim().to_owned()).collect();
+        let authors: Vec<String> = package["authors"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(|author| author.split(" <").next().unwrap_or(author).trim().to_owned())
+            .collect();
         texts.push(own_text(&licence, &authors)?);
     }
     for (known, files) in MORE_FILES {
@@ -172,14 +184,18 @@ fn carried(target: &str) -> Result<BTreeSet<(String, String)>, String> {
 /// cargo knows of it, then the icons' font and Rust's standard library.
 fn made_for(target: &str) -> Result<Vec<Found>, String> {
     let names = carried(target)?;
-    let metadata: Value = serde_json::from_str(&cargo(target, &["metadata", "--format-version", "1", "--filter-platform", target])?).map_err(|error| error.to_string())?;
+    let metadata: Value =
+        serde_json::from_str(&cargo(target, &["metadata", "--format-version", "1", "--filter-platform", target])?).map_err(|error| error.to_string())?;
     let packages: BTreeMap<(String, String), &Value> = metadata["packages"]
         .as_array()
         .into_iter()
         .flatten()
         .map(|package| ((package["name"].as_str().unwrap_or_default().to_owned(), package["version"].as_str().unwrap_or_default().to_owned()), package))
         .collect();
-    let mut made = names.iter().map(|key| packages.get(key).ok_or_else(|| format!("{} {}: not in cargo's list", key.0, key.1)).and_then(|package| found(package))).collect::<Result<Vec<_>, _>>()?;
+    let mut made = names
+        .iter()
+        .map(|key| packages.get(key).ok_or_else(|| format!("{} {}: not in cargo's list", key.0, key.1)).and_then(|package| found(package)))
+        .collect::<Result<Vec<_>, _>>()?;
     made.push(Found {
         name: "Lucide".to_owned(),
         version: "1.74.0".to_owned(),
@@ -222,7 +238,15 @@ fn record(per_system: &[(&str, Vec<Found>)]) -> Notices {
                 }
             })
             .collect();
-        notices.components.push(Component { name: item.name, version: item.version, licence: item.licence, source: item.source, repository: item.repository, systems, texts });
+        notices.components.push(Component {
+            name: item.name,
+            version: item.version,
+            licence: item.licence,
+            source: item.source,
+            repository: item.repository,
+            systems,
+            texts,
+        });
     }
     notices
 }
@@ -235,7 +259,14 @@ fn differences(carried: &Notices, system: &str, made: &[Found]) -> Vec<String> {
         .filter(|component| component.systems.iter().any(|known| known == system))
         .map(|component| {
             let texts = carried.texts_of(component).map(|text| Text { title: String::new(), body: text.body.clone() }).collect();
-            let found = Found { name: component.name.clone(), version: component.version.clone(), licence: component.licence.clone(), source: component.source.clone(), repository: component.repository.clone(), texts };
+            let found = Found {
+                name: component.name.clone(),
+                version: component.version.clone(),
+                licence: component.licence.clone(),
+                source: component.source.clone(),
+                repository: component.repository.clone(),
+                texts,
+            };
             ((component.name.clone(), component.version.clone()), found)
         })
         .collect();
@@ -301,7 +332,8 @@ fn write_the_record() {
     if std::env::var("RSC_LICENCES").as_deref() != Ok("write") {
         return;
     }
-    let per_system: Vec<(&str, Vec<Found>)> = TARGETS.iter().map(|(target, system)| (*system, made_for(target).unwrap_or_else(|error| panic!("{error}")))).collect();
+    let per_system: Vec<(&str, Vec<Found>)> =
+        TARGETS.iter().map(|(target, system)| (*system, made_for(target).unwrap_or_else(|error| panic!("{error}")))).collect();
     let notices = record(&per_system);
     let folder = root().join("assets").join("licences");
     fs::write(folder.join("licences.json"), serde_json::to_string_pretty(&notices).expect("the record as JSON") + "\n").expect("licences.json written");

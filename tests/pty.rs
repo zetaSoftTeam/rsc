@@ -186,7 +186,9 @@ fn a_shell_and_vi_run_on_the_terminal_screen() {
     std::thread::sleep(Duration::from_millis(1200));
     keys(terminal::typed(":wq", false));
     press(Key::Enter);
-    until(&link, &mut terminal, "the shell again", |terminal| !terminal.screen().alternate_screen() && rows(terminal).iter().any(|row| row == "$ vi -u NONE -i NONE -n notes.txt"));
+    until(&link, &mut terminal, "the shell again", |terminal| {
+        !terminal.screen().alternate_screen() && rows(terminal).iter().any(|row| row == "$ vi -u NONE -i NONE -n notes.txt")
+    });
     keys(terminal::typed("cat notes.txt", false));
     press(Key::Enter);
     until(&link, &mut terminal, "the file vi wrote", |terminal| rows(terminal).iter().any(|row| row == "ligne un"));

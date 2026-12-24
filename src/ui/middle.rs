@@ -3,13 +3,13 @@
 
 use eframe::egui::{self, Align, CornerRadius, CursorIcon, Key, Layout, Modifiers, RichText, Sense, TextStyle};
 
-use crate::console::Time;
-use crate::link::Command;
 use super::console_view::Look;
 use super::plot_view;
 use super::theme::{CONTROL_HEIGHT, Palette};
 use super::widgets;
 use super::{App, Display};
+use crate::console::Time;
+use crate::link::Command;
 
 /// The separation between the console and the curves, dragged to share the height.
 const SPLIT: f32 = 10.0;
@@ -17,7 +17,8 @@ const SPLIT: f32 = 10.0;
 pub(super) const PLOT_SHARE: f32 = 0.5;
 pub(super) const PLOT_SHARES: std::ops::RangeInclusive<f32> = 0.15..=0.85;
 /// What an arrow moves the separation by, at the keyboard.
-const PLOT_SHARE_STEP: f32 = 0.05;/// The console's frame, above and below its rows.
+const PLOT_SHARE_STEP: f32 = 0.05;
+/// The console's frame, above and below its rows.
 const CONSOLE_FRAME: f32 = 24.0;
 /// What the send line becomes in the terminal mode: where the keyboard goes, the screen's size, and
 /// what Ctrl+C and Ctrl+V do, said once and for all.
@@ -93,7 +94,9 @@ impl App {
             // the focus away.
             if response.has_focus() {
                 ui.memory_mut(|memory| memory.set_focus_lock_filter(response.id, egui::EventFilter { vertical_arrows: true, ..Default::default() }));
-                let (up, down) = ui.input_mut(|input| (input.count_and_consume_key(Modifiers::NONE, Key::ArrowUp), input.count_and_consume_key(Modifiers::NONE, Key::ArrowDown)));
+                let (up, down) = ui.input_mut(|input| {
+                    (input.count_and_consume_key(Modifiers::NONE, Key::ArrowUp), input.count_and_consume_key(Modifiers::NONE, Key::ArrowDown))
+                });
                 let steps = up as f32 - down as f32;
                 session.plot_share = (session.plot_share + PLOT_SHARE_STEP * steps).clamp(*PLOT_SHARES.start(), *PLOT_SHARES.end());
             }

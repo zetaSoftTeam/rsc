@@ -6,11 +6,11 @@ use std::path::PathBuf;
 
 use eframe::egui;
 
+use super::top::tab_name;
+use super::{App, Sending};
 use crate::console::Time;
 use crate::journal::Journal;
 use crate::link::Command;
-use super::top::tab_name;
-use super::{App, Sending};
 
 /// The largest file sent at once.
 const LARGEST_FILE: u64 = 16 * 1024 * 1024;
@@ -38,7 +38,10 @@ pub(super) fn save_filters(saved: Saved) -> [(&'static str, &'static str); 2] {
 
 /// The system's window to save a file of that kind, `name` proposed: the path chosen, if one is.
 pub(super) fn save_dialog(title: &str, name: &str, saved: Saved) -> Option<PathBuf> {
-    save_filters(saved).into_iter().fold(rfd::FileDialog::new().set_title(title).set_file_name(name), |dialog, (kind, extension)| dialog.add_filter(kind, &[extension])).save_file()
+    save_filters(saved)
+        .into_iter()
+        .fold(rfd::FileDialog::new().set_title(title).set_file_name(name), |dialog, (kind, extension)| dialog.add_filter(kind, &[extension]))
+        .save_file()
 }
 
 /// A name a file can bear: "/dev/ttyUSB0" gives "ttyUSB0", "Carte Nano" gives "Carte-Nano".

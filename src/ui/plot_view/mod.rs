@@ -129,7 +129,8 @@ const BAR: f32 = theme::CONTROL_HEIGHT + 8.0;
 pub fn least_view(plot: &Plot, below: &[String]) -> f32 {
     let lower = plot.curves().iter().filter(|curve| below.contains(&curve.name)).count();
     let groups: Vec<usize> = [plot.curves().len() - lower, lower].into_iter().filter(|&curves| curves > 0).collect();
-    let tallest = groups.iter().enumerate().map(|(slot, &curves)| least_height(curves) + if slot + 1 == groups.len() { X_AXIS } else { 0.0 }).fold(0.0, f32::max);
+    let tallest =
+        groups.iter().enumerate().map(|(slot, &curves)| least_height(curves) + if slot + 1 == groups.len() { X_AXIS } else { 0.0 }).fold(0.0, f32::max);
     FRAME + BAR + MARKS_ABOVE + tallest + MARKS
 }
 

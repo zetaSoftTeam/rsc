@@ -1,8 +1,8 @@
 //! The tests of the console on screen: the following, the characters of a row, the colours, the
 //! minimap, the selection.
 
-use super::*;
 use super::paint::{char_slice, ink_runs, pieces, row_job, selected_cells};
+use super::*;
 use crate::console::{Color, TIME_WIDTH, at};
 
 const LOOK: Look = Look { font_size: 13.0, shown: Shown { timestamps: false, hex: false }, ansi_colors: true, minimap: true };
@@ -40,7 +40,12 @@ fn a_line_is_cut_where_its_colour_changes() {
     let timed = Look { shown: Shown { timestamps: true, hex: false }, ..LOOK };
     assert_eq!(
         pieces(line, &timed),
-        [(0, TIME_WIDTH, theme::CONSOLE_TIME), (TIME_WIDTH, TIME_WIDTH + 3, default), (TIME_WIDTH + 3, TIME_WIDTH + 7, red), (TIME_WIDTH + 7, usize::MAX, default)]
+        [
+            (0, TIME_WIDTH, theme::CONSOLE_TIME),
+            (TIME_WIDTH, TIME_WIDTH + 3, default),
+            (TIME_WIDTH + 3, TIME_WIDTH + 7, red),
+            (TIME_WIDTH + 7, usize::MAX, default)
+        ]
     );
     // Colours switched off: what the device sends is of one colour.
     let plain = Look { ansi_colors: false, ..LOOK };

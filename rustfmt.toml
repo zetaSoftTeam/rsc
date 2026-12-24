@@ -1,0 +1,3 @@
+# Lines of 160 characters at most, a call or a structure on one line where it holds.
+max_width = 160
+use_small_heuristics = "Max"

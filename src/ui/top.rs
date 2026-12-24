@@ -3,10 +3,6 @@
 
 use eframe::egui::{self, CornerRadius, RichText, TextStyle};
 
-use crate::console::Time;
-use crate::ports::{self, PortInfo};
-use crate::settings::{self, BAUD_RATES, Device};
-use crate::update;
 use super::bottom::ACTION_WIDTH;
 use super::icons;
 use super::pill::{PILL_GUESS, pill_width_id, profile_label};
@@ -15,6 +11,10 @@ use super::settings_window;
 use super::theme::{self, Palette, Tone};
 use super::widgets;
 use super::{App, State};
+use crate::console::Time;
+use crate::ports::{self, PortInfo};
+use crate::settings::{self, BAUD_RATES, Device};
+use crate::update;
 
 /// The widths of the controls of the bars: their edges line up from one bar to the other.
 const BAUD_WIDTH: f32 = 112.0;
@@ -52,7 +52,9 @@ const SIGN_GUESS: f32 = 76.0;
 fn state_width(ui: &egui::Ui, pieces: &[Piece]) -> f32 {
     let body = TextStyle::Body.resolve(ui.style());
     let spacing = ui.spacing().item_spacing.x;
-    pieces.iter().fold(10.0, |width, (piece, _, _)| width + spacing + ui.ctx().fonts_mut(|fonts| fonts.layout_no_wrap(piece.clone(), body.clone(), egui::Color32::PLACEHOLDER).size().x))
+    pieces.iter().fold(10.0, |width, (piece, _, _)| {
+        width + spacing + ui.ctx().fonts_mut(|fonts| fonts.layout_no_wrap(piece.clone(), body.clone(), egui::Color32::PLACEHOLDER).size().x)
+    })
 }
 
 /// The state of a tab: its mark, then its pieces. To screen readers, one status, announced politely
@@ -115,7 +117,9 @@ impl App {
                 let state = self.state_words(i, palette, dark);
                 let which = profile_label(&self.settings, i);
                 let hint = match &tab.device {
-                    Some(_) => tr!("{state}\nAppareil nommé, sur {}, avec le profil {which}", "{state}\nNamed device, on {}, with the profile {which}", tab.port),
+                    Some(_) => {
+                        tr!("{state}\nAppareil nommé, sur {}, avec le profil {which}", "{state}\nNamed device, on {}, with the profile {which}", tab.port)
+                    }
                     None => tr!("{state}\nUn port, avec le profil {which}", "{state}\nA port, with the profile {which}"),
                 };
                 let chosen = i == self.settings.active;
@@ -125,18 +129,36 @@ impl App {
                 if chosen {
                     // Marked by more than its fill, too close to the card's (WCAG 1.4.11): a line of the
                     // accent under it.
-                    let line = egui::Rect::from_min_max(egui::pos2(response.rect.left() + 6.0, response.rect.bottom() - 2.0), egui::pos2(response.rect.right() - 6.0, response.rect.bottom()));
+                    let line = egui::Rect::from_min_max(
+                        egui::pos2(response.rect.left() + 6.0, response.rect.bottom() - 2.0),
+                        egui::pos2(response.rect.right() - 6.0, response.rect.bottom()),
+                    );
                     ui.painter().rect_filled(line, CornerRadius::same(1), palette.accent);
                 }
                 if response.clicked() {
                     select = Some(i);
                 }
-                if many && widgets::bare_icon_button(ui, icons::X, t!("Fermer l'onglet", "Close the tab"), t!("Fermer l'onglet et son port", "Close the tab and its port")).clicked() {
+                if many
+                    && widgets::bare_icon_button(
+                        ui,
+                        icons::X,
+                        t!("Fermer l'onglet", "Close the tab"),
+                        t!("Fermer l'onglet et son port", "Close the tab and its port"),
+                    )
+                    .clicked()
+                {
                     close = Some(i);
                 }
                 ui.add_space(8.0);
             }
-            if widgets::bare_icon_button(ui, icons::PLUS, t!("Nouvel onglet", "New tab"), t!("Nouvel onglet : un autre port en même temps", "New tab: another port at the same time")).clicked() {
+            if widgets::bare_icon_button(
+                ui,
+                icons::PLUS,
+                t!("Nouvel onglet", "New tab"),
+                t!("Nouvel onglet : un autre port en même temps", "New tab: another port at the same time"),
+            )
+            .clicked()
+            {
                 add = true;
             }
             // At the right of the tabs: the state of the tab in front, when it does not hold with
@@ -194,12 +216,20 @@ impl App {
             self.profile_pill(ui, i, pill);
             self.baud_choice(ui, i);
             let (label, enabled, hint) = match self.sessions[i].state {
-                State::Closed => (t!("Connecter", "Connect"), !self.settings.tabs[i].port.is_empty(), t!("Ouvrir le port avec cette liaison", "Open the port with this link")),
+                State::Closed => (
+                    t!("Connecter", "Connect"),
+                    !self.settings.tabs[i].port.is_empty(),
+                    t!("Ouvrir le port avec cette liaison", "Open the port with this link"),
+                ),
                 State::Opening { .. } => (t!("Annuler", "Cancel"), true, t!("Ne plus essayer d'ouvrir le port", "Stop trying to open the port")),
                 State::Open { .. } => (t!("Déconnecter", "Disconnect"), true, t!("Fermer le port", "Close the port")),
                 State::Waiting { .. } => (t!("Arrêter", "Stop"), true, t!("Ne plus attendre le retour du port", "Stop waiting for the port to come back")),
             };
-            if theme::primary_button(ui, label, ACTION_WIDTH, enabled).on_hover_text(hint).on_disabled_hover_text(t!("Choisissez d'abord un port", "Choose a port first")).clicked() {
+            if theme::primary_button(ui, label, ACTION_WIDTH, enabled)
+                .on_hover_text(hint)
+                .on_disabled_hover_text(t!("Choisissez d'abord un port", "Choose a port first"))
+                .clicked()
+            {
                 match self.sessions[i].state {
                     State::Closed => self.connect(i, now),
                     _ => self.disconnect(i, now),
@@ -225,7 +255,8 @@ impl App {
         };
         let (mut device, mut port, mut name_it) = (None, None, false);
         // A USB device on the tab's port that has no name yet: it can get one from here.
-        let unnamed = tab.device.is_none() && self.ports.iter().any(|known| known.name == tab.port && known.usb.as_ref().is_some_and(|usb| self.settings.device_of(usb).is_none()));
+        let unnamed = tab.device.is_none()
+            && self.ports.iter().any(|known| known.name == tab.port && known.usb.as_ref().is_some_and(|usb| self.settings.device_of(usb).is_none()));
         let list = egui::ComboBox::from_id_salt(("device", i))
             .width(width)
             .selected_text(selected.clone())
@@ -237,7 +268,8 @@ impl App {
                         device = Some(known.name.clone());
                     }
                 }
-                let bare: Vec<&PortInfo> = self.ports.iter().filter(|port| port.usb.as_ref().is_none_or(|usb| self.settings.device_of(usb).is_none())).collect();
+                let bare: Vec<&PortInfo> =
+                    self.ports.iter().filter(|port| port.usb.as_ref().is_none_or(|usb| self.settings.device_of(usb).is_none())).collect();
                 if !self.settings.devices.is_empty() && !bare.is_empty() {
                     ui.separator();
                 }
@@ -294,7 +326,10 @@ impl App {
             })
             .response;
         widgets::name(&list, t!("Débit", "Baud rate"));
-        list.on_hover_text(tr!("Le débit du profil {which} ; toute autre valeur dans les réglages", "The baud rate of the profile {which}; any other value in the settings"));
+        list.on_hover_text(tr!(
+            "Le débit du profil {which} ; toute autre valeur dans les réglages",
+            "The baud rate of the profile {which}; any other value in the settings"
+        ));
         if rate != before {
             self.settings.edit_tab_profile(i, |profile| profile.baud_rate = rate);
         }
@@ -350,19 +385,52 @@ impl App {
                 ui.spacing_mut().item_spacing.x = 16.0;
                 // The line console's own: greyed in the terminal mode, which shows the device's screen.
                 let terminal = profile.terminal;
-                let line_only = t!("Sans effet en mode terminal : c'est un réglage de la console en mode ligne", "No effect in the terminal mode: a setting of the line console");
+                let line_only = t!(
+                    "Sans effet en mode terminal : c'est un réglage de la console en mode ligne",
+                    "No effect in the terminal mode: a setting of the line console"
+                );
                 let hint = |text: String| if terminal { line_only.to_owned() } else { text };
                 ui.add_enabled_ui(!terminal, |ui| {
-                    widgets::switch(ui, &mut profile.timestamps, t!("Horodatage", "Timestamps"), &hint(tr!("L'heure de chaque ligne, à la milliseconde · profil {which}", "The time of each line, to the millisecond · profile {which}")));
+                    widgets::switch(
+                        ui,
+                        &mut profile.timestamps,
+                        t!("Horodatage", "Timestamps"),
+                        &hint(tr!(
+                            "L'heure de chaque ligne, à la milliseconde · profil {which}",
+                            "The time of each line, to the millisecond · profile {which}"
+                        )),
+                    );
                     widgets::switch(
                         ui,
                         &mut follow,
                         t!("Défilement auto", "Auto scroll"),
-                        &hint(t!("La console suit ses dernières lignes ; remonter la met en pause, revenir tout en bas la relance", "The console follows its last lines; going up pauses it, coming back to the bottom starts it again").to_owned()),
+                        &hint(
+                            t!(
+                                "La console suit ses dernières lignes ; remonter la met en pause, revenir tout en bas la relance",
+                                "The console follows its last lines; going up pauses it, coming back to the bottom starts it again"
+                            )
+                            .to_owned(),
+                        ),
                     );
-                    widgets::switch(ui, &mut profile.hex_view, t!("Affichage hex", "Hex view"), &hint(tr!("Les octets reçus et envoyés, en hexadécimal · profil {which}", "The bytes received and sent, in hexadecimal · profile {which}")));
+                    widgets::switch(
+                        ui,
+                        &mut profile.hex_view,
+                        t!("Affichage hex", "Hex view"),
+                        &hint(tr!(
+                            "Les octets reçus et envoyés, en hexadécimal · profil {which}",
+                            "The bytes received and sent, in hexadecimal · profile {which}"
+                        )),
+                    );
                 });
-                widgets::switch(ui, &mut profile.plot, t!("Courbes", "Plot"), &tr!("Les lignes faites de valeurs, en courbes sous la console · profil {which}", "The lines made of values, drawn as curves under the console · profile {which}"));
+                widgets::switch(
+                    ui,
+                    &mut profile.plot,
+                    t!("Courbes", "Plot"),
+                    &tr!(
+                        "Les lignes faites de valeurs, en courbes sous la console · profil {which}",
+                        "The lines made of values, drawn as curves under the console · profile {which}"
+                    ),
+                );
                 widgets::switch(
                     ui,
                     &mut profile.terminal,

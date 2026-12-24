@@ -2,9 +2,9 @@
 
 use eframe::egui::{self, Align, RichText};
 
-use super::{CONTROL_HEIGHT, NAME_WIDTH, PROFILE_WIDTH, Palette, Tone, Updates, Window, theme, widgets};
 use super::super::updates::Checking;
 use super::rows::plain_row;
+use super::{CONTROL_HEIGHT, NAME_WIDTH, PROFILE_WIDTH, Palette, Tone, Updates, Window, theme, widgets};
 use crate::licences;
 use crate::settings::{Language, Settings, Theme};
 use crate::update::{self, Failure, Outcome};
@@ -48,11 +48,10 @@ pub(super) fn about(ui: &mut egui::Ui, window: &mut Window, settings: &mut Setti
     ));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        let save = theme::secondary_button(ui, t!("Enregistrer les mentions…", "Save the notices…"), true)
-            .on_hover_text(t!(
-                "La licence de RSC et toutes les mentions de ses composants, dans un fichier texte à joindre à une copie de RSC",
-                "RSC's licence and every notice of its components, in a text file to go with a copy of RSC"
-            ));
+        let save = theme::secondary_button(ui, t!("Enregistrer les mentions…", "Save the notices…"), true).on_hover_text(t!(
+            "La licence de RSC et toutes les mentions de ses composants, dans un fichier texte à joindre à une copie de RSC",
+            "RSC's licence and every notice of its components, in a text file to go with a copy of RSC"
+        ));
         if save.clicked() {
             window.about_saved = save_notices().or(window.about_saved.take());
         }
@@ -75,8 +74,11 @@ pub(super) fn about(ui: &mut egui::Ui, window: &mut Window, settings: &mut Setti
         widgets::name(&search, t!("Chercher un composant ou une licence", "Search for a component or a licence"));
     });
     let wanted = window.about_search.trim().to_lowercase();
-    let shown: Vec<&licences::Component> =
-        notices.components.iter().filter(|component| wanted.is_empty() || component.name.to_lowercase().contains(&wanted) || component.licence.to_lowercase().contains(&wanted)).collect();
+    let shown: Vec<&licences::Component> = notices
+        .components
+        .iter()
+        .filter(|component| wanted.is_empty() || component.name.to_lowercase().contains(&wanted) || component.licence.to_lowercase().contains(&wanted))
+        .collect();
     ui.label(RichText::new(tr!("{} sur {count}", "{} of {count}", shown.len())).small().color(palette.muted));
     egui::ScrollArea::vertical().id_salt("about-components").max_height(220.0).auto_shrink([false, true]).show(ui, |ui| {
         for component in shown {
@@ -131,11 +133,14 @@ fn update_rows(ui: &mut egui::Ui, settings: &mut Settings, updates: &mut Updates
         };
         let (said, color) = match state {
             Checking::Asked(_) => (t!("Vérification…", "Checking…").to_owned(), palette.muted),
-            Checking::Found(Outcome::UpToDate { latest }) => {
-                (tr!("RSC est à jour : la dernière version publiée est {latest}.", "RSC is up to date: the latest version published is {latest}."), palette.tone(Tone::Good, dark))
-            }
+            Checking::Found(Outcome::UpToDate { latest }) => (
+                tr!("RSC est à jour : la dernière version publiée est {latest}.", "RSC is up to date: the latest version published is {latest}."),
+                palette.tone(Tone::Good, dark),
+            ),
             Checking::Found(Outcome::Newer { latest }) => (tr!("RSC {latest} est disponible.", "RSC {latest} is available."), palette.text),
-            Checking::Found(Outcome::Failed(failure)) => (tr!("Vérification impossible : {}.", "Could not check: {}.", reason(failure)), palette.tone(Tone::Bad, dark)),
+            Checking::Found(Outcome::Failed(failure)) => {
+                (tr!("Vérification impossible : {}.", "Could not check: {}.", reason(failure)), palette.tone(Tone::Bad, dark))
+            }
         };
         let id = egui::Id::new("update-state");
         let shown = ui.scope_builder(egui::UiBuilder::new().id(id), |ui| {
@@ -172,7 +177,11 @@ fn reason(failure: &Failure) -> String {
         Failure::Timeout => tr!("pas de réponse de GitHub en {} s", "no answer from GitHub within {} s", update::DEADLINE.as_secs()),
         // Its detail goes on a line of its own.
         Failure::Unreachable(_) => t!("GitHub injoignable", "GitHub could not be reached").to_owned(),
-        Failure::Limited => t!("GitHub limite les vérifications sans compte à 60 par heure, réessayez plus tard", "GitHub allows 60 checks an hour without an account, try again later").to_owned(),
+        Failure::Limited => t!(
+            "GitHub limite les vérifications sans compte à 60 par heure, réessayez plus tard",
+            "GitHub allows 60 checks an hour without an account, try again later"
+        )
+        .to_owned(),
         Failure::Status(status, message) if message.is_empty() => tr!("GitHub répond {status}", "GitHub answers {status}"),
         Failure::Status(status, message) => tr!("GitHub répond {status} ({message})", "GitHub answers {status} ({message})"),
         Failure::Unreadable => t!("réponse de GitHub illisible", "GitHub's answer could not be read").to_owned(),
@@ -182,7 +191,8 @@ fn reason(failure: &Failure) -> String {
 /// RSC's licence and the whole record of its components' written where one asks: where it went, or
 /// why it did not (then true).
 fn save_notices() -> Option<(String, bool)> {
-    let path = super::files::save_dialog(t!("Enregistrer les mentions de licences", "Save the licence notices"), "RSC-LICENSES.txt", super::files::Saved::Notices)?;
+    let path =
+        super::files::save_dialog(t!("Enregistrer les mentions de licences", "Save the licence notices"), "RSC-LICENSES.txt", super::files::Saved::Notices)?;
     Some(match std::fs::write(&path, licences::everything()) {
         Ok(()) => (tr!("Écrites dans {}", "Written to {}", path.display()), false),
         Err(error) => (tr!("Pas écrites : {error}", "Not written: {error}"), true),
@@ -190,15 +200,25 @@ fn save_notices() -> Option<(String, bool)> {
 }
 
 pub(super) fn look(ui: &mut egui::Ui, settings: &mut Settings) {
-    plain_row(ui, t!("Thème", "Theme"), t!("Celui du système suit ses changements ; la console reste sombre.", "The system's follows its changes; the console stays dark."), |ui| {
+    plain_row(
+        ui,
+        t!("Thème", "Theme"),
+        t!("Celui du système suit ses changements ; la console reste sombre.", "The system's follows its changes; the console stays dark."),
+        |ui| {
+            widgets::segmented(
+                ui,
+                &mut settings.theme,
+                &[(Theme::System, t!("Système", "System")), (Theme::Light, t!("Clair", "Light")), (Theme::Dark, t!("Sombre", "Dark"))],
+                t!("Le thème de la fenêtre", "The window's theme"),
+            );
+        },
+    );
+    plain_row(ui, t!("Langue", "Language"), t!("La langue de la fenêtre.", "The window's language."), |ui| {
         widgets::segmented(
             ui,
-            &mut settings.theme,
-            &[(Theme::System, t!("Système", "System")), (Theme::Light, t!("Clair", "Light")), (Theme::Dark, t!("Sombre", "Dark"))],
-            t!("Le thème de la fenêtre", "The window's theme"),
+            &mut settings.language,
+            &[(Language::French, "Français"), (Language::English, "English")],
+            t!("Français ou anglais", "French or English"),
         );
-    });
-    plain_row(ui, t!("Langue", "Language"), t!("La langue de la fenêtre.", "The window's language."), |ui| {
-        widgets::segmented(ui, &mut settings.language, &[(Language::French, "Français"), (Language::English, "English")], t!("Français ou anglais", "French or English"));
     });
 }

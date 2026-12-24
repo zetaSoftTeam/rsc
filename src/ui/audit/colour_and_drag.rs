@@ -25,7 +25,8 @@ fn marks_in(harness: &Harness<'_, App>, area: Rect) -> Vec<&'static str> {
 /// Two tabs more, one waiting for its lost port, one closed on a problem: a tab in each state.
 fn four_states(harness: &mut Harness<'static, App>) {
     let ctx = harness.ctx.clone();
-    for (port, state, problem) in [("COM7", State::Waiting { port: "COM7".into(), tried: None }, None), ("COM9", State::Closed, Some("COM9 : accès refusé"))] {
+    for (port, state, problem) in [("COM7", State::Waiting { port: "COM7".into(), tried: None }, None), ("COM9", State::Closed, Some("COM9 : accès refusé"))]
+    {
         let app = harness.state_mut();
         app.add_tab(&ctx);
         let i = app.sessions.len() - 1;
@@ -81,11 +82,19 @@ fn the_curves_names_keep_clear_of_the_legend() {
             harness.state_mut().sessions[0].plot_view.span = super::super::plot_view::Span::Short;
         }
         harness.run();
-        let legend: Vec<Rect> = elements(&harness).into_iter().filter(|element| element.role == Role::CheckBox && ["temperature", "humidite"].contains(&element.name.as_str())).map(|element| element.rect).collect();
+        let legend: Vec<Rect> = elements(&harness)
+            .into_iter()
+            .filter(|element| element.role == Role::CheckBox && ["temperature", "humidite"].contains(&element.name.as_str()))
+            .map(|element| element.rect)
+            .collect();
         assert_eq!(legend.len(), 2, "the legend's two entries");
         for name in ["temperature", "humidite"] {
             // The legend's own text, a tenth of a point past its entry, is not a name at an end.
-            let names: Vec<Rect> = texts(&harness).into_iter().filter(|(rect, text, _)| text == name && !legend.iter().any(|entry| entry.expand(1.0).contains_rect(*rect))).map(|(rect, _, _)| rect).collect();
+            let names: Vec<Rect> = texts(&harness)
+                .into_iter()
+                .filter(|(rect, text, _)| text == name && !legend.iter().any(|entry| entry.expand(1.0).contains_rect(*rect)))
+                .map(|(rect, _, _)| rect)
+                .collect();
             assert!(!names.is_empty(), "{count} measures: « {name} » not written at its end");
             for rect in names {
                 assert!(legend.iter().all(|entry| !entry.intersects(rect)), "{count} measures: « {name} » at {rect:?} over the legend {legend:?}");
@@ -99,8 +108,15 @@ fn the_curves_names_keep_clear_of_the_legend() {
 #[test]
 fn the_send_line_and_the_search_keep_a_visible_label() {
     let labelled = |harness: &Harness<'static, App>, field: &str, word: &str| {
-        let rect = elements(harness).into_iter().find(|element| element.role == Role::TextInput && element.name == field).unwrap_or_else(|| panic!("the field « {field} »")).rect;
-        field.starts_with(word) && texts(harness).iter().any(|(at, text, _)| text == word && at.right() <= rect.left() + 1.0 && at.right() >= rect.left() - 40.0 && rect.y_range().contains(at.center().y))
+        let rect = elements(harness)
+            .into_iter()
+            .find(|element| element.role == Role::TextInput && element.name == field)
+            .unwrap_or_else(|| panic!("the field « {field} »"))
+            .rect;
+        field.starts_with(word)
+            && texts(harness).iter().any(|(at, text, _)| {
+                text == word && at.right() <= rect.left() + 1.0 && at.right() >= rect.left() - 40.0 && rect.y_range().contains(at.center().y)
+            })
     };
     let (mut harness, _fake) = open(Screen::Line, Theme::Light, WINDOW, 1.0, false);
     harness.state_mut().sessions[0].input = "AT+GMR".into();

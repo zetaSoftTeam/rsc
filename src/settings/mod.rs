@@ -134,7 +134,16 @@ mod by_differences {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { general: Profile::default(), profiles: Vec::new(), devices: Vec::new(), tabs: vec![Tab::default()], active: 0, theme: Theme::default(), language: Language::default(), check_at_start: true }
+        Self {
+            general: Profile::default(),
+            profiles: Vec::new(),
+            devices: Vec::new(),
+            tabs: vec![Tab::default()],
+            active: 0,
+            theme: Theme::default(),
+            language: Language::default(),
+            check_at_start: true,
+        }
     }
 }
 
@@ -220,9 +229,11 @@ impl Settings {
         }
         let known = |name: &Option<String>| name.as_ref().is_some_and(|name| profiles.contains(name));
         let mut devices: Vec<String> = Vec::new();
-        self.devices.retain(|device| !devices.contains(&device.name) && {
-            devices.push(device.name.clone());
-            true
+        self.devices.retain(|device| {
+            !devices.contains(&device.name) && {
+                devices.push(device.name.clone());
+                true
+            }
         });
         for device in &mut self.devices {
             if !known(&device.profile) {
@@ -353,7 +364,11 @@ impl Settings {
     /// named device.
     pub fn users_of(&self, name: &str) -> (Vec<&str>, usize) {
         let devices = self.devices.iter().filter(|device| device.profile.as_deref() == Some(name)).map(|device| device.name.as_str()).collect();
-        let tabs = self.tabs.iter().filter(|tab| tab.device.as_deref().and_then(|device| self.find_device(device)).is_none() && tab.profile.as_deref() == Some(name)).count();
+        let tabs = self
+            .tabs
+            .iter()
+            .filter(|tab| tab.device.as_deref().and_then(|device| self.find_device(device)).is_none() && tab.profile.as_deref() == Some(name))
+            .count();
         (devices, tabs)
     }
 
@@ -509,13 +524,28 @@ enum Version {
 /// something to write there. A file with none of them, with the general profile or without, is of
 /// this one.
 fn version_of(value: &serde_json::Value) -> Version {
-    const SETTINGS: [&str; 14] =
-        ["presets", "local_echo", "escapes", "timestamps", "auto_scroll", "ansi_colors", "minimap", "scrollback", "font_size", "reconnect", "plot_prefix", "plot_points", "journal", "follow_usb"];
+    const SETTINGS: [&str; 14] = [
+        "presets",
+        "local_echo",
+        "escapes",
+        "timestamps",
+        "auto_scroll",
+        "ansi_colors",
+        "minimap",
+        "scrollback",
+        "font_size",
+        "reconnect",
+        "plot_prefix",
+        "plot_points",
+        "journal",
+        "follow_usb",
+    ];
     const TAB: [&str; 7] = ["link", "line_ending", "preset", "hex_view", "hex_input", "plot", "usb"];
     // An entry of "equipments", in the first form.
     const ENTRY: [&str; 1] = ["preset"];
     let holds = |item: &serde_json::Value, keys: &[&str]| keys.iter().any(|key| item.get(key).is_some());
-    let one_of = |list: &str, keys: &[&str]| value.get(list).and_then(serde_json::Value::as_array).is_some_and(|items| items.iter().any(|item| holds(item, keys)));
+    let one_of =
+        |list: &str, keys: &[&str]| value.get(list).and_then(serde_json::Value::as_array).is_some_and(|items| items.iter().any(|item| holds(item, keys)));
     if holds(value, &SETTINGS) || one_of("tabs", &TAB) || one_of("equipments", &ENTRY) {
         Version::First
     } else if holds(value, &["equipments"]) || one_of("tabs", &["equipment"]) {

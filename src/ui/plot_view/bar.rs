@@ -3,8 +3,8 @@
 
 use eframe::egui::{self, CornerRadius, RichText, Sense};
 
-use super::{Asked, Options, Span, View, icons, theme, widgets};
 use super::charts::{period, within};
+use super::{Asked, Options, Span, View, icons, theme, widgets};
 use crate::plot::{Plot, XAxis};
 
 /// The bar of the curves: their title and axis on the left, the part shown and the actions on the
@@ -44,10 +44,30 @@ pub(super) fn bar(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: Opti
             };
             let width = shown.1 - shown.0;
             let moves = [
-                (icons::CHEVRON_LEFT, t!("Plus tôt", "Earlier"), t!("Plus tôt : la vue recule d'une demi-largeur", "Earlier: the view goes back by half its width"), (shown.0 - width / 2.0, shown.1 - width / 2.0)),
-                (icons::CHEVRON_RIGHT, t!("Plus tard", "Later"), t!("Plus tard : la vue avance d'une demi-largeur", "Later: the view goes on by half its width"), (shown.0 + width / 2.0, shown.1 + width / 2.0)),
-                (icons::ZOOM_IN, t!("Rapprocher", "Closer"), t!("Rapprocher : la vue montre moitié moins, au même milieu", "Closer: the view shows half as much, around the same middle"), (shown.0 + width / 4.0, shown.1 - width / 4.0)),
-                (icons::ZOOM_OUT, t!("Éloigner", "Farther"), t!("Éloigner : la vue montre deux fois plus, dans la part choisie", "Farther: the view shows twice as much, within the part chosen"), (shown.0 - width / 2.0, shown.1 + width / 2.0)),
+                (
+                    icons::CHEVRON_LEFT,
+                    t!("Plus tôt", "Earlier"),
+                    t!("Plus tôt : la vue recule d'une demi-largeur", "Earlier: the view goes back by half its width"),
+                    (shown.0 - width / 2.0, shown.1 - width / 2.0),
+                ),
+                (
+                    icons::CHEVRON_RIGHT,
+                    t!("Plus tard", "Later"),
+                    t!("Plus tard : la vue avance d'une demi-largeur", "Later: the view goes on by half its width"),
+                    (shown.0 + width / 2.0, shown.1 + width / 2.0),
+                ),
+                (
+                    icons::ZOOM_IN,
+                    t!("Rapprocher", "Closer"),
+                    t!("Rapprocher : la vue montre moitié moins, au même milieu", "Closer: the view shows half as much, around the same middle"),
+                    (shown.0 + width / 4.0, shown.1 - width / 4.0),
+                ),
+                (
+                    icons::ZOOM_OUT,
+                    t!("Éloigner", "Farther"),
+                    t!("Éloigner : la vue montre deux fois plus, dans la part choisie", "Farther: the view shows twice as much, within the part chosen"),
+                    (shown.0 - width / 2.0, shown.1 + width / 2.0),
+                ),
             ];
             for (icon, label, hint, next) in moves {
                 if widgets::icon_button(ui, icon, label, hint, true).clicked() {
@@ -73,10 +93,15 @@ pub(super) fn bar(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: Opti
                 ui,
                 icons::ROWS,
                 t!("Haut ou bas", "Upper or lower"),
-                t!("Chaque courbe dans le graphique du haut ou du bas, chacun avec son échelle", "Each curve in the upper or the lower chart, each chart with its own scale"),
+                t!(
+                    "Chaque courbe dans le graphique du haut ou du bas, chacun avec son échelle",
+                    "Each curve in the upper or the lower chart, each chart with its own scale"
+                ),
                 !plot.is_empty(),
             );
-            if let Some(menu) = egui::Popup::menu(&places).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| places_menu(ui, plot, options, asked)) {
+            if let Some(menu) =
+                egui::Popup::menu(&places).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| places_menu(ui, plot, options, asked))
+            {
                 widgets::name(&menu.response, t!("Menu Haut ou bas", "Menu Upper or lower"));
             }
             let (icon, label, hint) = if options.paused {
@@ -85,7 +110,10 @@ pub(super) fn bar(ui: &mut egui::Ui, plot: &Plot, view: &mut View, options: Opti
                 (
                     icons::PAUSE,
                     t!("Pause", "Pause"),
-                    t!("Pause : plus de mesure ajoutée ; les courbes se zooment et se déplacent le long de l'axe horizontal", "Pause: no reading added; the curves can be zoomed and moved along the horizontal axis"),
+                    t!(
+                        "Pause : plus de mesure ajoutée ; les courbes se zooment et se déplacent le long de l'axe horizontal",
+                        "Pause: no reading added; the curves can be zoomed and moved along the horizontal axis"
+                    ),
                 )
             };
             if widgets::icon_button(ui, icon, label, hint, true).clicked() {

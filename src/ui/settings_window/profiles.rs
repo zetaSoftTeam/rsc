@@ -4,8 +4,10 @@
 
 use eframe::egui::{self, Align, Layout, RichText};
 
-use super::{CHANGE_PROFILE_WIDTH, CONTROL_HEIGHT, KEEP_WIDTH, NAME_WIDTH, Palette, SHORT, Section, Tone, Window, icons, link_words, name_problem, theme, widgets};
 use super::rows::{card, plain_row, problem_line};
+use super::{
+    CHANGE_PROFILE_WIDTH, CONTROL_HEIGHT, KEEP_WIDTH, NAME_WIDTH, Palette, SHORT, Section, Tone, Window, icons, link_words, name_problem, theme, widgets,
+};
 use crate::settings::{NamedProfile, Settings};
 
 /// What a card of a profile asks for, done once every card is drawn.
@@ -46,11 +48,13 @@ pub(super) fn profiles(ui: &mut egui::Ui, window: &mut Window, settings: &mut Se
     problem_line(ui, window.problem.as_deref());
     ui.add_space(8.0);
     if settings.profiles.is_empty() {
-        ui.label(RichText::new(t!(
-            "Aucun profil dans la bibliothèque pour l'instant : les ports et les appareils utilisent le profil général.",
-            "No profile in the library yet: the ports and the devices use the general profile."
-        ))
-        .color(muted));
+        ui.label(
+            RichText::new(t!(
+                "Aucun profil dans la bibliothèque pour l'instant : les ports et les appareils utilisent le profil général.",
+                "No profile in the library yet: the ports and the devices use the general profile."
+            ))
+            .color(muted),
+        );
     }
     for profile in &settings.profiles {
         if let Some(card_asked) = profile_card(ui, window, settings, profile) {
@@ -122,11 +126,19 @@ fn general_card(ui: &mut egui::Ui, settings: &Settings, asked: &mut Option<CardA
     card(ui, |ui| {
         ui.horizontal(|ui| {
             ui.label(RichText::new(t!("Général", "General")).strong());
-            ui.label(RichText::new(t!("par défaut : pour les ports et les appareils sans profil", "by default: for the ports and the devices without a profile")).color(muted));
+            ui.label(
+                RichText::new(t!("par défaut : pour les ports et les appareils sans profil", "by default: for the ports and the devices without a profile"))
+                    .color(muted),
+            );
         });
-        plain_row(ui, t!("Liaison", "Link"), t!("Comment le port est ouvert, et ce qui suit chaque ligne envoyée.", "How the port is opened, and what follows each line sent."), |ui| {
-            words_then_button(ui, &link_words(&settings.general), None, asked);
-        });
+        plain_row(
+            ui,
+            t!("Liaison", "Link"),
+            t!("Comment le port est ouvert, et ce qui suit chaque ligne envoyée.", "How the port is opened, and what follows each line sent."),
+            |ui| {
+                words_then_button(ui, &link_words(&settings.general), None, asked);
+            },
+        );
     });
 }
 
@@ -152,7 +164,10 @@ fn new_profile(ui: &mut egui::Ui, window: &mut Window, settings: &mut Settings) 
     plain_row(
         ui,
         t!("Nouveau profil", "New profile"),
-        t!("Une copie du profil général, sous ce nom. « Dupliquer », sur un autre profil, copie celui-là.", "A copy of the general profile, under this name. \"Duplicate\", on another profile, copies that one."),
+        t!(
+            "Une copie du profil général, sous ce nom. « Dupliquer », sur un autre profil, copie celui-là.",
+            "A copy of the general profile, under this name. \"Duplicate\", on another profile, copies that one."
+        ),
         |ui| {
             let make = t!("Créer le profil", "Create the profile");
             let field = (ui.available_width() - KEEP_WIDTH - ui.spacing().item_spacing.x).clamp(SHORT, NAME_WIDTH);
@@ -166,7 +181,9 @@ fn new_profile(ui: &mut egui::Ui, window: &mut Window, settings: &mut Settings) 
             widgets::name(&response, t!("Nom du nouveau profil", "Name of the new profile"));
             let enter = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
             let named = !window.profile_name.trim().is_empty();
-            let clicked = theme::primary_button(ui, make, KEEP_WIDTH, named).on_hover_text(t!("Une copie du profil général, à modifier ensuite", "A copy of the general profile, to be edited next")).clicked();
+            let clicked = theme::primary_button(ui, make, KEEP_WIDTH, named)
+                .on_hover_text(t!("Une copie du profil général, à modifier ensuite", "A copy of the general profile, to be edited next"))
+                .clicked();
             if (clicked || enter) && named {
                 match settings.add_profile(&window.profile_name, None) {
                     Ok(_) => {
@@ -206,11 +223,22 @@ fn profile_card(ui: &mut egui::Ui, window: &mut Window, settings: &Settings, pro
                 ui.label(RichText::new(&profile.name).strong());
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let hint = t!("Supprimer ce profil : ceux qui l'utilisent prennent le profil général", "Delete this profile: those that use it take the general profile");
+                let hint = t!(
+                    "Supprimer ce profil : ceux qui l'utilisent prennent le profil général",
+                    "Delete this profile: those that use it take the general profile"
+                );
                 if widgets::icon_button(ui, icons::TRASH, t!("Supprimer", "Delete"), hint, true).clicked() {
                     asked = Some(CardAsked::Delete(profile.name.clone()));
                 }
-                if widgets::icon_button(ui, icons::COPY, t!("Dupliquer", "Duplicate"), t!("Un nouveau profil, copie de celui-ci", "A new profile, a copy of this one"), true).clicked() {
+                if widgets::icon_button(
+                    ui,
+                    icons::COPY,
+                    t!("Dupliquer", "Duplicate"),
+                    t!("Un nouveau profil, copie de celui-ci", "A new profile, a copy of this one"),
+                    true,
+                )
+                .clicked()
+                {
                     asked = Some(CardAsked::Duplicate(profile.name.clone()));
                 }
                 if !renaming && widgets::icon_button(ui, icons::PENCIL, t!("Renommer", "Rename"), t!("Changer son nom", "Change its name"), true).clicked() {
@@ -218,16 +246,32 @@ fn profile_card(ui: &mut egui::Ui, window: &mut Window, settings: &Settings, pro
                 }
             });
         });
-        plain_row(ui, t!("Liaison", "Link"), t!("Comment le port est ouvert, et ce qui suit chaque ligne envoyée.", "How the port is opened, and what follows each line sent."), |ui| {
-            words_then_button(ui, &link_words(&profile.values), Some(&profile.name), &mut asked);
-        });
+        plain_row(
+            ui,
+            t!("Liaison", "Link"),
+            t!("Comment le port est ouvert, et ce qui suit chaque ligne envoyée.", "How the port is opened, and what follows each line sent."),
+            |ui| {
+                words_then_button(ui, &link_words(&profile.values), Some(&profile.name), &mut asked);
+            },
+        );
         let users = users_words(settings, &profile.name);
-        plain_row(ui, t!("Utilisation", "Use"), t!("Les appareils nommés qui ont ce profil, et les onglets sur un port sans appareil nommé.", "The named devices given this profile, and the tabs on a port without a named device."), |ui| {
-            ui.add(egui::Label::new(RichText::new(upper_first(&users)).color(palette.muted)).wrap());
-        });
+        plain_row(
+            ui,
+            t!("Utilisation", "Use"),
+            t!(
+                "Les appareils nommés qui ont ce profil, et les onglets sur un port sans appareil nommé.",
+                "The named devices given this profile, and the tabs on a port without a named device."
+            ),
+            |ui| {
+                ui.add(egui::Label::new(RichText::new(upper_first(&users)).color(palette.muted)).wrap());
+            },
+        );
         if window.deleting.as_deref() == Some(profile.name.as_str()) {
             let name = &profile.name;
-            let question = tr!("Supprimer « {name} » ? Il est {users} : ils prendront le profil général.", "Delete \"{name}\"? It is {users}: they will take the general profile.");
+            let question = tr!(
+                "Supprimer « {name} » ? Il est {users} : ils prendront le profil général.",
+                "Delete \"{name}\"? It is {users}: they will take the general profile."
+            );
             ui.label(RichText::new(question).color(palette.tone(Tone::Bad, dark)));
             ui.horizontal(|ui| {
                 if theme::primary_button(ui, t!("Supprimer", "Delete"), SHORT, true).clicked() {

@@ -273,7 +273,10 @@ fn elements(harness: &Harness<'_, App>) -> Vec<Element> {
                 return None;
             }
             let bounds = node.bounding_box()?;
-            let rect = Rect::from_min_max(Pos2::new(bounds.x0 as f32 / scale, bounds.y0 as f32 / scale), Pos2::new(bounds.x1 as f32 / scale, bounds.y1 as f32 / scale));
+            let rect = Rect::from_min_max(
+                Pos2::new(bounds.x0 as f32 / scale, bounds.y0 as f32 / scale),
+                Pos2::new(bounds.x1 as f32 / scale, bounds.y1 as f32 / scale),
+            );
             Some(Element {
                 id: node.locate().0,
                 role: node.role(),
@@ -312,7 +315,8 @@ fn label<'a>(all: &'a [Element], start: &str) -> &'a Element {
 /// on as many rows as it needs, not cut short by « … » (WCAG 1.4.4).
 fn whole(harness: &Harness<'_, App>, element: &Element) -> bool {
     let font = egui::FontId::proportional(14.0);
-    let (width, row) = harness.ctx.fonts_mut(|fonts| (fonts.layout_no_wrap(element.value.clone(), font.clone(), Color32::WHITE).size().x, fonts.row_height(&font)));
+    let (width, row) =
+        harness.ctx.fonts_mut(|fonts| (fonts.layout_no_wrap(element.value.clone(), font.clone(), Color32::WHITE).size().x, fonts.row_height(&font)));
     let rows = (width / element.rect.width().max(1.0)).ceil();
     element.rect.width() + 1.0 >= width || element.rect.height() + 1.0 >= rows * row
 }

@@ -5,9 +5,9 @@ use std::time::{Duration, Instant};
 
 use egui_plot::{GridInput, PlotMemory};
 
-use super::*;
 use super::charts::{padded, within};
 use super::marks::{GRID_LEAST, MARK_GAP, MARK_HIDDEN, mark_of, number, vertical_label, vertical_marks, vertical_steps};
+use super::*;
 use crate::console::{Console, at};
 
 /// At any scale, the vertical step is 1, 2 or 5 times a power of ten, its marks stand
@@ -25,7 +25,10 @@ fn the_vertical_step_is_1_2_or_5_and_keeps_its_marks_apart() {
             let smaller = step / if (times - 5.0).abs() < 1e-6 { 2.5 } else { 2.0 };
             assert!(smaller / per_point < gap, "a step of {step} at {per_point} a point, where {smaller} would do");
             let every = step / fine;
-            assert!((every - every.round()).abs() < 1e-6 && fine / per_point < f64::from(MARK_HIDDEN), "finer lines of {fine} under a step of {step}: no mark between two marks");
+            assert!(
+                (every - every.round()).abs() < 1e-6 && fine / per_point < f64::from(MARK_HIDDEN),
+                "finer lines of {fine} under a step of {step}: no mark between two marks"
+            );
         }
     }
     let marked = |bounds: (f64, f64), per_point: f64| {

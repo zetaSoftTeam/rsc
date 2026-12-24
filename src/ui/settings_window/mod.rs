@@ -17,8 +17,8 @@ use super::files;
 use super::icons::{self, Icon};
 use super::theme::{self, CONTROL_HEIGHT, Palette, Tone};
 use super::top;
-use super::widgets;
 use super::updates::Updates;
+use super::widgets;
 use crate::ports::PortInfo;
 use crate::settings::{NameError, Profile, Settings};
 use application::{about, look};
@@ -105,7 +105,10 @@ impl Section {
 
     fn hint(self) -> &'static str {
         match self {
-            Section::Link => t!("Comment le port est ouvert. Une liaison ouverte avec ce profil est rouverte aussitôt.", "How the port is opened. A link open with this profile is opened again at once."),
+            Section::Link => t!(
+                "Comment le port est ouvert. Une liaison ouverte avec ce profil est rouverte aussitôt.",
+                "How the port is opened. A link open with this profile is opened again at once."
+            ),
             Section::Console => t!("Ce que la console montre et garde.", "What the console shows and keeps."),
             Section::Curves => t!(
                 "Une ligne faite seulement de valeurs devient des points : « 21.5 40 » ou « temp=21.5 hum=40 ».",
@@ -125,8 +128,13 @@ impl Section {
                 "Un appareil USB que vous nommez : RSC le reconnaît sur n'importe quel port et lui donne son profil.",
                 "A USB device you name: RSC recognises it on any port and gives it its profile."
             ),
-            Section::Look => t!("Commune à tous les profils : le thème et la langue de la fenêtre.", "Common to every profile: the window's theme and language."),
-            Section::About => t!("RSC, sa version, qui le fait, sa licence, et celles des composants dont il est fait.", "RSC, its version, who makes it, its licence, and those of the components it is made of."),
+            Section::Look => {
+                t!("Commune à tous les profils : le thème et la langue de la fenêtre.", "Common to every profile: the window's theme and language.")
+            }
+            Section::About => t!(
+                "RSC, sa version, qui le fait, sa licence, et celles des composants dont il est fait.",
+                "RSC, its version, who makes it, its licence, and those of the components it is made of."
+            ),
         }
     }
 }
@@ -200,7 +208,15 @@ pub(super) fn name_problem(error: NameError) -> String {
 
 /// Shows the window over the tab `active`, with the ports of the machine, the file the settings are
 /// kept in, and the check for updates: false once it is closed.
-pub fn show(ctx: &egui::Context, window: &mut Window, settings: &mut Settings, active: usize, ports: &[PortInfo], path: Option<&Path>, updates: &mut Updates) -> bool {
+pub fn show(
+    ctx: &egui::Context,
+    window: &mut Window,
+    settings: &mut Settings,
+    active: usize,
+    ports: &[PortInfo],
+    path: Option<&Path>,
+    updates: &mut Updates,
+) -> bool {
     let mut close = false;
     if window.profile.as_deref().is_some_and(|name| settings.find_profile(name).is_none()) {
         window.profile = None;
@@ -229,7 +245,9 @@ pub fn show(ctx: &egui::Context, window: &mut Window, settings: &mut Settings, a
             let palette = Palette::of(ui.visuals().dark_mode);
             // No stroke of their own: a rectangle's square corners would cross the window's rounded
             // ones. The panels draw their separating line themselves.
-            egui::Panel::top("settings-header").frame(egui::Frame::new().inner_margin(Margin { left: 18, right: 16, top: 12, bottom: 10 })).show(ui, |ui| header(ui, window, settings, &mut close));
+            egui::Panel::top("settings-header")
+                .frame(egui::Frame::new().inner_margin(Margin { left: 18, right: 16, top: 12, bottom: 10 }))
+                .show(ui, |ui| header(ui, window, settings, &mut close));
             // The footer's room is taken first, for the content to end above it; the footer is
             // filled last, for Tab to reach "Close" after the content (WCAG 2.4.3).
             let footer = egui::Panel::bottom("settings-footer").exact_size(CONTROL_HEIGHT + 20.0).frame(egui::Frame::new()).show(ui, |_| ()).response.rect;
@@ -258,8 +276,10 @@ pub fn show(ctx: &egui::Context, window: &mut Window, settings: &mut Settings, a
                 ui.label(RichText::new(format!("RSC {}", env!("CARGO_PKG_VERSION"))).weak());
                 if let Some(path) = path {
                     let shown = path.display().to_string();
-                    ui.add(egui::Label::new(RichText::new(tr!("· gardés dans {shown}", "· saved in {shown}")).weak()).truncate())
-                        .on_hover_text(tr!("Le fichier des réglages, écrit à chaque changement :\n{shown}", "The settings file, written at each change:\n{shown}"));
+                    ui.add(egui::Label::new(RichText::new(tr!("· gardés dans {shown}", "· saved in {shown}")).weak()).truncate()).on_hover_text(tr!(
+                        "Le fichier des réglages, écrit à chaque changement :\n{shown}",
+                        "The settings file, written at each change:\n{shown}"
+                    ));
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if theme::primary_button(ui, t!("Fermer", "Close"), SHORT, true).clicked() {
@@ -273,7 +293,9 @@ pub fn show(ctx: &egui::Context, window: &mut Window, settings: &mut Settings, a
     // given up, for the next Tab to come into them.
     if let Some(shown) = &shown {
         ctx.memory_mut(|memory| memory.set_modal_layer(shown.response.layer_id));
-        if let Some(behind) = ctx.memory(|memory| memory.focused()).and_then(|id| ctx.read_response(id)).filter(|focused| focused.layer_id.order == egui::Order::Background) {
+        if let Some(behind) =
+            ctx.memory(|memory| memory.focused()).and_then(|id| ctx.read_response(id)).filter(|focused| focused.layer_id.order == egui::Order::Background)
+        {
             ctx.memory_mut(|memory| memory.surrender_focus(behind.id));
         }
     }
@@ -308,7 +330,14 @@ fn header(ui: &mut egui::Ui, window: &mut Window, settings: &Settings, close: &m
             .labelled_by(changing.id)
             .on_hover_text(t!("Le profil que les sections Liaison à Journal modifient", "The profile the sections Link to Log edit"));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if widgets::bare_icon_button(ui, icons::X, t!("Fermer les réglages", "Close the settings"), t!("Fermer les réglages ; tout est déjà gardé", "Close the settings; everything is already saved")).clicked() {
+            if widgets::bare_icon_button(
+                ui,
+                icons::X,
+                t!("Fermer les réglages", "Close the settings"),
+                t!("Fermer les réglages ; tout est déjà gardé", "Close the settings; everything is already saved"),
+            )
+            .clicked()
+            {
                 *close = true;
             }
         });
@@ -316,7 +345,10 @@ fn header(ui: &mut egui::Ui, window: &mut Window, settings: &Settings, close: &m
     let meaning = match window.profile.as_deref().filter(|name| settings.find_profile(name).is_some()) {
         Some(name) => {
             let users = users_words(settings, name);
-            tr!("« {name} », {users}. Un réglage changé ici change ce profil seulement.", "\"{name}\", {users}. A setting changed here changes this profile only.")
+            tr!(
+                "« {name} », {users}. Un réglage changé ici change ce profil seulement.",
+                "\"{name}\", {users}. A setting changed here changes this profile only."
+            )
         }
         None => t!(
             "Le profil général : les choix par défaut, pour les ports et les appareils qui n'ont pas de profil de la bibliothèque.",

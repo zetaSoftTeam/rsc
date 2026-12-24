@@ -56,13 +56,20 @@ fn is_test(name: &str) -> bool {
 
 /// The files longer than `budget` lines.
 fn too_long(files: &[File], budget: usize) -> Vec<String> {
-    files.iter().map(|(name, text)| (name, text.lines().count())).filter(|(_, lines)| *lines > budget).map(|(name, lines)| format!("{name}: {lines} lines, over {budget}")).collect()
+    files
+        .iter()
+        .map(|(name, text)| (name, text.lines().count()))
+        .filter(|(_, lines)| *lines > budget)
+        .map(|(name, lines)| format!("{name}: {lines} lines, over {budget}"))
+        .collect()
 }
 
 /// The top-level modules of `src/`, each with those its code names as `crate::module`. A comment
 /// names nothing, nor do the tests: they may use any module.
 fn dependencies(files: &[File]) -> BTreeMap<String, BTreeSet<String>> {
-    let module = |name: &str| name.strip_prefix("src/").and_then(|path| path.split(['/', '.']).next()).filter(|module| !["lib", "main"].contains(module)).map(str::to_owned);
+    let module = |name: &str| {
+        name.strip_prefix("src/").and_then(|path| path.split(['/', '.']).next()).filter(|module| !["lib", "main"].contains(module)).map(str::to_owned)
+    };
     let mut found: BTreeMap<String, BTreeSet<String>> = files.iter().filter_map(|(name, _)| Some((module(name)?, BTreeSet::new()))).collect();
     let known: BTreeSet<String> = found.keys().cloned().collect();
     for (name, text) in files.iter().filter(|(name, _)| !is_test(name)) {
@@ -174,10 +181,19 @@ fn file(name: &str, text: &str) -> File {
 fn code_spoilt_on_purpose_is_found_out() {
     assert_eq!(too_long(&[file("src/a.rs", "x\nx\nx\n"), file("src/b.rs", "x\nx\n")], 2), ["src/a.rs: 3 lines, over 2"]);
 
-    let cycle = [file("src/a.rs", "use crate::b::B;"), file("src/b/mod.rs", "fn f() { crate::c::g() }"), file("src/c.rs", "use crate::a;"), file("src/d.rs", "use crate::a;")];
+    let cycle = [
+        file("src/a.rs", "use crate::b::B;"),
+        file("src/b/mod.rs", "fn f() { crate::c::g() }"),
+        file("src/c.rs", "use crate::a;"),
+        file("src/d.rs", "use crate::a;"),
+    ];
     assert_eq!(in_a_cycle(&dependencies(&cycle)), ["a", "b", "c"]);
     // Neither a comment nor a test makes a dependency.
-    let named_only = [file("src/a.rs", "use crate::b;"), file("src/b.rs", "// crate::a\n\n#[cfg(test)]\nmod tests {\n    use crate::a;\n}"), file("src/b/tests.rs", "use crate::a;")];
+    let named_only = [
+        file("src/a.rs", "use crate::b;"),
+        file("src/b.rs", "// crate::a\n\n#[cfg(test)]\nmod tests {\n    use crate::a;\n}"),
+        file("src/b/tests.rs", "use crate::a;"),
+    ];
     assert_eq!(in_a_cycle(&dependencies(&named_only)), Vec::<String>::new());
 
     let block = "a();\nb();\nc();\n\n// a comment\nd();\ne();\nf();\n";

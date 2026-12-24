@@ -113,7 +113,10 @@ fn a_double_click_takes_a_word_of_the_screen() {
     // A frame every sixtieth of a second, as on a screen: by default the harness's clock moves a
     // quarter of a second a frame, and two clicks are never within a double click's delay.
     let fake_link = fake.clone();
-    let mut harness = Harness::builder().with_size(egui::vec2(1100.0, 720.0)).with_step_dt(1.0 / 60.0).build_eframe(move |cc| App::new(&cc.egui_ctx, Some(path.clone()), Machine::of(fake_link.clone()), clock));
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(1100.0, 720.0))
+        .with_step_dt(1.0 / 60.0)
+        .build_eframe(move |cc| App::new(&cc.egui_ctx, Some(path.clone()), Machine::of(fake_link.clone()), clock));
     harness.get_by_label("Connecter").click();
     until(&mut harness, "connected", |app| app.sessions[0].is_open());
     fake.device_sends(b"ls /dev/ttyUSB0 -l");
@@ -154,7 +157,8 @@ fn the_lines_and_corners_have_their_glyph_in_the_console_s_font() {
     // The double lines and the blocks of other menus, written as codes: the test of the window's
     // text reads this file.
     let others = "\u{2550}\u{2551}\u{2554}\u{2557}\u{255a}\u{255d}\u{2580}\u{2584}\u{2588}\u{2591}\u{2593}";
-    let missing: String = crate::terminal::LINE_DRAWING.iter().map(|&c| terminal_view::drawn_as(c)).chain(others.chars()).filter(|&c| face.glyph_id(c).0 == 0).collect();
+    let missing: String =
+        crate::terminal::LINE_DRAWING.iter().map(|&c| terminal_view::drawn_as(c)).chain(others.chars()).filter(|&c| face.glyph_id(c).0 == 0).collect();
     assert!(missing.is_empty(), "the console's font lacks {missing}");
     // Ten of the set are drawn as another character, the lines and corners as themselves.
     let replaced = crate::terminal::LINE_DRAWING.iter().filter(|&&c| terminal_view::drawn_as(c) != c).count();

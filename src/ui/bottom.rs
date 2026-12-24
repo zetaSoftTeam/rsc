@@ -3,14 +3,14 @@
 
 use eframe::egui::{self, Align, Key, Layout, Modifiers, TextStyle};
 
-use crate::console::Time;
-use crate::settings::LineEnding;
 use super::icons;
 use super::middle::shortcuts_line;
 use super::settings_window;
 use super::theme::{self, CONTROL_HEIGHT, Palette, Tone};
 use super::widgets;
 use super::{App, Display};
+use crate::console::Time;
+use crate::settings::LineEnding;
 
 pub(super) const ACTION_WIDTH: f32 = 140.0;
 const ENDING_WIDTH: f32 = 96.0;
@@ -37,7 +37,13 @@ impl App {
         if ui.ctx().memory(|memory| memory.has_focus(id)) {
             let (up, down) = ui.ctx().input_mut(|input| (input.consume_key(Modifiers::NONE, Key::ArrowUp), input.consume_key(Modifiers::NONE, Key::ArrowDown)));
             let session = &mut self.sessions[i];
-            let line = if up { session.history.older(&session.input).map(str::to_owned) } else if down { session.history.newer().map(str::to_owned) } else { None };
+            let line = if up {
+                session.history.older(&session.input).map(str::to_owned)
+            } else if down {
+                session.history.newer().map(str::to_owned)
+            } else {
+                None
+            };
             if let Some(line) = line {
                 session.input = line;
                 if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id) {
@@ -56,7 +62,11 @@ impl App {
             ui.label(if profile.hex_input { t!("Octets", "Bytes") } else { t!("Ligne", "Line") });
             let field_width = (ui.available_width() - HEX_INPUT_WIDTH - ENDING_WIDTH - ACTION_WIDTH - 3.0 * spacing).max(120.0);
             let session = &mut self.sessions[i];
-            let hint = if profile.hex_input { t!("Octets, par exemple 48 65 6C", "Bytes, for instance 48 65 6C") } else { t!("Ligne à envoyer, puis Entrée", "Line to send, then Enter") };
+            let hint = if profile.hex_input {
+                t!("Octets, par exemple 48 65 6C", "Bytes, for instance 48 65 6C")
+            } else {
+                t!("Ligne à envoyer, puis Entrée", "Line to send, then Enter")
+            };
             let response = ui.add(
                 egui::TextEdit::singleline(&mut session.input)
                     .id(id)
@@ -80,7 +90,12 @@ impl App {
             ui.allocate_ui_with_layout(egui::vec2(HEX_INPUT_WIDTH, CONTROL_HEIGHT), Layout::left_to_right(Align::Center), |ui| {
                 // Its whole width, so that the send button ends where the connect button does.
                 ui.set_min_width(HEX_INPUT_WIDTH);
-                widgets::switch(ui, &mut profile.hex_input, t!("Saisie hex", "Hex input"), t!("La ligne est lue comme des octets : 48 65 6C, 0x48…", "The line is read as bytes: 48 65 6C, 0x48…"));
+                widgets::switch(
+                    ui,
+                    &mut profile.hex_input,
+                    t!("Saisie hex", "Hex input"),
+                    t!("La ligne est lue comme des octets : 48 65 6C, 0x48…", "The line is read as bytes: 48 65 6C, 0x48…"),
+                );
             });
             ui.add_enabled_ui(!profile.hex_input, |ui| {
                 let list = egui::ComboBox::from_id_salt(("ending", i)).width(ENDING_WIDTH).selected_text(ending_label(profile.line_ending)).show_ui(ui, |ui| {
@@ -94,7 +109,10 @@ impl App {
             .on_hover_text(t!("Ce qui suit chaque ligne envoyée", "What follows each line sent"));
             let something = !(profile.hex_input && session.input.trim().is_empty());
             if theme::primary_button(ui, t!("Envoyer", "Send"), ACTION_WIDTH, session.is_open() && something)
-                .on_hover_text(t!("Envoyer la ligne (Entrée) ; les flèches reprennent les précédentes", "Send the line (Enter); the arrows bring back the previous ones"))
+                .on_hover_text(t!(
+                    "Envoyer la ligne (Entrée) ; les flèches reprennent les précédentes",
+                    "Send the line (Enter); the arrows bring back the previous ones"
+                ))
                 .on_disabled_hover_text(t!("Il faut un port ouvert", "A port must be open"))
                 .clicked()
             {
@@ -119,7 +137,15 @@ impl App {
         let plot_on = self.settings.profile_of(i).plot;
         let dark = ui.visuals().dark_mode;
         ui.horizontal(|ui| {
-            if widgets::icon_button(ui, icons::SETTINGS, t!("Réglages", "Settings"), t!("Réglages : profils, appareils, liaison, console…", "Settings: profiles, devices, link, console…"), true).clicked() {
+            if widgets::icon_button(
+                ui,
+                icons::SETTINGS,
+                t!("Réglages", "Settings"),
+                t!("Réglages : profils, appareils, liaison, console…", "Settings: profiles, devices, link, console…"),
+                true,
+            )
+            .clicked()
+            {
                 self.window = Some(settings_window::Window::for_tab(&self.settings, i));
             }
             let copy_hint = if in_terminal {
@@ -130,14 +156,25 @@ impl App {
             if widgets::icon_button(ui, icons::COPY, t!("Copier", "Copy"), copy_hint, !empty).clicked() {
                 self.copy(ctx, i);
             }
-            if widgets::icon_button(ui, icons::UPLOAD, t!("Exporter la console", "Export the console"), t!("Exporter la console dans un fichier", "Export the console to a file"), !console_empty).clicked() {
+            if widgets::icon_button(
+                ui,
+                icons::UPLOAD,
+                t!("Exporter la console", "Export the console"),
+                t!("Exporter la console dans un fichier", "Export the console to a file"),
+                !console_empty,
+            )
+            .clicked()
+            {
                 self.save_console(i, now);
             }
             let journal = self.sessions[i].journal.is_some();
             let (name, hint) = if journal {
                 (t!("Arrêter le journal", "Stop the log"), t!("Arrêter le journal en cours", "Stop the running log"))
             } else {
-                (t!("Démarrer le journal", "Start a log"), t!("Écrire tout ce qui arrive dans un fichier, au fil de l'eau", "Write everything that arrives to a file, as it goes"))
+                (
+                    t!("Démarrer le journal", "Start a log"),
+                    t!("Écrire tout ce qui arrive dans un fichier, au fil de l'eau", "Write everything that arrives to a file, as it goes"),
+                )
             };
             let response = widgets::icon_button(ui, icons::FILE_TEXT, name, hint, true);
             if journal {
@@ -161,7 +198,10 @@ impl App {
                 self.send_file(i);
             }
             let clear_hint = if in_terminal {
-                t!("Effacer l'écran du terminal ; la console en mode ligne et le journal ne sont pas touchés", "Clear the terminal's screen; the line console and the log are not touched")
+                t!(
+                    "Effacer l'écran du terminal ; la console en mode ligne et le journal ne sont pas touchés",
+                    "Clear the terminal's screen; the line console and the log are not touched"
+                )
             } else {
                 t!("Effacer la console ; le journal n'est pas touché", "Clear the console; the log is not touched")
             };
@@ -192,7 +232,10 @@ impl App {
                         ui,
                         &mut shown,
                         &[(Display::Console, console), (Display::Curves, t!("Courbes", "Plot")), (Display::Both, t!("Les deux", "Both"))],
-                        t!("Ce que montre le milieu de la fenêtre : la console, les courbes, ou les deux l'une au-dessus de l'autre", "What the middle of the window shows: the console, the plot, or both, the plot under the console"),
+                        t!(
+                            "Ce que montre le milieu de la fenêtre : la console, les courbes, ou les deux l'une au-dessus de l'autre",
+                            "What the middle of the window shows: the console, the plot, or both, the plot under the console"
+                        ),
                         |option| option != Display::Both || room,
                         t!("Trop bas pour les deux : agrandir la fenêtre", "Too short for both: make the window taller"),
                     );

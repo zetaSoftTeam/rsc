@@ -1,8 +1,8 @@
 //! The tests of the terminal mode: text cut between two reads, the screen and its history, the
 //! answers, the set of lines and corners, the keys, the modes, the selection, the size.
 
-use super::*;
 use super::line_drawing::drawn;
+use super::*;
 
 /// The rows of the screen as text, blanks at their end left out.
 fn rows(terminal: &Terminal) -> Vec<String> {

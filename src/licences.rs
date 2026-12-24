@@ -142,7 +142,12 @@ mod tests {
         for component in &notices.components {
             assert!(!component.texts.is_empty(), "{}: no text", component.label());
             assert!(component.texts.iter().all(|&index| index < notices.texts.len()), "{}: a text past the end", component.label());
-            assert!(!component.systems.is_empty() && component.systems.iter().all(|system| SYSTEMS.contains(&system.as_str())), "{}: {:?}", component.label(), component.systems);
+            assert!(
+                !component.systems.is_empty() && component.systems.iter().all(|system| SYSTEMS.contains(&system.as_str())),
+                "{}: {:?}",
+                component.label(),
+                component.systems
+            );
             assert!(component.source.starts_with("https://"), "{}: {}", component.label(), component.source);
         }
         for system in SYSTEMS {
@@ -159,7 +164,9 @@ mod tests {
         assert!(serialport.source.starts_with("https://crates.io/crates/serialport/"));
         // Its package brings the short notice only: the licence's whole text goes with it.
         let mpl = texts_of(notices, "serialport");
-        assert!(mpl.contains("This Source Code Form is subject to the terms of the Mozilla Public License") && mpl.contains("Mozilla Public License Version 2.0"));
+        assert!(
+            mpl.contains("This Source Code Form is subject to the terms of the Mozilla Public License") && mpl.contains("Mozilla Public License Version 2.0")
+        );
         // The fonts of the window: OFL and Ubuntu Font.
         let fonts = texts_of(notices, "epaint_default_fonts");
         assert!(fonts.contains("SIL OPEN FONT LICENSE") && fonts.contains("UBUNTU FONT LICENCE"), "the fonts' licences");

@@ -26,9 +26,13 @@ const LONGEST_MESSAGE: usize = 120;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
     /// No newer version than this one: `latest` is the one published.
-    UpToDate { latest: String },
+    UpToDate {
+        latest: String,
+    },
     /// `latest` is newer than this one.
-    Newer { latest: String },
+    Newer {
+        latest: String,
+    },
     Failed(Failure),
 }
 
@@ -59,10 +63,11 @@ pub fn check(current: &str) -> Outcome {
         .user_agent(concat!("RSC/", env!("CARGO_PKG_VERSION")))
         .build()
         .into();
-    let asked = agent.get(LATEST).header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28").call().and_then(|mut response| {
-        let status = response.status().as_u16();
-        Ok((status, response.body_mut().with_config().limit(LARGEST).read_to_string()?))
-    });
+    let asked =
+        agent.get(LATEST).header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28").call().and_then(|mut response| {
+            let status = response.status().as_u16();
+            Ok((status, response.body_mut().with_config().limit(LARGEST).read_to_string()?))
+        });
     match asked {
         Ok((status, body)) => read(status, &body, current),
         Err(ureq::Error::Timeout(_)) => Outcome::Failed(Failure::Timeout),

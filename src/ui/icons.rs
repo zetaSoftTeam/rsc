@@ -55,8 +55,34 @@ pub const ZOOM_OUT: Icon = Icon { name: "zoom-out", glyph: '\u{e1b7}' };
 /// Every icon the window uses.
 #[cfg(test)]
 pub const ALL: [Icon; 28] = [
-    ARROW_UP, CHART_LINE, CHEVRON_LEFT, CHEVRON_RIGHT, COPY, CPU, ERASER, FILE_INPUT, FILE_TEXT, INFO, PALETTE, PAUSE, PENCIL, PLAY, PLUG, PLUS, REFRESH,
-    ROWS, SEND, SETTINGS, SLIDERS, TAG, TERMINAL, TRASH, UPLOAD, X, ZOOM_IN, ZOOM_OUT,
+    ARROW_UP,
+    CHART_LINE,
+    CHEVRON_LEFT,
+    CHEVRON_RIGHT,
+    COPY,
+    CPU,
+    ERASER,
+    FILE_INPUT,
+    FILE_TEXT,
+    INFO,
+    PALETTE,
+    PAUSE,
+    PENCIL,
+    PLAY,
+    PLUG,
+    PLUS,
+    REFRESH,
+    ROWS,
+    SEND,
+    SETTINGS,
+    SLIDERS,
+    TAG,
+    TERMINAL,
+    TRASH,
+    UPLOAD,
+    X,
+    ZOOM_IN,
+    ZOOM_OUT,
 ];
 
 /// The font of the icons, beside egui's own.

@@ -67,7 +67,8 @@ fn a_drag_selects_and_copy_takes_the_selection() {
     assert_eq!(app.sessions[0].view.selected_text(&app.sessions[0].console, Shown::default()).as_deref(), Some("line\nsecond"));
     harness.event(egui::Event::Copy);
     harness.step();
-    let copied = harness.output().platform_output.commands.iter().any(|command| matches!(command, egui::OutputCommand::CopyText(text) if text == "line\nsecond"));
+    let copied =
+        harness.output().platform_output.commands.iter().any(|command| matches!(command, egui::OutputCommand::CopyText(text) if text == "line\nsecond"));
     assert!(copied, "{:?}", harness.output().platform_output.commands);
 }
 
@@ -128,7 +129,9 @@ fn on_measures(name: &str) -> (FakePorts, Harness<'static, App>) {
     harness.get_by_label("Connecter").click();
     until(&mut harness, "connected", |app| app.sessions[0].is_open());
     fake.device_sends(b"temp=21 pression=1018\r\ntemp=22 pression=1016\r\n");
-    until(&mut harness, "curves", |app| app.sessions[0].plot.curves().iter().all(|curve| curve.points().len() == 2) && app.sessions[0].plot.curves().len() == 2);
+    until(&mut harness, "curves", |app| {
+        app.sessions[0].plot.curves().iter().all(|curve| curve.points().len() == 2) && app.sessions[0].plot.curves().len() == 2
+    });
     harness.run();
     (fake, harness)
 }

@@ -30,7 +30,11 @@ fn a_file_with_presets_and_device_profiles_is_taken_in() {
     let (settings, loaded) = Settings::load(&path);
     assert_eq!(loaded, Loaded::Converted(beside(&path, "old")));
     let general = &settings.general;
-    assert_eq!((general.baud_rate, general.parity, general.line_ending, general.hex_view), (57_600, Parity::Even, LineEnding::CrLf, true), "the bare tab in front gives the link");
+    assert_eq!(
+        (general.baud_rate, general.parity, general.line_ending, general.hex_view),
+        (57_600, Parity::Even, LineEnding::CrLf, true),
+        "the bare tab in front gives the link"
+    );
     assert_eq!((general.timestamps, general.font_size, general.plot_prefix.as_str()), (true, 9.5, "PLOT"), "the common settings");
     assert_eq!((general.journal_folder.as_str(), general.journal_on_connect, general.journal_timestamps), ("C:\\journaux", true, false));
     // Each device: a profile of its name, with its preset's values, given to it.
@@ -114,7 +118,12 @@ fn a_file_whose_device_profiles_are_called_equipments_is_taken_in_whole() {
     assert_eq!(
         settings.devices,
         [
-            Device { name: "Carte A1".into(), usb: UsbId { vid: 4292, pid: 60000, serial: Some("0A1B".into()) }, last_port: "COM23".into(), profile: Some("Carte A1".into()) },
+            Device {
+                name: "Carte A1".into(),
+                usb: UsbId { vid: 4292, pid: 60000, serial: Some("0A1B".into()) },
+                last_port: "COM23".into(),
+                profile: Some("Carte A1".into())
+            },
             Device { name: "Balise".into(), usb: UsbId { vid: 1659, pid: 8963, serial: None }, last_port: "COM7".into(), profile: None },
         ]
     );
@@ -127,6 +136,8 @@ fn a_file_whose_device_profiles_are_called_equipments_is_taken_in_whole() {
     // Written again in this version's form, and read as such.
     settings.save(&path).unwrap();
     let text = fs::read_to_string(&path).unwrap();
+    // Not formatted: what checks the files of earlier versions stays as it was written.
+    #[rustfmt::skip]
     assert!(text.contains("\"profiles\"") && text.contains("\"devices\"") && text.contains("\"device\"") && !text.contains("equipment") && !text.contains("device_profile"), "{text}");
     assert_eq!(Settings::load(&path), (settings, Loaded::Read));
     fs::remove_dir_all(folder).expect("the test's folder removed");
@@ -151,7 +162,9 @@ fn a_real_file_keeps_every_tab_s_values() {
     assert_eq!(settings.general, general, "the general profile");
     let old = before.get("equipments").or_else(|| before.get("device_profiles")).and_then(serde_json::Value::as_array).cloned().unwrap_or_default();
     let changes = |name: &str| {
-        old.iter().find(|entry| entry["name"] == name).map(|entry| entry.get("overrides").map_or_else(Overrides::default, |own| serde_json::from_value(own.clone()).expect("what it changed")))
+        old.iter()
+            .find(|entry| entry["name"] == name)
+            .map(|entry| entry.get("overrides").map_or_else(Overrides::default, |own| serde_json::from_value(own.clone()).expect("what it changed")))
     };
     let tabs = before["tabs"].as_array().expect("tabs");
     assert_eq!(settings.tabs.len(), tabs.len());
@@ -165,7 +178,10 @@ fn a_real_file_keeps_every_tab_s_values() {
     for entry in &old {
         let name = entry["name"].as_str().expect("a name");
         let device = settings.find_device(name).expect("the device");
-        assert_eq!((serde_json::to_value(&device.usb).unwrap(), device.last_port.as_str()), (entry["usb"].clone(), entry["last_port"].as_str().unwrap_or_default()));
+        assert_eq!(
+            (serde_json::to_value(&device.usb).unwrap(), device.last_port.as_str()),
+            (entry["usb"].clone(), entry["last_port"].as_str().unwrap_or_default())
+        );
         assert_eq!(settings.profile(device.profile.as_deref()), general.with(&changes(name).unwrap_or_default()), "{name}'s values");
     }
     eprintln!(
@@ -217,11 +233,18 @@ fn the_file_of_the_first_version_is_taken_in() {
     assert_eq!(loaded, Loaded::Converted(beside(&path, "old")));
     assert_eq!(settings.devices.len(), 1, "a preset with a device is that device");
     let device = &settings.devices[0];
-    assert_eq!((device.name.as_str(), device.usb.clone(), device.last_port.as_str(), device.profile.as_deref()), ("Carte Nano", board("A1"), "COM23", Some("Carte Nano")));
+    assert_eq!(
+        (device.name.as_str(), device.usb.clone(), device.last_port.as_str(), device.profile.as_deref()),
+        ("Carte Nano", board("A1"), "COM23", Some("Carte Nano"))
+    );
     let values = &settings.find_profile("Carte Nano").unwrap().values;
     assert_eq!((values.baud_rate, values.dtr, values.line_ending), (9600, false, LineEnding::Cr));
     assert_eq!(settings.tabs[0].device.as_deref(), Some("Carte Nano"));
-    assert_eq!((settings.tabs[1].device.clone(), settings.general.baud_rate, settings.general.timestamps), (None, 4800, true), "the first bare tab gives the link");
+    assert_eq!(
+        (settings.tabs[1].device.clone(), settings.general.baud_rate, settings.general.timestamps),
+        (None, 4800, true),
+        "the first bare tab gives the link"
+    );
     fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 
@@ -249,7 +272,11 @@ fn a_file_of_device_profiles_is_taken_in_with_the_same_values() {
     assert_eq!((carte.baud_rate, carte.line_ending, carte.font_size, carte.timestamps), (921_600, LineEnding::CrLf, 11.0, true));
     assert_eq!((settings.profile_of(1), settings.profile_of(2)), (settings.general.clone(), settings.general.clone()));
     assert_eq!(settings.tabs.iter().map(|tab| tab.device.as_deref()).collect::<Vec<_>>(), [Some("Carte n°3"), Some("Balise"), None]);
-    assert_eq!(settings.devices.iter().map(|device| device.profile.as_deref()).collect::<Vec<_>>(), [Some("Carte n°3"), None], "a device given the profile of its name; one that changed nothing, the general one");
+    assert_eq!(
+        settings.devices.iter().map(|device| device.profile.as_deref()).collect::<Vec<_>>(),
+        [Some("Carte n°3"), None],
+        "a device given the profile of its name; one that changed nothing, the general one"
+    );
     assert_eq!(settings.profiles.iter().map(|profile| profile.name.as_str()).collect::<Vec<_>>(), ["Carte n°3"]);
     assert_eq!(settings.active, 2);
     // From now on a profile keeps its values when the general one changes; a device on the general

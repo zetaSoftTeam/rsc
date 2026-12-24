@@ -2,6 +2,8 @@
 //! once; a settings window. Every port is owned by a thread of its own (`link`): the window never
 //! waits for a device.
 
+#[cfg(test)]
+mod audit;
 mod bottom;
 mod console_view;
 mod files;
@@ -16,25 +18,23 @@ mod theme;
 mod top;
 mod updates;
 mod widgets;
-#[cfg(test)]
-mod audit;
 
 use std::path::PathBuf;
 use std::time::Instant;
 
 use eframe::egui::{self, CornerRadius, Key, Margin, Modifiers, Stroke};
 
-use console_view::ConsoleView;
 use crate::console::{Console, Shown, Time};
 use crate::i18n;
 use crate::journal::Journal;
 use crate::link::{Event, Link, PortWatch, Ports};
-use crate::update::{self, Failure, Outcome};
 use crate::plot::Plot;
 use crate::ports::PortInfo;
 use crate::send::History;
 use crate::settings::{Aside, Language, LinkSettings, Loaded, Settings};
 use crate::terminal::Terminal;
+use crate::update::{self, Failure, Outcome};
+use console_view::ConsoleView;
 use middle::{PLOT_SHARE, shortcuts_height, shortcuts_text};
 use session::RETRY_EVERY;
 use terminal_view::TerminalView;
@@ -124,11 +124,20 @@ fn waking(ctx: &egui::Context) -> Wake {
 enum State {
     Closed,
     /// Asked of the thread; `again` when the port was lost and is back.
-    Opening { port: String, again: bool },
+    Opening {
+        port: String,
+        again: bool,
+    },
     /// Open on `port` with `link`: a change of either opens it again.
-    Open { port: String, link: LinkSettings },
+    Open {
+        port: String,
+        link: LinkSettings,
+    },
     /// Lost: opened again as soon as it is back.
-    Waiting { port: String, tried: Option<Instant> },
+    Waiting {
+        port: String,
+        tried: Option<Instant>,
+    },
 }
 
 /// A tab's port as it runs: what the settings do not keep.
@@ -266,7 +275,8 @@ impl App {
         }
         // A file of an earlier version, or in another form than this version writes (the general
         // profile in full), is written again at once.
-        let rewrite = matches!(loaded, Loaded::Converted(_)) || (loaded == Loaded::Read && path.as_deref().is_some_and(|path| settings.written_otherwise(path)));
+        let rewrite =
+            matches!(loaded, Loaded::Converted(_)) || (loaded == Loaded::Read && path.as_deref().is_some_and(|path| settings.written_otherwise(path)));
         let saved = if rewrite { Settings { tabs: Vec::new(), ..Settings::default() } } else { settings.clone() };
         let mut app = Self {
             saved,
@@ -427,7 +437,9 @@ impl App {
     /// the focus on, out of the terminal's screen too, which keeps Tab for the device: a device
     /// cannot tell Ctrl+Tab from Tab. Before any widget, for the move to start from the focused one.
     fn keys_for_the_focus(&mut self, ctx: &egui::Context) {
-        let (tab, pointer) = ctx.input(|input| (input.events.iter().any(|event| matches!(event, egui::Event::Key { key: Key::Tab, pressed: true, .. })), input.pointer.any_pressed()));
+        let (tab, pointer) = ctx.input(|input| {
+            (input.events.iter().any(|event| matches!(event, egui::Event::Key { key: Key::Tab, pressed: true, .. })), input.pointer.any_pressed())
+        });
         if tab {
             self.keyboard = true;
         } else if pointer {

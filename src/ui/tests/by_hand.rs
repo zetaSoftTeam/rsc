@@ -15,7 +15,15 @@ fn figures(values: &[f64]) -> String {
         let (low, high) = (place.floor() as usize, place.ceil() as usize);
         sorted[low] + (sorted[high] - sorted[low]) * (place - low as f64)
     };
-    format!("median {:.3}, quartiles {:.3} to {:.3}, least {:.3}, most {:.3} ({} runs)", at(0.5), at(0.25), at(0.75), sorted[0], sorted[sorted.len() - 1], sorted.len())
+    format!(
+        "median {:.3}, quartiles {:.3} to {:.3}, least {:.3}, most {:.3} ({} runs)",
+        at(0.5),
+        at(0.25),
+        at(0.75),
+        sorted[0],
+        sorted[sorted.len() - 1],
+        sorted.len()
+    )
 }
 
 /// The time of a frame of the window, measured in the harness: egui's pass of the application,
@@ -106,7 +114,14 @@ fn measure_frames() {
     let (rows, cols) = harness.state().sessions[0].terminal.as_ref().expect("the screen").size();
     let written = screen(harness.state()).lines().filter(|row| !row.is_empty()).count();
     assert!(written + 1 >= usize::from(rows), "the check: a full screen, {written} rows written of {rows}");
-    timed_frames(&mut harness, &format!("terminal {cols}x{rows}"), runs, &journal, |app, piece| drop(app.sessions[0].terminal.as_mut().expect("the screen").receive(piece)), &mut csv);
+    timed_frames(
+        &mut harness,
+        &format!("terminal {cols}x{rows}"),
+        runs,
+        &journal,
+        |app, piece| drop(app.sessions[0].terminal.as_mut().expect("the screen").receive(piece)),
+        &mut csv,
+    );
     fs::write(folder.join("frames.csv"), csv).unwrap();
 }
 
@@ -126,7 +141,12 @@ fn capture_settings(theme: settings::Theme) -> Settings {
     });
     settings.add_profile("GPS 9600", None).unwrap();
     settings.set_profile(Some("GPS 9600"), Profile { baud_rate: 9600, ..settings.general.clone() });
-    settings.devices.push(settings::Device { name: "Balise GPS".into(), usb: UsbId { vid: 0x067b, pid: 0x2303, serial: None }, last_port: "COM7".into(), profile: Some("GPS 9600".into()) });
+    settings.devices.push(settings::Device {
+        name: "Balise GPS".into(),
+        usb: UsbId { vid: 0x067b, pid: 0x2303, serial: None },
+        last_port: "COM7".into(),
+        profile: Some("GPS 9600".into()),
+    });
     settings
 }
 
@@ -144,7 +164,11 @@ fn captures() {
         let fake = FakePorts::default();
         fake.0.lock().unwrap().listed = vec![
             PortInfo { name: "COM23".into(), description: "CP2102N USB to UART Bridge Controller".into(), usb: Some(board()) },
-            PortInfo { name: "COM4".into(), description: "USB Serial Device".into(), usb: Some(UsbId { vid: 0x0403, pid: 0x6001, serial: Some("FT77".into()) }) },
+            PortInfo {
+                name: "COM4".into(),
+                description: "USB Serial Device".into(),
+                usb: Some(UsbId { vid: 0x0403, pid: 0x6001, serial: Some("FT77".into()) }),
+            },
         ];
         let path = test_settings(&format!("capture-{name}"));
         capture_settings(theme).save(&path).unwrap();
@@ -359,9 +383,11 @@ fn readme_screenshots() {
         let path = test_settings(&format!("screenshot-{name}"));
         settings.save(&path).unwrap();
         let link = fake.clone();
-        let mut harness = Harness::builder().wgpu().with_size(egui::vec2(1100.0, height)).with_pixels_per_point(2.0).build_eframe(move |cc| {
-            App::new(&cc.egui_ctx, Some(path.clone()), Machine::of(link.clone()), clock)
-        });
+        let mut harness = Harness::builder()
+            .wgpu()
+            .with_size(egui::vec2(1100.0, height))
+            .with_pixels_per_point(2.0)
+            .build_eframe(move |cc| App::new(&cc.egui_ctx, Some(path.clone()), Machine::of(link.clone()), clock));
         harness.get_by_label("Connect").click();
         until(&mut harness, "connected", |app| app.sessions[0].is_open());
         (harness, fake)

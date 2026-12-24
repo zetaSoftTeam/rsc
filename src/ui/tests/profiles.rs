@@ -356,7 +356,10 @@ fn the_profiles_section_makes_duplicates_renames_and_deletes_a_profile() {
     harness.run();
     let app = harness.state();
     assert_eq!(names(&harness), ["Rapide"]);
-    assert_eq!((app.settings.find_device("Sonde").map(|device| device.profile.clone()), app.settings.profile_of(0)), (Some(None), app.settings.general.clone()));
+    assert_eq!(
+        (app.settings.find_device("Sonde").map(|device| device.profile.clone()), app.settings.profile_of(0)),
+        (Some(None), app.settings.general.clone())
+    );
 }
 
 #[test]
@@ -375,7 +378,10 @@ fn the_devices_section_gives_a_profile_renames_and_forgets_a_device() {
     harness.run();
     harness.get_by_label("Lent").click();
     harness.run();
-    assert_eq!((harness.state().settings.profile_name_of(0), harness.state().settings.find_device("Sonde").and_then(|device| device.profile.clone())), (Some("Lent"), Some("Lent".to_owned())));
+    assert_eq!(
+        (harness.state().settings.profile_name_of(0), harness.state().settings.find_device("Sonde").and_then(|device| device.profile.clone())),
+        (Some("Lent"), Some("Lent".to_owned()))
+    );
     // Renamed: its tab follows it.
     if let Some(window) = &mut harness.state_mut().window {
         window.renaming_device = Some(("Sonde".into(), "Sonde n°2".into()));

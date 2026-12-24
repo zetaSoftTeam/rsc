@@ -58,11 +58,7 @@ fn ansi_colours_are_kept_as_spans_and_leave_the_text() {
     let console = received(&[b"\x1b[0;32mI (312) boot: ok\x1b[0m\n\x1b[1;31mE fail\x1b[0m plain\n"]);
     assert_eq!(texts(&console), ["I (312) boot: ok", "E fail plain"]);
     assert_eq!(console.lines()[0].spans(), [Span { start: 0, color: Color::Ansi(2) }]);
-    assert_eq!(
-        console.lines()[1].spans(),
-        [Span { start: 0, color: Color::Ansi(9) }, Span { start: 6, color: Color::Default }],
-        "bold red is bright red"
-    );
+    assert_eq!(console.lines()[1].spans(), [Span { start: 0, color: Color::Ansi(9) }, Span { start: 6, color: Color::Default }], "bold red is bright red");
 }
 
 #[test]
@@ -78,11 +74,7 @@ fn an_escape_sequence_cut_between_two_reads_still_counts() {
     for cut in 1..bytes.len() {
         let console = received(&[&bytes[..cut], &bytes[cut..]]);
         assert_eq!(texts(&console), ["abc"], "cut at {cut}");
-        assert_eq!(
-            console.lines()[0].spans(),
-            [Span { start: 1, color: Color::Ansi(2) }, Span { start: 2, color: Color::Default }],
-            "cut at {cut}"
-        );
+        assert_eq!(console.lines()[0].spans(), [Span { start: 1, color: Color::Ansi(2) }, Span { start: 2, color: Color::Default }], "cut at {cut}");
     }
 }
 

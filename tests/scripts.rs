@@ -53,10 +53,13 @@ fn the_scripts() -> Vec<(PathBuf, String)> {
     let root = root();
     let mut found = Vec::new();
     scripts(&root, true, &mut found);
-    found.into_iter().map(|path| {
-        let name = path.strip_prefix(&root).unwrap_or(&path).to_string_lossy().into_owned();
-        (path, name)
-    }).collect()
+    found
+        .into_iter()
+        .map(|path| {
+            let name = path.strip_prefix(&root).unwrap_or(&path).to_string_lossy().into_owned();
+            (path, name)
+        })
+        .collect()
 }
 
 #[test]
@@ -81,7 +84,10 @@ fn scripts_in_scripts_reach_the_build_through_the_parent() {
         let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         let text = fs::read_to_string(&path).unwrap_or_else(|error| panic!("{name}: {error}"));
         match path.extension().and_then(|extension| extension.to_str()) {
-            Some("sh") => assert!(text.contains("root=$(cd \"$(dirname \"$0\")/..\" && pwd)") && text.contains("$root/build/"), "{name}: build/ in the parent of its folder"),
+            Some("sh") => assert!(
+                text.contains("root=$(cd \"$(dirname \"$0\")/..\" && pwd)") && text.contains("$root/build/"),
+                "{name}: build/ in the parent of its folder"
+            ),
             Some("ps1") => {
                 let paths: Vec<&str> = text.match_indices(JOINED).map(|(at, _)| text[at + JOINED.len()..].lines().next().unwrap_or_default()).collect();
                 assert!(!paths.is_empty(), "{name}: its paths taken from its folder");

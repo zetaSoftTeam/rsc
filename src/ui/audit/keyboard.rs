@@ -98,7 +98,8 @@ fn walk(harness: &mut Harness<'static, App>, screen: &str, order: &mut String, m
 #[ignore = "a measure of accessibility, run by hand on a machine with a GPU"]
 fn keyboard() {
     let folder = folder();
-    let mut order = String::from("screen;step;role;name;x;y;width;height;pixels changed;pixels changed at 3:1 or more;largest gap;hidden under the settings window\n");
+    let mut order =
+        String::from("screen;step;role;name;x;y;width;height;pixels changed;pixels changed at 3:1 or more;largest gap;hidden under the settings window\n");
     let mut missed = String::from("screen;role;name\n");
     for theme in [Theme::Light, Theme::Dark] {
         for screen in [Screen::Line, Screen::Curves, Screen::Terminal, Screen::Settings(Section::Link)] {
@@ -112,7 +113,13 @@ fn keyboard() {
     let mut cases = String::from("case;key;result\n");
     // The terminal's screen keeps Tab, the arrows and Escape for the device: does a key leave it?
     let (mut harness, fake) = open(Screen::Terminal, Theme::Light, WINDOW, 1.0, false);
-    let keys = [("Tab", Modifiers::NONE, Key::Tab), ("Shift+Tab", Modifiers::SHIFT, Key::Tab), ("Escape", Modifiers::NONE, Key::Escape), ("Ctrl+Tab", Modifiers::CTRL, Key::Tab), ("F6", Modifiers::NONE, Key::F6)];
+    let keys = [
+        ("Tab", Modifiers::NONE, Key::Tab),
+        ("Shift+Tab", Modifiers::SHIFT, Key::Tab),
+        ("Escape", Modifiers::NONE, Key::Escape),
+        ("Ctrl+Tab", Modifiers::CTRL, Key::Tab),
+        ("F6", Modifiers::NONE, Key::F6),
+    ];
     for (name, modifiers, key) in keys {
         harness.get_by_label("Écran du terminal").click();
         harness.run();
@@ -126,7 +133,12 @@ fn keyboard() {
         }
         let still = elements(&harness).iter().any(|element| element.focused && element.name == "Écran du terminal");
         let bytes = fake.written()[sent..].to_vec();
-        writeln!(cases, "leave the terminal's screen;{name};{}; sent to the device: {bytes:02X?}", if still { "the focus stays on the screen" } else { "the focus leaves the screen" }).unwrap();
+        writeln!(
+            cases,
+            "leave the terminal's screen;{name};{}; sent to the device: {bytes:02X?}",
+            if still { "the focus stays on the screen" } else { "the focus leaves the screen" }
+        )
+        .unwrap();
     }
     // The separation of the console and the curves: reached, named, moved by keys?
     let (mut harness, _fake) = open(Screen::Curves, Theme::Light, WINDOW, 1.0, false);
@@ -134,7 +146,15 @@ fn keyboard() {
     match split {
         None => writeln!(cases, "separation of the console and the plot;·;not in the tree, or without focus").unwrap(),
         Some(split) => {
-            writeln!(cases, "separation of the console and the plot;·;in the tree: role {:?}, name \"{}\", {:.0}×{:.0}", split.role, split.name, split.rect.width(), split.rect.height()).unwrap();
+            writeln!(
+                cases,
+                "separation of the console and the plot;·;in the tree: role {:?}, name \"{}\", {:.0}×{:.0}",
+                split.role,
+                split.name,
+                split.rect.width(),
+                split.rect.height()
+            )
+            .unwrap();
             let id = split.id;
             for key in [Key::ArrowUp, Key::ArrowDown, Key::PageUp, Key::PageDown] {
                 harness.get_by(move |node| node.locate().0 == id).focus();
@@ -144,7 +164,12 @@ fn keyboard() {
                 harness.key_press(key);
                 harness.run();
                 let after = harness.state().sessions[0].plot_share;
-                writeln!(cases, "separation of the console and the plot;{key:?};focus taken: {}; share of the plot {before:.3} then {after:.3}", if focused { "yes" } else { "no" }).unwrap();
+                writeln!(
+                    cases,
+                    "separation of the console and the plot;{key:?};focus taken: {}; share of the plot {before:.3} then {after:.3}",
+                    if focused { "yes" } else { "no" }
+                )
+                .unwrap();
             }
         }
     }
@@ -304,7 +329,11 @@ fn the_settings_opened_at_the_keyboard_take_the_next_tab() {
     let (_, inside) = settings_window(&harness).expect("Enter opens the settings");
     harness.key_press(Key::Tab);
     harness.run();
-    assert!(focused(&harness).is_some_and(|element| inside.contains(&element.id)), "Tab goes into the settings, not to {:?}", focused(&harness).map(|element| element.called()));
+    assert!(
+        focused(&harness).is_some_and(|element| inside.contains(&element.id)),
+        "Tab goes into the settings, not to {:?}",
+        focused(&harness).map(|element| element.called())
+    );
 }
 
 /// Tab goes left to right along a row, and the settings' "Close" comes after their sections.
@@ -316,7 +345,13 @@ fn tab_follows_the_reading_order() {
         for pair in met.windows(2) {
             let (a, b) = (&pair[0], &pair[1]);
             if (a.rect.center().y - b.rect.center().y).abs() < 4.0 {
-                assert!(b.rect.center().x > a.rect.center().x, "{}: « {} » before « {} », on the same row, to its right", screen.name(), a.called(), b.called());
+                assert!(
+                    b.rect.center().x > a.rect.center().x,
+                    "{}: « {} » before « {} », on the same row, to its right",
+                    screen.name(),
+                    a.called(),
+                    b.called()
+                );
             }
         }
         if matches!(screen, Screen::Settings(_)) {

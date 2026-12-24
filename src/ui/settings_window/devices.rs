@@ -3,8 +3,8 @@
 
 use eframe::egui::{self, Align, Layout, RichText};
 
-use super::{CONTROL_HEIGHT, KEEP_WIDTH, NAME_WIDTH, PROFILE_WIDTH, Palette, SHORT, Tone, Window, icons, name_problem, theme, widgets};
 use super::rows::{card, plain_row, problem_line};
+use super::{CONTROL_HEIGHT, KEEP_WIDTH, NAME_WIDTH, PROFILE_WIDTH, Palette, SHORT, Tone, Window, icons, name_problem, theme, widgets};
 use crate::ports::PortInfo;
 use crate::settings::{Device, Settings};
 
@@ -135,7 +135,10 @@ fn device_card(ui: &mut egui::Ui, window: &mut Window, device: &Device, profiles
                 ui.label(RichText::new(state).color(palette.muted));
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let hint = t!("Oublier cet appareil : ses onglets restent sur leur port, avec le profil général", "Forget this device: its tabs stay on their port, with the general profile");
+                let hint = t!(
+                    "Oublier cet appareil : ses onglets restent sur leur port, avec le profil général",
+                    "Forget this device: its tabs stay on their port, with the general profile"
+                );
                 if widgets::icon_button(ui, icons::TRASH, t!("Oublier", "Forget"), hint, true).clicked() {
                     asked = Some(CardAsked::Forget(device.name.clone()));
                 }
@@ -144,10 +147,18 @@ fn device_card(ui: &mut egui::Ui, window: &mut Window, device: &Device, profiles
                 }
             });
         });
-        plain_row(ui, "USB", t!("Ce qui reconnaît l'appareil : fabricant, produit, numéro de série.", "What identifies the device: maker, product, serial number."), |ui| {
-            ui.label(RichText::new(device.usb.label()).monospace());
-        });
-        let hint = t!("Le profil que RSC prend pour cet appareil, sur tout port. Général : les choix par défaut.", "The profile RSC takes for this device, on any port. General: the default choices.");
+        plain_row(
+            ui,
+            "USB",
+            t!("Ce qui reconnaît l'appareil : fabricant, produit, numéro de série.", "What identifies the device: maker, product, serial number."),
+            |ui| {
+                ui.label(RichText::new(device.usb.label()).monospace());
+            },
+        );
+        let hint = t!(
+            "Le profil que RSC prend pour cet appareil, sur tout port. Général : les choix par défaut.",
+            "The profile RSC takes for this device, on any port. General: the default choices."
+        );
         plain_row(ui, t!("Profil", "Profile"), hint, |ui| {
             let general = t!("Général", "General");
             let mut chosen = device.profile.clone();

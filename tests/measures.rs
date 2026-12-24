@@ -113,7 +113,15 @@ fn summary(values: &[f64]) -> String {
         let (low, high) = (place.floor() as usize, place.ceil() as usize);
         sorted[low] + (sorted[high] - sorted[low]) * (place - low as f64)
     };
-    format!("median {:.1}, quartiles {:.1} to {:.1}, least {:.1}, most {:.1} ({} runs)", at(0.5), at(0.25), at(0.75), sorted[0], sorted[sorted.len() - 1], sorted.len())
+    format!(
+        "median {:.1}, quartiles {:.1} to {:.1}, least {:.1}, most {:.1} ({} runs)",
+        at(0.5),
+        at(0.25),
+        at(0.75),
+        sorted[0],
+        sorted[sorted.len() - 1],
+        sorted.len()
+    )
 }
 
 /// Times `run` RUNS times after a warm-up, a run ending its series past RUN_BOUND: the seconds of
@@ -268,7 +276,13 @@ fn the_terminal_draws_faster_than_the_fastest_link() {
             start.elapsed()
         });
         for (run, took) in times.iter().enumerate() {
-            csv += &format!("{what};{run};{};{};{};{}\n", u8::from(run == 0), bytes.len(), decimal(took.as_secs_f64(), 6), decimal(bytes.len() as f64 / took.as_secs_f64(), 0));
+            csv += &format!(
+                "{what};{run};{};{};{};{}\n",
+                u8::from(run == 0),
+                bytes.len(),
+                decimal(took.as_secs_f64(), 6),
+                decimal(bytes.len() as f64 / took.as_secs_f64(), 0)
+            );
         }
         let rates: Vec<f64> = times.iter().skip(1).map(|took| bytes.len() as f64 / took.as_secs_f64() / 1e6).collect();
         let speeds: Vec<f64> = rates.iter().map(|rate| rate * 1e6 / BYTES_PER_S_921600).collect();
@@ -331,7 +345,13 @@ fn the_curves_read_measures_faster_than_the_fastest_link() {
     });
     let mut csv = String::from("run;warmup;lines;bytes;seconds;lines_per_s\n");
     for (run, took) in times.iter().enumerate() {
-        csv += &format!("{run};{};{lines};{};{};{}\n", u8::from(run == 0), bytes.len(), decimal(took.as_secs_f64(), 6), decimal(lines as f64 / took.as_secs_f64(), 0));
+        csv += &format!(
+            "{run};{};{lines};{};{};{}\n",
+            u8::from(run == 0),
+            bytes.len(),
+            decimal(took.as_secs_f64(), 6),
+            decimal(lines as f64 / took.as_secs_f64(), 0)
+        );
     }
     fs::write(folder().join("curves.csv"), csv).expect("curves.csv");
     let rates: Vec<f64> = times.iter().skip(1).map(|took| lines as f64 / took.as_secs_f64() / 1e3).collect();

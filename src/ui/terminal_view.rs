@@ -87,7 +87,8 @@ impl Style {
 
     fn job(self, text: String, font: &FontId) -> LayoutJob {
         let underline = if self.underline { Stroke::new(1.0_f32, self.fg) } else { Stroke::NONE };
-        let mut job = LayoutJob::single_section(text, TextFormat { font_id: font.clone(), color: self.fg, underline, italics: self.italic, ..TextFormat::default() });
+        let mut job =
+            LayoutJob::single_section(text, TextFormat { font_id: font.clone(), color: self.fg, underline, italics: self.italic, ..TextFormat::default() });
         job.wrap.max_width = f32::INFINITY;
         job
     }
@@ -244,7 +245,9 @@ impl TerminalView {
             }
             if response.has_focus() {
                 // Tab, the arrows and Escape go to the device, not to the next widget.
-                ui.memory_mut(|memory| memory.set_focus_lock_filter(response.id, egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: true }));
+                ui.memory_mut(|memory| {
+                    memory.set_focus_lock_filter(response.id, egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: true })
+                });
                 self.keys(ui, terminal, &mut asked);
             }
             self.wheel(ui, &response, terminal, row_height);

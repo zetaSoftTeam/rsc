@@ -269,9 +269,8 @@ fn a_real_device_opens_with_the_profile_of_its_tab() {
     let source = settings_path().expect("a settings file");
     let path = test_settings("real-device");
     fs::copy(&source, &path).unwrap_or_else(|error| panic!("{}: {error}", source.display()));
-    let mut harness = Harness::builder()
-        .with_size(egui::vec2(1100.0, 720.0))
-        .build_eframe(move |cc| App::new(&cc.egui_ctx, Some(path.clone()), Machine::system(), now));
+    let mut harness =
+        Harness::builder().with_size(egui::vec2(1100.0, 720.0)).build_eframe(move |cc| App::new(&cc.egui_ctx, Some(path.clone()), Machine::system(), now));
     until(&mut harness, "ports listed", |app| app.ports.iter().any(|known| known.name == port));
     let (i, wanted) = {
         let app = harness.state();

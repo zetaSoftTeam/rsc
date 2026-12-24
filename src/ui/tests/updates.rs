@@ -16,7 +16,13 @@ const SIGN: &str = "RSC 0.2.1 est disponible : ouvrir la page de la version";
 
 /// The window on `settings` and `fake`, at `size`, its checks for updates answered by `answer`:
 /// with the number of checks asked.
-fn checked(fake: &FakePorts, settings: Settings, test: &str, size: egui::Vec2, answer: impl Fn() -> Outcome + Send + Sync + 'static) -> (Harness<'static, App>, Arc<AtomicUsize>) {
+fn checked(
+    fake: &FakePorts,
+    settings: Settings,
+    test: &str,
+    size: egui::Vec2,
+    answer: impl Fn() -> Outcome + Send + Sync + 'static,
+) -> (Harness<'static, App>, Arc<AtomicUsize>) {
     let asked = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&asked);
     let machine = Machine::of(fake.clone()).checking(move || {
@@ -46,7 +52,8 @@ fn window_logo<'a>(harness: &'a Harness<'static, App>) -> egui_kittest::Node<'a>
 
 #[test]
 fn the_check_at_start_asks_once_and_shows_the_sign_of_a_newer_version() {
-    let (mut harness, asked) = checked(&FakePorts::default(), Settings::default(), "update-at-start", start_size(), || Outcome::Newer { latest: "0.2.1".into() });
+    let (mut harness, asked) =
+        checked(&FakePorts::default(), Settings::default(), "update-at-start", start_size(), || Outcome::Newer { latest: "0.2.1".into() });
     until_answered(&mut harness);
     for _ in 0..20 {
         harness.step();
@@ -198,13 +205,18 @@ fn the_sign_keeps_the_left_of_the_logo_down_to_the_least_size() {
 #[test]
 fn a_failure_s_detail_is_on_a_line_of_its_own() {
     let settings = Settings { check_at_start: false, ..Settings::default() };
-    let (mut harness, _) = checked(&FakePorts::default(), settings, "update-detail", start_size(), || Outcome::Failed(Failure::Unreachable("dns failed".into())));
+    let (mut harness, _) =
+        checked(&FakePorts::default(), settings, "update-detail", start_size(), || Outcome::Failed(Failure::Unreachable("dns failed".into())));
     harness.state_mut().window = Some(settings_window::Window::at(Section::About, None));
     harness.run();
     harness.get_by_label("Vérifier les mises à jour").click();
     harness.run();
     until_the_update_says(&mut harness, "Vérification impossible : GitHub injoignable.");
-    let state = harness.query_all_by_label("Vérification impossible : GitHub injoignable.").find(|node| node.accesskit_node().role() == egui::accesskit::Role::Status).expect("the state").rect();
+    let state = harness
+        .query_all_by_label("Vérification impossible : GitHub injoignable.")
+        .find(|node| node.accesskit_node().role() == egui::accesskit::Role::Status)
+        .expect("the state")
+        .rect();
     let detail = harness.get_by_label("Détail technique : dns failed").rect();
     assert!(detail.top() >= state.bottom(), "under the state: {detail:?}, {state:?}");
 }

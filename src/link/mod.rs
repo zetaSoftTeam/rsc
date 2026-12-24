@@ -16,8 +16,8 @@ use std::time::Duration;
 
 use crate::ports::PortInfo;
 use crate::settings::LinkSettings;
-pub use watch::PortWatch;
 use system::System;
+pub use watch::PortWatch;
 use worker::Worker;
 
 /// How long a read waits for the device before the commands are looked at again.
@@ -42,7 +42,10 @@ pub trait Ports: Send + 'static {
 
 #[derive(Debug)]
 pub enum Command {
-    Open { port: String, link: LinkSettings },
+    Open {
+        port: String,
+        link: LinkSettings,
+    },
     Close,
     /// Bytes written at once: a line, a key, an answer to the device's question.
     Send(Vec<u8>),
@@ -53,16 +56,28 @@ pub enum Command {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Event {
-    Opened { port: String, link: LinkSettings },
+    Opened {
+        port: String,
+        link: LinkSettings,
+    },
     /// The port could not be opened: why, in the system's words.
-    Refused { port: String, error: String },
+    Refused {
+        port: String,
+        error: String,
+    },
     Data(Vec<u8>),
     /// The port is closed: as asked, or lost, and then why.
     Closed(Option<String>),
     /// The file going out: `sent` bytes of `total`, told at each tenth; at its end, all of them.
-    FileProgress { sent: usize, total: usize },
+    FileProgress {
+        sent: usize,
+        total: usize,
+    },
     /// The file stopped after `sent` bytes of `total`: its port closed, or another was opened.
-    FileStopped { sent: usize, total: usize },
+    FileStopped {
+        sent: usize,
+        total: usize,
+    },
 }
 
 /// The window's end of the thread.
