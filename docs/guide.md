@@ -47,7 +47,7 @@ The hexadecimal view shows the bytes received as they are, line endings and ANSI
 
 ## The terminal mode
 
-The **Terminal** switch of the state bar (or Settings, Console, **Terminal mode**) replaces the console by the device's screen, as a terminal draws it: cursor, erasing, scrolling regions, the alternate screen of vi and less, 16 and 256 colours, direct colours, frames. It is a setting of the profile: a profile can open straight in the terminal.
+The **Terminal** switch of the status line (or Settings, Console, **Terminal mode**) replaces the console by the device's screen, as a terminal draws it: cursor, erasing, scrolling regions, the alternate screen of vi and less, 16 and 256 colours, direct colours, frames. It is a setting of the profile: a profile can open straight in the terminal.
 
 - **The keyboard goes to the device**, key by key, as xterm sends it: Enter gives CR, Backspace DEL; the arrows, Home, End, Insert, Delete, Page Up and Down, F1 to F12; Ctrl+letter the control character; Alt an ESC before. Tab, the arrows and Escape stay with the device. RSC does not echo what is typed: the device sends it back.
 - **Leaving the screen with the keyboard**: Ctrl+Tab goes to the next control, Ctrl+Shift+Tab to the previous one, sending nothing. A serial device cannot tell Ctrl+Tab from Tab: it loses nothing. The line of shortcuts goes on two rows when the window is narrow.
@@ -98,7 +98,7 @@ The application's sections, the same whatever the profile:
   - Each card says whether the device is plugged in, its USB identity, and gives its profile in a list (**General** or a profile of the library).
   - It can be renamed, or forgotten (its tabs stay on its last port, with the general profile).
 - **Appearance**: the system's theme (followed when it changes), light or dark; French or English. Common to all profiles.
-- **About**: RSC's version, who makes it (zetaSoft: its logo and its name open https://zetasoft.fr/ in your browser), **Check for updates** and the switch **Check for updates at start** (see [Security](#security)), where its source is, and the licences of the components it is made of (see [Dependencies and licences](development.md#dependencies-and-licences)), which **Find** filters.
+- **About**: RSC's version, who makes it (zetaSoft: its logo and its name open https://zetasoft.fr/ in your browser), **Check for updates** and the switch **Check for updates at start** (see [Security](#security)), where its source is, and the licences of the components it is made of (see [Dependencies and licences](development.md#dependencies-and-licences)), which **Search** filters.
 
 The general profile by default: 115200 baud, 8 bits, no parity, 1 stop bit, no flow control, DTR and RTS on, line ending LF, echo, colours, minimap, reconnection on. A named device is always followed by its USB identity: it is not a setting.
 
