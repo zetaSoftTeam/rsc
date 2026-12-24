@@ -174,28 +174,29 @@ fn key_of(key: egui::Key, modifiers: Modifiers) -> Option<Key> {
         K::Delete => Key::Delete,
         K::PageUp => Key::PageUp,
         K::PageDown => Key::PageDown,
-        K::F1 => Key::F(1),
-        K::F2 => Key::F(2),
-        K::F3 => Key::F(3),
-        K::F4 => Key::F(4),
-        K::F5 => Key::F(5),
-        K::F6 => Key::F(6),
-        K::F7 => Key::F(7),
-        K::F8 => Key::F(8),
-        K::F9 => Key::F(9),
-        K::F10 => Key::F(10),
-        K::F11 => Key::F(11),
-        K::F12 => Key::F(12),
-        K::Space if modifiers.ctrl || modifiers.alt => Key::Char(' '),
-        key if modifiers.ctrl || modifiers.alt => {
-            let mut symbol = key.symbol_or_name().chars();
-            match (symbol.next(), symbol.next()) {
-                (Some(c), None) => Key::Char(c.to_ascii_lowercase()),
-                _ => return None,
-            }
-        }
-        _ => return None,
+        key => match FUNCTION_KEYS.iter().zip(1..).find(|(known, _)| **known == key) {
+            Some((_, n)) => Key::F(n),
+            None if modifiers.ctrl || modifiers.alt => Key::Char(character_of(key)?),
+            None => return None,
+        },
     })
+}
+
+const FUNCTION_KEYS: [egui::Key; 12] = {
+    use egui::Key as K;
+    [K::F1, K::F2, K::F3, K::F4, K::F5, K::F6, K::F7, K::F8, K::F9, K::F10, K::F11, K::F12]
+};
+
+/// The character a key bears, a letter in lower case; none for a key with a name.
+fn character_of(key: egui::Key) -> Option<char> {
+    if key == egui::Key::Space {
+        return Some(' ');
+    }
+    let mut symbol = key.symbol_or_name().chars();
+    match (symbol.next(), symbol.next()) {
+        (Some(c), None) => Some(c.to_ascii_lowercase()),
+        _ => None,
+    }
 }
 
 impl TerminalView {
@@ -421,6 +422,20 @@ impl TerminalView {
                 }
             }
         }
+        self.paint_selection(painter, grid, cols);
+        for (corner, job) in texts {
+            let galley = painter.layout_job(job);
+            painter.galley(corner, galley, theme::CONSOLE_TEXT);
+        }
+        for (cell, arms, color) in lines {
+            draw_arms(painter, cell, arms, color);
+        }
+        if cursor && !screen.hide_cursor() && terminal.scrolled_back() == 0 {
+            paint_cursor(painter, terminal, grid, font, focused);
+        }
+    }
+
+    fn paint_selection(&self, painter: &egui::Painter, grid: &Grid, cols: u16) {
         if let Some((a, b)) = self.selection.map(|(a, b)| if a <= b { (a, b) } else { (b, a) }).filter(|(a, b)| a != b) {
             for row in a.0..=b.0 {
                 let from = if row == a.0 { a.1 } else { 0 };
@@ -430,27 +445,24 @@ impl TerminalView {
                 }
             }
         }
-        for (corner, job) in texts {
-            let galley = painter.layout_job(job);
-            painter.galley(corner, galley, theme::CONSOLE_TEXT);
+    }
+}
+
+/// The cursor: a block over its character with the focus, a frame without.
+fn paint_cursor(painter: &egui::Painter, terminal: &Terminal, grid: &Grid, font: &FontId, focused: bool) {
+    let screen = terminal.screen();
+    let (_, cols) = terminal.size();
+    let (row, col) = screen.cursor_position();
+    let rect = grid.cell((row, col.min(cols - 1)), 1);
+    if focused {
+        painter.rect_filled(rect, CornerRadius::ZERO, theme::CONSOLE_TEXT);
+        if let Some(cell) = screen.cell(row, col).filter(|cell| cell.has_contents()) {
+            let style = Style { fg: theme::CONSOLE, bg: None, ..Style::of(cell) };
+            let galley = painter.layout_job(style.job(cell_text(cell), font));
+            painter.galley(rect.min, galley, theme::CONSOLE);
         }
-        for (cell, arms, color) in lines {
-            draw_arms(painter, cell, arms, color);
-        }
-        if cursor && !screen.hide_cursor() && terminal.scrolled_back() == 0 {
-            let (row, col) = screen.cursor_position();
-            let rect = grid.cell((row, col.min(cols - 1)), 1);
-            if focused {
-                painter.rect_filled(rect, CornerRadius::ZERO, theme::CONSOLE_TEXT);
-                if let Some(cell) = screen.cell(row, col).filter(|cell| cell.has_contents()) {
-                    let style = Style { fg: theme::CONSOLE, bg: None, ..Style::of(cell) };
-                    let galley = painter.layout_job(style.job(cell_text(cell), font));
-                    painter.galley(rect.min, galley, theme::CONSOLE);
-                }
-            } else {
-                painter.rect_stroke(rect, CornerRadius::ZERO, Stroke::new(1.0_f32, theme::CONSOLE_TEXT), StrokeKind::Inside);
-            }
-        }
+    } else {
+        painter.rect_stroke(rect, CornerRadius::ZERO, Stroke::new(1.0_f32, theme::CONSOLE_TEXT), StrokeKind::Inside);
     }
 }
 

@@ -84,37 +84,52 @@ impl Console {
         }
         match std::mem::replace(&mut self.escape, Escape::None) {
             Escape::None => self.plain(c, raw, now),
-            Escape::Started | Escape::Intermediate => match c {
-                '\u{1b}' => self.escape = Escape::Started,
-                '[' => self.escape = Escape::Csi(String::new()),
-                ']' => self.escape = Escape::Osc(0, false),
-                // A character set, "ESC ( B": its last character is still to come.
-                '\u{20}'..='\u{2f}' => self.escape = Escape::Intermediate,
-                c if c.is_control() => self.plain(c, raw, now),
-                // The last character of a short sequence: nothing to show.
-                _ => {}
-            },
-            Escape::Csi(mut parameters) => match c {
-                '\u{1b}' => self.escape = Escape::Started,
-                'm' => self.colors(&parameters),
-                // Any other final character: a cursor move, an erase. Nothing to show in a line.
-                '\u{40}'..='\u{7e}' => {}
-                // Not a sequence after all: a line end must not be swallowed.
-                c if c.is_control() => self.plain(c, raw, now),
-                c if parameters.len() < 32 => {
-                    parameters.push(c);
-                    self.escape = Escape::Csi(parameters);
-                }
-                _ => {}
-            },
-            Escape::Osc(length, after_escape) => match c {
-                '\u{7}' => {}
-                '\\' if after_escape => {}
-                '\n' | '\r' => self.plain(c, raw, now),
-                // Garbage that looks like its start must not swallow what follows for ever.
-                _ if length >= 256 => {}
-                c => self.escape = Escape::Osc(length + 1, c == '\u{1b}'),
-            },
+            Escape::Started | Escape::Intermediate => self.after_escape(c, raw, now),
+            Escape::Csi(parameters) => self.in_csi(parameters, c, raw, now),
+            Escape::Osc(length, after_escape) => self.in_osc(length, after_escape, c, raw, now),
+        }
+    }
+
+    /// The character after ESC, or after its intermediate ones.
+    fn after_escape(&mut self, c: char, raw: &[u8], now: Time) {
+        match c {
+            '\u{1b}' => self.escape = Escape::Started,
+            '[' => self.escape = Escape::Csi(String::new()),
+            ']' => self.escape = Escape::Osc(0, false),
+            // A character set, "ESC ( B": its last character is still to come.
+            '\u{20}'..='\u{2f}' => self.escape = Escape::Intermediate,
+            c if c.is_control() => self.plain(c, raw, now),
+            // The last character of a short sequence: nothing to show.
+            _ => {}
+        }
+    }
+
+    /// A character inside ESC [ ..., after its `parameters`.
+    fn in_csi(&mut self, mut parameters: String, c: char, raw: &[u8], now: Time) {
+        match c {
+            '\u{1b}' => self.escape = Escape::Started,
+            'm' => self.colors(&parameters),
+            // Any other final character: a cursor move, an erase. Nothing to show in a line.
+            '\u{40}'..='\u{7e}' => {}
+            // Not a sequence after all: a line end must not be swallowed.
+            c if c.is_control() => self.plain(c, raw, now),
+            c if parameters.len() < 32 => {
+                parameters.push(c);
+                self.escape = Escape::Csi(parameters);
+            }
+            _ => {}
+        }
+    }
+
+    /// A character inside ESC ] ..., `length` characters after its start; whether the last was ESC.
+    fn in_osc(&mut self, length: usize, after_escape: bool, c: char, raw: &[u8], now: Time) {
+        match c {
+            '\u{7}' => {}
+            '\\' if after_escape => {}
+            '\n' | '\r' => self.plain(c, raw, now),
+            // Garbage that looks like its start must not swallow what follows for ever.
+            _ if length >= 256 => {}
+            c => self.escape = Escape::Osc(length + 1, c == '\u{1b}'),
         }
     }
 

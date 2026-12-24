@@ -46,38 +46,14 @@ impl LineDrawing {
     pub(super) fn filter(&mut self, bytes: &[u8], out: &mut Vec<u8>) {
         for &byte in bytes {
             match self.within {
-                Within::Text => match byte {
-                    0x1b => self.within = Within::Escape,
-                    // SO and SI: G1, then G0 again.
-                    0x0e => self.shifted = true,
-                    0x0f => self.shifted = false,
-                    _ => {
-                        let set = if self.shifted { self.g1 } else { self.g0 };
-                        if let Some(c) = drawn(byte).filter(|_| set) {
-                            let mut buffer = [0; 4];
-                            out.extend_from_slice(c.encode_utf8(&mut buffer).as_bytes());
-                            continue;
-                        }
-                    }
-                },
-                Within::Escape => {
-                    self.within = match byte {
-                        b'(' => Within::Designate { g1: false },
-                        b')' => Within::Designate { g1: true },
-                        b'[' => Within::Csi,
-                        b']' | b'P' | b'X' | b'^' | b'_' => Within::ControlString { escape: false },
-                        0x1b => Within::Escape,
-                        0x20..=0x2f => Within::Intermediate,
-                        _ => Within::Text,
-                    };
+                Within::Text => {
+                    self.text(byte, out);
+                    continue;
                 }
+                Within::Escape => self.within = after_escape(byte),
                 Within::Designate { g1 } => {
-                    let lines = byte == b'0';
-                    if g1 {
-                        self.g1 = lines;
-                    } else {
-                        self.g0 = lines;
-                    }
+                    let set = if g1 { &mut self.g1 } else { &mut self.g0 };
+                    *set = byte == b'0';
                     self.within = Within::Text;
                 }
                 Within::Intermediate => {
@@ -85,21 +61,61 @@ impl LineDrawing {
                         self.within = if byte == 0x1b { Within::Escape } else { Within::Text };
                     }
                 }
-                Within::Csi => match byte {
-                    0x40..=0x7e => self.within = Within::Text,
-                    0x1b => self.within = Within::Escape,
-                    // CAN and SUB end a sequence.
-                    0x18 | 0x1a => self.within = Within::Text,
-                    _ => {}
-                },
-                Within::ControlString { escape } => match byte {
-                    0x07 => self.within = Within::Text,
-                    b'\\' if escape => self.within = Within::Text,
-                    0x18 | 0x1a => self.within = Within::Text,
-                    _ => self.within = Within::ControlString { escape: byte == 0x1b },
-                },
+                Within::Csi => self.within = after_csi_byte(byte),
+                Within::ControlString { escape } => self.within = after_string_byte(byte, escape),
             }
             out.push(byte);
         }
+    }
+
+    /// A byte out of any sequence: a letter drawn when the set in use is that of lines, else as it is.
+    fn text(&mut self, byte: u8, out: &mut Vec<u8>) {
+        match byte {
+            0x1b => self.within = Within::Escape,
+            // SO and SI: G1, then G0 again.
+            0x0e => self.shifted = true,
+            0x0f => self.shifted = false,
+            _ => {
+                let set = if self.shifted { self.g1 } else { self.g0 };
+                if let Some(c) = drawn(byte).filter(|_| set) {
+                    let mut buffer = [0; 4];
+                    out.extend_from_slice(c.encode_utf8(&mut buffer).as_bytes());
+                    return;
+                }
+            }
+        }
+        out.push(byte);
+    }
+}
+
+/// Where the byte after ESC leads.
+fn after_escape(byte: u8) -> Within {
+    match byte {
+        b'(' => Within::Designate { g1: false },
+        b')' => Within::Designate { g1: true },
+        b'[' => Within::Csi,
+        b']' | b'P' | b'X' | b'^' | b'_' => Within::ControlString { escape: false },
+        0x1b => Within::Escape,
+        0x20..=0x2f => Within::Intermediate,
+        _ => Within::Text,
+    }
+}
+
+/// Where a byte inside ESC [ ... leads: out of it at its final byte, or at CAN and SUB, which end a
+/// sequence.
+fn after_csi_byte(byte: u8) -> Within {
+    match byte {
+        0x40..=0x7e | 0x18 | 0x1a => Within::Text,
+        0x1b => Within::Escape,
+        _ => Within::Csi,
+    }
+}
+
+/// Where a byte inside ESC ] ... leads: out of it at BEL, ESC \, CAN or SUB.
+fn after_string_byte(byte: u8, escape: bool) -> Within {
+    match byte {
+        0x07 | 0x18 | 0x1a => Within::Text,
+        b'\\' if escape => Within::Text,
+        _ => Within::ControlString { escape: byte == 0x1b },
     }
 }

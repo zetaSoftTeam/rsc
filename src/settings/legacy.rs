@@ -142,6 +142,22 @@ impl Default for OldJournal {
     }
 }
 
+/// A setting the file holds; without it, the one by default stays.
+fn set<T>(setting: &mut T, held: Option<T>) {
+    if let Some(value) = held {
+        *setting = value;
+    }
+}
+
+/// The link of a tab, and its choices.
+fn take_from_tab(profile: &mut Profile, tab: &OldTab) {
+    profile.set_link(&tab.link);
+    profile.line_ending = tab.line_ending;
+    profile.hex_view = tab.hex_view;
+    profile.hex_input = tab.hex_input;
+    profile.plot = tab.plot;
+}
+
 /// The settings of a file of an earlier version, if it reads as one.
 pub(super) fn convert(value: serde_json::Value) -> Option<Settings> {
     let mut old: Old = serde_json::from_value(value).ok()?;
@@ -167,36 +183,16 @@ pub(super) fn convert(value: serde_json::Value) -> Option<Settings> {
     // is on a bare port (else the first such tab's).
     let mut general = Profile::default();
     let common = &mut general;
-    if let Some(value) = old.local_echo {
-        common.local_echo = value;
-    }
-    if let Some(value) = old.escapes {
-        common.escapes = value;
-    }
-    if let Some(value) = old.timestamps {
-        common.timestamps = value;
-    }
-    if let Some(value) = old.ansi_colors {
-        common.ansi_colors = value;
-    }
-    if let Some(value) = old.minimap {
-        common.minimap = value;
-    }
-    if let Some(value) = old.scrollback {
-        common.scrollback = value;
-    }
-    if let Some(value) = old.font_size {
-        common.font_size = value;
-    }
-    if let Some(value) = old.reconnect {
-        common.reconnect = value;
-    }
-    if let Some(value) = &old.plot_prefix {
-        common.plot_prefix.clone_from(value);
-    }
-    if let Some(value) = old.plot_points {
-        common.plot_points = value;
-    }
+    set(&mut common.local_echo, old.local_echo);
+    set(&mut common.escapes, old.escapes);
+    set(&mut common.timestamps, old.timestamps);
+    set(&mut common.ansi_colors, old.ansi_colors);
+    set(&mut common.minimap, old.minimap);
+    set(&mut common.scrollback, old.scrollback);
+    set(&mut common.font_size, old.font_size);
+    set(&mut common.reconnect, old.reconnect);
+    set(&mut common.plot_prefix, old.plot_prefix.clone());
+    set(&mut common.plot_points, old.plot_points);
     if let Some(journal) = &old.journal {
         common.journal_folder = journal.folder.as_ref().map(|folder| folder.display().to_string()).unwrap_or_default();
         common.journal_on_connect = journal.on_connect;
@@ -204,11 +200,7 @@ pub(super) fn convert(value: serde_json::Value) -> Option<Settings> {
     }
     let bare = old.tabs.get(old.active).filter(|tab| !known(&tab.equipment)).or_else(|| old.tabs.iter().find(|tab| !known(&tab.equipment)));
     if let Some(tab) = bare {
-        general.set_link(&tab.link);
-        general.line_ending = tab.line_ending;
-        general.hex_view = tab.hex_view;
-        general.hex_input = tab.hex_input;
-        general.plot = tab.plot;
+        take_from_tab(&mut general, tab);
     }
     // Each device profile: the link of its preset, else of its tab, kept where it differs.
     #[rustfmt::skip]
@@ -219,11 +211,7 @@ pub(super) fn convert(value: serde_json::Value) -> Option<Settings> {
             let mut profile = general.clone();
             let tab = old.tabs.iter().find(|tab| tab.equipment.as_deref() == Some(equipment.name.as_str()));
             if let Some(tab) = tab {
-                profile.set_link(&tab.link);
-                profile.line_ending = tab.line_ending;
-                profile.hex_view = tab.hex_view;
-                profile.hex_input = tab.hex_input;
-                profile.plot = tab.plot;
+                take_from_tab(&mut profile, tab);
             }
             if let Some(preset) = equipment.preset.as_ref().and_then(|name| old.presets.iter().find(|preset| &preset.name == name)) {
                 profile.set_link(&preset.link);
