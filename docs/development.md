@@ -191,6 +191,7 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | `assets/fonts/` | the icons' font (Lucide 1.74.0), its licence and where it comes from |
 | `assets/licences/` | the licence record (`licences.json`, which the program carries), its text (`THIRD-PARTY-LICENSES.txt`), the standard texts and where they come from (`texts/`) |
 | `assets/` | the logo and icons, the Linux menu entry and `install.sh`, what draws them: see [`assets/README.md`](../assets/README.md) |
+| `CONTRIBUTING.md` | the rules of the code: the gate, where code goes, what is not changed without a decision, what the gate does not check |
 | `docs/guide.md`, `docs/development.md` | the user guide, and this page |
 | `docs/screenshots/` | the README's screenshots, drawn by `readme_screenshots` (`src/ui/tests/by_hand.rs`) |
 | `.github/workflows/ci.yml` | the CI: the gate on Windows, macOS and Linux; and the packages against the RustSec advisories |
