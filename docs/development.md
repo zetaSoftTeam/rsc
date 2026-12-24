@@ -152,7 +152,7 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | `src/main.rs` | the executable: the window |
 | `src/lib.rs` | the modules |
 | `src/i18n.rs` | `t!` and `tr!`: each text in French and in English |
-| `src/settings/` | general profile, library of profiles, named devices, tabs; safe reading and writing of the file (`mod.rs`); the values of a setting (`values.rs`), said plainly (`describe.rs`); the list of a profile's settings (`profile.rs`); the files of earlier versions converted (`legacy.rs`); its tests by theme (`tests/`) |
+| `src/settings/` | general profile, library of profiles, named devices, tabs; safe reading and writing of the file (`mod.rs`); the values of a setting (`values.rs`), said plainly (`describe.rs`); the list of a profile's settings (`profile.rs`); the files of earlier versions converted (`legacy.rs`); a file copied beside itself before another takes its place (`aside.rs`); its tests by theme (`tests/`) |
 | `src/ports.rs` | the system's ports, their product and USB identity; finding a device again |
 | `src/link/` | the ports' threads: what the window uses, commands, events and a tab's end of the thread (`mod.rs`); the single thread that lists the ports for all tabs (`watch.rs`); the thread that owns a tab's port: open, read, write, close (`worker.rs`); the machine's real ports (`system.rs`); ports played in memory for the tests (`fake.rs`); its tests (`tests.rs`) |
 | `src/console/` | the text received (`mod.rs`); a line and what it shows (`line.rs`); the bytes received made into lines, UTF-8 and sequences cut between two reads, ANSI colours (`decode.rs`); the folding of long lines as it goes (`wrap.rs`); its tests by theme (`tests/`) |

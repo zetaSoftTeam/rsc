@@ -24,6 +24,52 @@ fn a_settings_file_of_an_earlier_version_is_taken_in_and_said() {
     assert_eq!(Settings::load(&path).1, Loaded::Read, "written again in this version's form");
 }
 
+/// The settings file is never lost: where no copy of it can be made, it stays as it is, whatever is
+/// changed in the window, until a copy is made. The name is so long that ".bad" fits after it, and
+/// ".bad-2" does not.
+#[test]
+fn a_settings_file_without_a_copy_is_never_written_over() {
+    let earlier = r#"{"tabs":[{"port":"COM4","link":{"baud_rate":4800}}],"presets":[]}"#;
+    let refused = ["Réglages illisibles, copie impossible : ", "Réglages d'une version précédente repris, copie impossible : "];
+    for (text, suffix, said) in [("{ not json", "bad", refused[0]), (earlier, "old", refused[1])] {
+        let path = test_settings("no-copy").with_file_name(format!("{}.json", "s".repeat(246)));
+        let in_the_way = path.with_extension(format!("json.{suffix}"));
+        fs::write(&path, text).unwrap();
+        fs::write(&in_the_way, "an earlier copy").unwrap();
+        let mut harness = harness_at(&FakePorts::default(), path.clone());
+        harness.run();
+        assert!(console_text(harness.state(), 0).contains(said), "{}", console_text(harness.state(), 0));
+        harness.state_mut().settings.general.font_size = 15.0;
+        harness.run();
+        assert_eq!(fs::read_to_string(&path).unwrap(), text, "written over with no copy");
+        assert!(console_text(harness.state(), 0).contains("Réglages non enregistrés dans "), "a change not saved is said");
+        // The way is clear: the next change is saved, once the file is copied.
+        fs::remove_file(&in_the_way).unwrap();
+        harness.state_mut().settings.general.font_size = 16.0;
+        harness.run();
+        assert_eq!(fs::read_to_string(&in_the_way).unwrap(), text, "kept beside");
+        assert!(console_text(harness.state(), 0).contains(&in_the_way.display().to_string()), "and said where");
+        assert_eq!(Settings::load(&path).0.general.font_size, 16.0);
+    }
+}
+
+/// A file RSC has no right to read is not a missing one: its place is not taken.
+#[cfg(unix)]
+#[test]
+fn a_settings_file_that_does_not_open_is_never_written_over() {
+    use std::os::unix::fs::PermissionsExt;
+    let path = test_settings("not-opened");
+    fs::write(&path, "{ not json").unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+    let mut harness = harness_at(&FakePorts::default(), path.clone());
+    harness.run();
+    harness.state_mut().settings.general.font_size = 15.0;
+    harness.run();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "{ not json");
+    assert!(console_text(harness.state(), 0).contains("Réglages illisibles, copie impossible : "), "{}", console_text(harness.state(), 0));
+}
+
 #[test]
 fn the_about_section_lists_the_components_and_shows_their_licence() {
     let notices = crate::licences::bundled();

@@ -1,5 +1,5 @@
 //! The file: settings back as saved, only what differs, a general profile written in full, no
-//! file, an unreadable file set aside.
+//! file, an unreadable file set aside, one that cannot be copied.
 
 use super::*;
 
@@ -99,6 +99,38 @@ fn a_second_unreadable_file_does_not_overwrite_the_first() {
     assert_eq!(loaded, Loaded::SetAside(second.clone()));
     assert_eq!(fs::read_to_string(folder.join("settings.json.bad")).unwrap(), "{ first");
     assert_eq!(fs::read_to_string(second).unwrap(), "{ second");
+    fs::remove_dir_all(folder).expect("the test's folder removed");
+}
+
+/// A name so long that a first copy fits beside it, and no second one: ".bad" is then the longest
+/// suffix a file system takes. The disk has room, and the file itself can be written.
+fn no_second_copy(folder: &Path) -> PathBuf {
+    folder.join(format!("{}.json", "s".repeat(246)))
+}
+
+#[test]
+fn a_file_that_cannot_be_copied_is_said_not_kept() {
+    let folder = test_folder("not-kept");
+    let path = no_second_copy(&folder);
+    for (text, suffix, aside) in [("{ not json", "bad", Aside::Unreadable), (r#"{"tabs":[{"port":"COM4","link":{"baud_rate":4800}}],"presets":[]}"#, "old", Aside::Earlier)] {
+        fs::write(&path, text).unwrap();
+        fs::write(beside(&path, suffix), "an earlier copy").unwrap();
+        let (settings, loaded) = Settings::load(&path);
+        assert!(matches!(&loaded, Loaded::NotKept(why, _) if *why == aside), "{loaded:?}");
+        assert_eq!(settings.general.baud_rate, if aside == Aside::Earlier { 4800 } else { Profile::default().baud_rate });
+        assert_eq!(fs::read_to_string(&path).unwrap(), text);
+        assert_eq!(fs::read_to_string(beside(&path, suffix)).unwrap(), "an earlier copy", "the copy of before is not written over");
+    }
+    fs::remove_dir_all(folder).expect("the test's folder removed");
+}
+
+#[test]
+fn a_file_that_does_not_open_is_not_taken_for_no_file() {
+    let folder = test_folder("not-opened");
+    // A folder stands for it: no system reads one as a file.
+    let (settings, loaded) = Settings::load(&folder);
+    assert_eq!(settings, Settings::default());
+    assert!(matches!(loaded, Loaded::NotKept(Aside::Unreadable, _)), "{loaded:?}");
     fs::remove_dir_all(folder).expect("the test's folder removed");
 }
 

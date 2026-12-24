@@ -2,6 +2,8 @@
 //! opening again, the lines sent, the lines handed to the curves and the journal; tabs added and
 //! closed, and the settings written.
 
+use std::io;
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use eframe::egui;
@@ -10,7 +12,7 @@ use crate::console::{Shown, Time};
 use crate::link::{Command, Event};
 use crate::ports;
 use crate::send::{self, EscapeError};
-use crate::settings::FlowControl;
+use crate::settings::{Aside, FlowControl};
 use super::{App, Sending, Session, State, waking};
 
 /// How often a lost port that is back is tried again.
@@ -20,6 +22,22 @@ pub(super) fn flow_label(flow: FlowControl) -> &'static str {
         FlowControl::None => t!("sans contrôle de flux", "no flow control"),
         FlowControl::Software => t!("contrôle de flux XON/XOFF", "XON/XOFF flow control"),
         FlowControl::Hardware => t!("contrôle de flux RTS/CTS", "RTS/CTS flow control"),
+    }
+}
+
+/// What the console says of a settings file copied beside itself, and of one that could not be.
+pub(super) fn kept_words(aside: Aside, kept: &Path) -> String {
+    let kept = kept.display();
+    match aside {
+        Aside::Unreadable => tr!("Réglages illisibles : mis de côté dans {kept}, réglages par défaut.", "Settings unreadable: set aside in {kept}, defaults used."),
+        Aside::Earlier => tr!("Réglages d'une version précédente repris ; l'ancien fichier est gardé dans {kept}.", "Settings of an earlier version converted; the old file is kept in {kept}."),
+    }
+}
+
+pub(super) fn not_kept_words(aside: Aside, error: &str) -> String {
+    match aside {
+        Aside::Unreadable => tr!("Réglages illisibles, copie impossible : fichier laissé intact, réglages par défaut. Cause : {error}", "Settings unreadable, no copy possible: file left as it is, defaults used. Cause: {error}"),
+        Aside::Earlier => tr!("Réglages d'une version précédente repris, copie impossible : fichier laissé intact. Cause : {error}", "Settings of an earlier version converted, no copy possible: file left as it is. Cause: {error}"),
     }
 }
 
@@ -248,14 +266,33 @@ impl App {
         }
     }
 
+    /// A line of RSC's own in the console of the tab in front.
+    pub(super) fn say(&mut self, text: &str, now: Time) {
+        let active = self.active();
+        self.sessions[active].console.notice(text, now);
+    }
+
+    /// The settings file copied beside itself, where the start could not: before anything is written
+    /// over it, or not at all.
+    fn keep_the_file(&mut self, path: &Path, now: Time) -> io::Result<()> {
+        if let Some(aside) = self.unkept {
+            let kept = aside.copy(path)?;
+            self.unkept = None;
+            if let Some(kept) = kept {
+                self.say(&kept_words(aside, &kept), now);
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn save(&mut self, now: Time) {
-        let Some(path) = &self.path else {
+        let Some(path) = self.path.clone() else {
             return;
         };
         if self.settings == self.saved {
             return;
         }
-        match self.settings.save(path) {
+        match self.keep_the_file(&path, now).and_then(|()| self.settings.save(&path)) {
             Ok(()) => {
                 self.saved = self.settings.clone();
                 self.save_problem = None;
@@ -263,8 +300,7 @@ impl App {
             Err(error) => {
                 let problem = tr!("Réglages non enregistrés dans {} : {error}", "Settings not saved in {}: {error}", path.display());
                 if self.save_problem.as_ref() != Some(&problem) {
-                    let active = self.active();
-                    self.sessions[active].console.notice(&problem, now);
+                    self.say(&problem, now);
                     self.save_problem = Some(problem);
                 }
                 // Not tried again at every frame: at the next change.

@@ -33,7 +33,7 @@ use crate::update::{self, Failure, Outcome};
 use crate::plot::Plot;
 use crate::ports::PortInfo;
 use crate::send::History;
-use crate::settings::{Language, LinkSettings, Loaded, Settings};
+use crate::settings::{Aside, Language, LinkSettings, Loaded, Settings};
 use crate::terminal::Terminal;
 use middle::{PLOT_SHARE, shortcuts_height, shortcuts_text};
 use session::RETRY_EVERY;
@@ -223,6 +223,9 @@ pub struct App {
     saved: Settings,
     /// Why the settings could not be written, said once.
     save_problem: Option<String>,
+    /// The settings file is one of an earlier version or an unreadable one, and no copy of it could be
+    /// made yet: nothing is written over it before.
+    unkept: Option<Aside>,
     /// The ports of the machine, as the one thread that lists them last said.
     ports: Vec<PortInfo>,
     watch: PortWatch,
@@ -270,6 +273,7 @@ impl App {
             settings,
             path,
             save_problem: None,
+            unkept: None,
             ports: Vec::new(),
             watch,
             sessions,
@@ -283,18 +287,11 @@ impl App {
             clock,
         };
         match loaded {
-            Loaded::SetAside(kept) => {
-                let text = tr!("Réglages illisibles : mis de côté dans {}, réglages par défaut.", "Settings unreadable: set aside in {}, defaults used.", kept.display());
-                app.sessions[0].console.notice(&text, clock());
-            }
-            Loaded::Converted(kept) => {
-                let text = tr!(
-                    "Réglages d'une version précédente repris ; l'ancien fichier est gardé dans {}.",
-                    "Settings of an earlier version converted; the old file is kept in {}.",
-                    kept.display()
-                );
-                let active = app.active();
-                app.sessions[active].console.notice(&text, clock());
+            Loaded::SetAside(kept) => app.say(&session::kept_words(Aside::Unreadable, &kept), clock()),
+            Loaded::Converted(kept) => app.say(&session::kept_words(Aside::Earlier, &kept), clock()),
+            Loaded::NotKept(aside, error) => {
+                app.unkept = Some(aside);
+                app.say(&session::not_kept_words(aside, &error), clock());
             }
             Loaded::Fresh | Loaded::Read => {}
         }

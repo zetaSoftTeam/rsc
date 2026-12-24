@@ -3,6 +3,7 @@
 //! is given; the tabs; the window's theme and language. One JSON file, readable and editable by
 //! hand. The files of the earlier versions are read too.
 
+mod aside;
 mod describe;
 mod legacy;
 mod profile;
@@ -10,7 +11,6 @@ mod profile;
 mod tests;
 mod values;
 
-use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -19,6 +19,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::ports::UsbId;
 
+use aside::beside;
+
+pub use aside::Aside;
 pub use describe::Describe;
 pub use profile::{Field, Overrides, Profile};
 pub use values::{BAUD_RATES, FONT_SIZE, FlowControl, Language, LineEnding, LinkSettings, PLOT_POINTS, Parity, SCROLLBACK, StopBits, Theme};
@@ -145,16 +148,22 @@ pub enum Loaded {
     Converted(PathBuf),
     /// A file that could not be read as settings: the defaults, and its content kept there.
     SetAside(PathBuf),
+    /// Such a file, and why it could not be copied, or not even opened: it is as it was, and nothing
+    /// is to be written over it before `Aside::copy` has kept it.
+    NotKept(Aside, String),
 }
 
 impl Settings {
     /// The settings of `path`. A file is never lost: one of an earlier version is copied beside it
     /// before it is written again in this version's form, and one that does not read as settings
-    /// is copied beside it before the defaults take its place.
+    /// is copied beside it before the defaults take its place. Where no copy can be made, it says so.
     pub fn load(path: &Path) -> (Self, Loaded) {
-        let Ok(bytes) = fs::read(path) else {
-            return (Self::default(), Loaded::Fresh);
+        let bytes = match fs::read(path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return (Self::default(), Loaded::Fresh),
+            Err(error) => return (Self::default(), Loaded::NotKept(Aside::Unreadable, error.to_string())),
         };
+        let keep = |aside: Aside, kept: fn(PathBuf) -> Loaded| aside.keep(path, &bytes).map_or_else(|error| Loaded::NotKept(aside, error.to_string()), kept);
         let read = serde_json::from_slice::<serde_json::Value>(&bytes).ok().and_then(|value| {
             let settings = match version_of(&value) {
                 Version::Current => return serde_json::from_value::<Self>(value).ok().map(|settings| (settings, Loaded::Read)),
@@ -162,18 +171,12 @@ impl Settings {
                 Version::Equipments => legacy::device_profiles(legacy::renamed(value)),
                 Version::DeviceProfiles => legacy::device_profiles(value),
             }?;
-            let kept = free_beside(path, "old");
-            #[expect(clippy::let_underscore_must_use, reason = "best effort, as for a file set aside")]
-            let _ = fs::write(&kept, &bytes);
-            Some((settings, Loaded::Converted(kept)))
+            Some((settings, keep(Aside::Earlier, Loaded::Converted)))
         });
         if let Some((settings, loaded)) = read {
             return (settings.sanitized(), loaded);
         }
-        let kept = free_beside(path, "bad");
-        #[expect(clippy::let_underscore_must_use, reason = "best effort: where this fails, saving fails too, and says so")]
-        let _ = fs::write(&kept, bytes);
-        (Self::default(), Loaded::SetAside(kept))
+        (Self::default(), keep(Aside::Unreadable, Loaded::SetAside))
     }
 
     /// Written beside the file first, its bytes on the disk, then moved over it: never a file cut
@@ -487,24 +490,6 @@ impl Settings {
 fn is_general_name(name: &str) -> bool {
     let name = name.trim().to_lowercase();
     GENERAL_NAMES.iter().any(|general| general.to_lowercase() == name)
-}
-
-/// `path` with `.suffix` after its whole name: "settings.json.bad".
-fn beside(path: &Path, suffix: &str) -> PathBuf {
-    let mut name = OsString::from(path.as_os_str());
-    name.push(".");
-    name.push(suffix);
-    PathBuf::from(name)
-}
-
-/// `path` with a suffix, the first such name no file bears: ".old", then ".old-2", ".old-3"; the
-/// same for ".bad".
-fn free_beside(path: &Path, suffix: &str) -> PathBuf {
-    let first = beside(path, suffix);
-    if !first.exists() {
-        return first;
-    }
-    (2..u32::MAX).map(|n| beside(path, &format!("{suffix}-{n}"))).find(|name| !name.exists()).unwrap_or(first)
 }
 
 /// Which version wrote a settings file.
