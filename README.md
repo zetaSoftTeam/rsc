@@ -24,7 +24,7 @@ Take the archive of your system from the [latest release](https://github.com/zet
 | Linux, x86-64 | `rsc-<version>-linux-x86_64.tar.gz` | extract it and run `./install.sh`: RSC is in your menus |
 | Linux, arm64 (Raspberry Pi OS 64-bit) | `rsc-<version>-linux-arm64.tar.gz` | the same |
 
-RSC's executables are not signed with a paid certificate: the first time, Windows SmartScreen or [macOS](https://support.apple.com/guide/mac-help/mh40616/mac) may say their publisher is unknown. Each release publishes the SHA-256 of its archives (`SHA256SUMS.txt`) and an attestation that they were built here, from the tagged sources: `gh attestation verify <archive> --repo zetaSoftTeam/rsc`. For 0.1.0, built before the repository moved here: `--owner jferdelyi` in place of `--repo`.
+RSC's executables are not signed with a paid certificate: the first time, Windows SmartScreen or [macOS](https://support.apple.com/guide/mac-help/mh40616/mac) may say their publisher is unknown. Each release publishes the SHA-256 of its archives (`SHA256SUMS.txt`) and an attestation that they were built here, from the tagged sources: `gh attestation verify <archive> --repo zetaSoftTeam/rsc`.
 
 Under Linux, serial ports belong to a group: `sudo usermod -aG dialout $USER` (`uucp` on Arch), then log out and in again.
 
@@ -76,14 +76,17 @@ It adds ideas of its own: several ports at once, one per tab; a plot of the read
 
 - [User guide](docs/guide.md): the window, the terminal mode, profiles and settings, the settings file, security.
 - [Development](docs/development.md): building, tests, measurements, releases, the files, dependencies and licences.
+- [Contributing](CONTRIBUTING.md): the rules of the code, and the gate to pass before a commit.
 - [Security policy](SECURITY.md): the versions followed, and how to report a vulnerability in private.
+
+Something does not work? [Open an issue](https://github.com/zetaSoftTeam/rsc/issues/new/choose), with RSC's version, your system and the device. A vulnerability goes through the security policy instead.
 
 ## Platforms
 
 | Platform | State |
 |---|---|
 | Windows 11, x86-64 | tested: test suite, the real window, real devices |
-| Linux x86-64 | tested: test suite, the real window |
+| Linux x86-64 | tested: test suite, the real window; under Wayland, the released executable sometimes closes as it starts, the cause is not known yet |
 | macOS, Apple silicon | test suite; `RSC.app` built and started |
 | Linux arm64 | built, never run |
 

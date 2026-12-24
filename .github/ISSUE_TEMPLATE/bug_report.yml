@@ -1,0 +1,29 @@
+name: Bug report
+description: Something in RSC does not work as it should
+body:
+  - type: input
+    id: version
+    attributes:
+      label: RSC's version
+      description: At the foot of the settings, or in About.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Windows, macOS or Linux, and its version. Under Linux, say whether the session is Wayland or X11.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: The board or the USB adapter, its baud rate and its settings, if the bug needs one.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happens
+      description: The steps to see it, what you expected, and what the console or the status line says.
+    validations:
+      required: true
