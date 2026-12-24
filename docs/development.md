@@ -211,7 +211,7 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | ureq | 3.5.2 | **Check for updates**: one HTTPS request to GitHub, at start and at a click, through rustls and its ring cryptography, Mozilla's roots built in (webpki-roots), without OpenSSL or gzip |
 | winit (Linux) | 0.30.13 | under Wayland, the title bar the window draws itself |
 | winresource (Windows, build) | 0.1.31 | the icon of `rsc.exe` |
-| egui_kittest, ab_glyph (tests) | 0.36.2, 0.2.32 | the window driven without a screen; the fonts' tables |
+| egui_kittest, ab_glyph (tests) | 0.36.2, 0.2.33 | the window driven without a screen; the fonts' tables |
 | Lucide | 1.74.0 | the icons' font (ISC, and MIT for what comes from Feather) |
 
 **Licences**, on 2026-12-02, from the licence each package declares:

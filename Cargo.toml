@@ -48,7 +48,7 @@ winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "
 
 [dev-dependencies]
 # The fonts' own tables, to check that every character of the window has its glyph.
-ab_glyph = "0.2.32"
+ab_glyph = "0.2.33"
 # The window driven without a screen, and drawn to a picture for the captures.
 egui_kittest = { version = "0.36.2", features = ["wgpu", "snapshot", "eframe"] }
 

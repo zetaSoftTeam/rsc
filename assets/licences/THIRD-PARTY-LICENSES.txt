@@ -6,9 +6,9 @@ source is, the systems whose program carries it, and its licence texts below.
 
 COMPONENTS (298)
 
-ab_glyph 0.2.32
+ab_glyph 0.2.33
   Licence: Apache-2.0
-  Source: https://crates.io/crates/ab_glyph/0.2.32
+  Source: https://crates.io/crates/ab_glyph/0.2.33
   Repository: https://github.com/alexheretic/ab-glyph
   Systems: linux-x86, linux-arm64
   Texts: 1
@@ -1112,9 +1112,9 @@ ordered-stream 0.2.0
   Systems: linux-x86, linux-arm64
   Texts: 7, 6
 
-owned_ttf_parser 0.25.1
+owned_ttf_parser 0.25.3
   Licence: Apache-2.0
-  Source: https://crates.io/crates/owned_ttf_parser/0.25.1
+  Source: https://crates.io/crates/owned_ttf_parser/0.25.3
   Repository: https://github.com/alexheretic/owned-ttf-parser
   Systems: linux-x86, linux-arm64
   Texts: 1
@@ -2094,7 +2094,7 @@ zvariant_utils 4.2.0
 LICENCE TEXTS (200)
 
 ======== 1. LICENSE ========
-For: ab_glyph 0.2.32, ab_glyph_rasterizer 0.1.10, arboard 3.6.1, color 0.3.3, fdeflate 0.3.7, fearless_simd 0.4.1, half 2.7.1, image 0.25.10, linebender_resource_handle 0.1.1, miniz_oxide 0.8.9, miniz_oxide 0.9.1, owned_ttf_parser 0.25.1, pin-project-lite 0.2.19, raw-window-handle 0.6.2, vello_common 0.1.0, vello_cpu 0.1.0
+For: ab_glyph 0.2.33, ab_glyph_rasterizer 0.1.10, arboard 3.6.1, color 0.3.3, fdeflate 0.3.7, fearless_simd 0.4.1, half 2.7.1, image 0.25.10, linebender_resource_handle 0.1.1, miniz_oxide 0.8.9, miniz_oxide 0.9.1, owned_ttf_parser 0.25.3, pin-project-lite 0.2.19, raw-window-handle 0.6.2, vello_common 0.1.0, vello_cpu 0.1.0
 
                                  Apache License
                            Version 2.0, January 2004

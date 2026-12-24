@@ -2,9 +2,9 @@
   "components": [
     {
       "name": "ab_glyph",
-      "version": "0.2.32",
+      "version": "0.2.33",
       "licence": "Apache-2.0",
-      "source": "https://crates.io/crates/ab_glyph/0.2.32",
+      "source": "https://crates.io/crates/ab_glyph/0.2.33",
       "repository": "https://github.com/alexheretic/ab-glyph",
       "systems": [
         "linux-x86",
@@ -2440,9 +2440,9 @@
     },
     {
       "name": "owned_ttf_parser",
-      "version": "0.25.1",
+      "version": "0.25.3",
       "licence": "Apache-2.0",
-      "source": "https://crates.io/crates/owned_ttf_parser/0.25.1",
+      "source": "https://crates.io/crates/owned_ttf_parser/0.25.3",
       "repository": "https://github.com/alexheretic/owned-ttf-parser",
       "systems": [
         "linux-x86",
