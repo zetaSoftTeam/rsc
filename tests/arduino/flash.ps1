@@ -1,7 +1,7 @@
 # Flashes RSC's test program onto an Arduino Leonardo, or first keeps the program it holds. Windows.
 #
 #   tests\arduino\flash.ps1 -Port COM10 -Keep <file.hex>    reads the program it holds into a file
-#   tests\arduino\flash.ps1 -Port COM10                     compiles and flashes rsc_essai
+#   tests\arduino\flash.ps1 -Port COM10                     compiles and flashes rsc_test
 #
 # The port must carry an Arduino (USB vendor 2341): any other is refused. The tools are arduino-cli's,
 # in their folder of their own, %LOCALAPPDATA%\rsc-arduino: its program, its core arduino:avr, its
@@ -19,7 +19,7 @@ $ErrorActionPreference = "Stop"
 $cli = Join-Path $Tools "bin\arduino-cli.exe"
 $config = Join-Path $Tools "arduino-cli.yaml"
 $fqbn = "arduino:avr:leonardo"
-$work = Join-Path ([IO.Path]::GetTempPath()) "rsc-essai"
+$work = Join-Path ([IO.Path]::GetTempPath()) "rsc-test"
 
 # The USB identity of the device on a port, as "2341:8036", or nothing.
 function Get-UsbId([string]$name) {
@@ -70,10 +70,10 @@ if ($Keep) {
     return
 }
 
-$sketch = Join-Path $work "rsc_essai"
+$sketch = Join-Path $work "rsc_test"
 $build = Join-Path $work "build"
 New-Item -ItemType Directory -Force $sketch | Out-Null
-Copy-Item (Join-Path $PSScriptRoot "rsc_essai\*") $sketch -Force
+Copy-Item (Join-Path $PSScriptRoot "rsc_test\*") $sketch -Force
 Run $cli @("--config-file", $config, "compile", "--fqbn", $fqbn, "--build-path", $build, $sketch)
 Run $cli @("--config-file", $config, "upload", "-p", $Port, "--fqbn", $fqbn, "--input-dir", $build, $sketch)
-Write-Host "rsc_essai flashed on $Port"
+Write-Host "rsc_test flashed on $Port"

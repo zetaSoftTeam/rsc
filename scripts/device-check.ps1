@@ -1,4 +1,4 @@
-# RSC's real window on a real Arduino running RSC's test program (tests/arduino/rsc_essai), driven
+# RSC's real window on a real Arduino running RSC's test program (tests/arduino/rsc_test), driven
 # by Windows' real keyboard: the keys go through the system and winit to RSC, and from RSC to the
 # board. The one path the tests' harness does not take. Windows only.
 #

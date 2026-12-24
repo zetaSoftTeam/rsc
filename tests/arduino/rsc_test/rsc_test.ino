@@ -302,7 +302,7 @@ void flow() {
 void run(const char *command) {
     if (!strcmp_P(command, PSTR("aide"))) help();
     else if (!strcmp_P(command, PSTR("version"))) {
-        Serial.print(F("rsc_essai 1, compil\xc3\xa9 le " __DATE__ " " __TIME__ "\r\n"));
+        Serial.print(F("rsc_test 1, compil\xc3\xa9 le " __DATE__ " " __TIME__ "\r\n"));
     } else if (!strcmp_P(command, PSTR("taille"))) size();
     else if (!strcmp_P(command, PSTR("menu"))) menu();
     else if (!strcmp_P(command, PSTR("couleurs"))) colours();
@@ -320,7 +320,7 @@ void setup() {
     Serial.begin(115200);
     // A Leonardo's port is open once the host sets DTR.
     while (!Serial) {}
-    Serial.print(F("\r\nrsc_essai : la console d'essai de RSC. Tapez aide.\r\n"));
+    Serial.print(F("\r\nrsc_test : la console d'essai de RSC. Tapez aide.\r\n"));
     prompt();
 }
 

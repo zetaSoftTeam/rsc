@@ -1,4 +1,4 @@
-//! RSC on a real Arduino flashed with its test program (tests/arduino/rsc_essai, flashed by
+//! RSC on a real Arduino flashed with its test program (tests/arduino/rsc_test, flashed by
 //! tests/arduino/flash.ps1), run by hand:
 //!
 //!     RSC_ARDUINO=COM10 cargo test --test arduino -- --ignored --nocapture --test-threads=1

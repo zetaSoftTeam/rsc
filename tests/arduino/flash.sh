@@ -3,8 +3,8 @@
 # Linux; the Windows counterpart is flash.ps1.
 #
 #   tests/arduino/flash.sh --port /dev/cu.usbmodem1101 --keep <file.hex>   reads the program it holds into a file
-#   tests/arduino/flash.sh --port /dev/cu.usbmodem1101                     compiles and flashes rsc_essai
-#   tests/arduino/flash.sh --build-only                                    compiles rsc_essai, no board needed
+#   tests/arduino/flash.sh --port /dev/cu.usbmodem1101                     compiles and flashes rsc_test
+#   tests/arduino/flash.sh --build-only                                    compiles rsc_test, no board needed
 #   ... --tools <folder>                                                   arduino-cli's folder, ~/.cache/rsc-arduino by default
 #
 # The port must carry an Arduino (USB vendor 2341): any other is refused. Under macOS it is a
@@ -92,7 +92,7 @@ if [ ! -d "$tools/data/packages/arduino/hardware/avr/${core#*@}" ]; then
     arduino core install "$core"
 fi
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/rsc-essai.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/rsc-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 # The machine's serial ports, one a line: "<address> <vid>:<pid>", the USB identity in capitals,
@@ -154,12 +154,12 @@ if [ -n "$keep" ]; then
     exit 0
 fi
 
-mkdir -p "$work/rsc_essai"
-cp "$here/rsc_essai/"* "$work/rsc_essai/"
-arduino compile --fqbn "$fqbn" --build-path "$work/build" "$work/rsc_essai"
+mkdir -p "$work/rsc_test"
+cp "$here/rsc_test/"* "$work/rsc_test/"
+arduino compile --fqbn "$fqbn" --build-path "$work/build" "$work/rsc_test"
 if [ "$build_only" = 1 ]; then
-    echo "rsc_essai compiled: the tools work."
+    echo "rsc_test compiled: the tools work."
     exit 0
 fi
-arduino upload -p "$port" --fqbn "$fqbn" --input-dir "$work/build" "$work/rsc_essai"
-echo "rsc_essai flashed on $port"
+arduino upload -p "$port" --fqbn "$fqbn" --input-dir "$work/build" "$work/rsc_test"
+echo "rsc_test flashed on $port"
