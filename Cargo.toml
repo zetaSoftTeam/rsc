@@ -2,7 +2,7 @@
 # and the executable `rsc` share the package's name.
 [package]
 name = "rsc"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 # The oldest Rust RSC is built with: the one of this machine, older ones not tried.
 rust-version = "1.100"
