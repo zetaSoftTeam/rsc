@@ -93,7 +93,7 @@ fn scripts_in_scripts_reach_the_build_through_the_parent() {
         read.push(name);
     }
     read.sort();
-    assert_eq!(read, ["device-check.ps1", "measure.ps1", "measure.sh", "window-check.ps1"]);
+    assert_eq!(read, ["device-check.ps1", "measure.ps1", "measure.sh", "verify.sh", "window-check.ps1"]);
 }
 
 /// A walk that found nothing would pass the test above for nothing.

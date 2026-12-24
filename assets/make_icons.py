@@ -10,6 +10,7 @@ rsc-macos-512.png (the window's icon there, which the Dock shows while RSC runs)
 Pillow is needed.
 """
 
+import itertools
 import struct
 from io import BytesIO
 from pathlib import Path
@@ -57,7 +58,7 @@ def rgb(color):
 
 def mix(stops, t):
     t = min(max(t, 0.0), 1.0)
-    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+    for (a, ca), (b, cb) in itertools.pairwise(stops):
         if a <= t <= b:
             k = (t - a) / (b - a)
             ca, cb = rgb(ca), rgb(cb)

@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# The gate, run before every commit and by the CI on each system: one line PASS, FAIL or NOT RUN per
+# check, then the verdict. Exit code 0 when every check that could run passed, 1 when one failed, 2
+# when the gate itself could not run.
+#
+#   bash scripts/verify.sh                 every check
+#   bash scripts/verify.sh --search-only   those that build nothing, in a few seconds
+#
+# VERIFY_MUST names, between commas, the checks that may not be NOT RUN: the CI gives those whose
+# tool it installs, so that a tool gone missing there shows.
+#
+# Each search runs beside a witness, a pattern that must be found in the same files: a search that
+# finds nothing proves nothing until it is shown to read them. The output of each tool goes to
+# build/verify/<check>.log. Bash 3.2 (macOS) and later, git and perl are needed.
+set -u
+root=$(cd "$(dirname "$0")/.." && pwd) || exit 2
+cd "$root" || exit 2
+# A git hook hands on where its repository is: the gate reads the one it stands in.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
+
+search_only=false
+case "${1:-}" in
+    "") ;;
+    --search-only) search_only=true ;;
+    *) echo "usage: bash scripts/verify.sh [--search-only]" >&2; exit 2 ;;
+esac
+for tool in git perl; do
+    command -v "$tool" >/dev/null || { echo "NOT RUN  $tool is needed"; exit 2; }
+done
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/rsc/target}"
+logs="$root/build/verify"
+mkdir -p "$logs" || exit 2
+
+failed=0
+line() { printf '%-8s %-21s %s\n' "$1" "$2" "$3"; }
+pass() { line PASS "$1" "$2"; }
+fail() { line FAIL "$1" "$2"; failed=1; }
+skip() {
+    case ",${VERIFY_MUST:-}," in
+        *",$1,"*) fail "$1" "must run here: $2" ;;
+        *) line "NOT RUN" "$1" "$2" ;;
+    esac
+}
+
+# The text files of the repository, tracked, or new and not ignored; the licences of others, the
+# recordings of terminals and the package list of cargo apart.
+files=()
+python_scripts=()
+shell_scripts=()
+while IFS= read -r file; do
+    [ -f "$file" ] || continue
+    files+=("$file")
+    case "$file" in
+        *.py) python_scripts+=("$file") ;;
+        *.sh) shell_scripts+=("$file") ;;
+    esac
+done < <(git ls-files --cached --others --exclude-standard -- . ':!assets/licences' ':!assets/fonts' ':!LICENSE' ':!Cargo.lock' |
+    grep -E '\.(rs|toml|md|yml|sh|ps1|py|ino|desktop)$|^\.git(ignore|attributes)$')
+if [ "${#files[@]}" -eq 0 ]; then echo "NOT RUN  no file to search"; exit 2; fi
+
+# matches <perl regex>: the lines of the files that match it, as file:line. The files are read as
+# UTF-8; a pattern comes through the environment as bytes, and is decoded first.
+matches() {
+    RX="$1" perl -CSD -MEncode -ne 'BEGIN { my $s = Encode::decode("UTF-8", $ENV{RX}); $r = qr/$s/ } print "$ARGV:$.\n" if /$r/; close ARGV if eof' "${files[@]}"
+}
+# search <name> <regex> <regex of the witness>: no line matches the first, one at least the second.
+search() {
+    local found witness
+    found=$(matches "$2")
+    witness=$(matches "$3" | wc -l | tr -d ' ')
+    if [ "$witness" -eq 0 ]; then
+        fail "$1" "witness not found: the search reads nothing"
+    elif [ -n "$found" ]; then
+        fail "$1" "$(wc -l <<< "$found" | tr -d ' ') line(s): $(head -n 5 <<< "$found" | paste -sd ' ' -)"
+    else
+        pass "$1" "0 line in ${#files[@]} files, witness $witness"
+    fi
+}
+
+# No long dash; the witness, an accented letter, shows that the files are read as UTF-8.
+search "dashes" '[\x{2013}\x{2014}]' '\x{e9}'
+# No invisible character that makes a text read otherwise than it says.
+search "invisible characters" '[\x{200B}-\x{200D}\x{202A}-\x{202E}\x{2066}-\x{2069}\x{FEFF}]' '\x{e9}'
+# No private key, no token of the usual services; the witness is this script.
+search "secrets" '-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}' 'glpat-'
+# No path of a machine.
+search "machine paths" '/Users/[a-z]|[A-Za-z]:\\Users\\[a-z]|/home/[a-z][a-z0-9_-]+/' '\.\./'
+# No mention of the tools that helped write the code; the brackets keep this line out of the search.
+search "tool mentions" '(?i)\bc[l]aude\b|co-a[u]thored-by|a[n]thropic' 'zetaSoftTeam'
+# LF line ends only.
+search "line ends" '\r$' '.'
+
+# lint <name> <log> <number of scripts> <version read> <version wanted> <command...>: a linter, at the
+# version named here: another may hold other rules. No setting of a folder above, any finding fails.
+lint() {
+    local name="$1" log="build/verify/$2.log" count="$3" version="$4" wanted="$5"
+    shift 5
+    if [ -z "$version" ]; then
+        skip "$name" "$1 is not installed, the check reads $1 $wanted"
+    elif [ "$version" != "$wanted" ]; then
+        skip "$name" "$1 $version, the check reads $1 $wanted"
+    elif [ "$count" -eq 0 ]; then
+        fail "$name" "no script to read"
+    elif "$@" >"$log" 2>&1; then
+        pass "$name" "$1 $wanted on $count script(s), 0 finding"
+    else
+        fail "$name" "$(grep -cE '^[^ ]+:[0-9]+:[0-9]+:' "$log") finding(s), see $log"
+    fi
+}
+ruff_version=0.17.8
+shellcheck_version=0.12.0
+# ruff's default rules, with those against an error thrown away: a bare or a blind except, one that passes.
+lint "python lint" python-lint "${#python_scripts[@]}" "$(ruff --version 2>/dev/null | sed 's/^ruff //')" "$ruff_version" \
+    ruff check --isolated --no-cache --quiet --extend-select E722,BLE001,S110,S112 --output-format concise -- "${python_scripts[@]}"
+lint "shell lint" shell-lint "${#shell_scripts[@]}" "$(shellcheck --version 2>/dev/null | sed -n 's/^version: //p')" "$shellcheck_version" \
+    shellcheck --norc --format=gcc -- "${shell_scripts[@]}"
+
+# cargo_check <name> <log> <arguments of cargo...>: warnings are errors, from Cargo.toml.
+cargo_check() {
+    local name="$1" log="$2"
+    shift 2
+    if "$search_only"; then
+        skip "$name" "--search-only"
+    elif ! command -v cargo >/dev/null; then
+        skip "$name" "cargo is not installed"
+    elif cargo "$@" >"$logs/$log.log" 2>&1; then
+        # The tests run, when the command ran some: a suite that runs none is told.
+        pass "$name" "cargo $*$(sed -n 's/^test result: ok\. \([0-9]*\) passed; 0 failed; \([0-9]*\) ignored.*/\1 \2/p' "$logs/$log.log" | awk '{ p += $1; i += $2 } END { if (NR) printf " · %d passed, %d ignored", p, i }')"
+    else
+        fail "$name" "cargo $*, see build/verify/$log.log"
+    fi
+}
+cargo_check "clippy" clippy clippy --locked --all-targets
+# The figures that never get worse: sizes, cycles, repeated lines (tests/ratchet.rs).
+cargo_check "ratchet" ratchet test --locked --test ratchet
+cargo_check "tests" tests test --locked --no-fail-fast
+
+# The packages against the RustSec advisories, fetched at each run: a vulnerability fails the gate
+# with no change of code, an unmaintained or a withdrawn package only warns. A job of its own in the CI.
+if ! "$search_only" && ! command -v cargo-audit >/dev/null; then
+    skip "advisories" "cargo-audit is not installed; the CI has a job for it"
+else
+    cargo_check "advisories" advisories audit
+fi
+
+if [ "$failed" -eq 0 ]; then echo "verdict  PASS"; exit 0; fi
+echo "verdict  FAIL"
+exit 1

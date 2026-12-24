@@ -43,6 +43,8 @@ git push origin v0.2.0
 ## Development
 
 ```bash
+bash scripts/verify.sh          # the gate, before every commit: PASS, FAIL or NOT RUN per check; the CI runs it on each system
+bash scripts/verify.sh --search-only                                  # its checks that build nothing, in a few seconds
 cargo clippy --all-targets      # no warning tolerated: lints in deny
 cargo test                      # the whole suite
 cargo audit                     # the packages against the RustSec advisories: a vulnerability fails, an unmaintained package warns
@@ -144,6 +146,7 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | `build.rs` | under Windows, the icon and the properties of `rsc.exe` |
 | `build.ps1`, `build.sh` | release build and copy into `build/`; under Windows and Linux, install and uninstall; under macOS, `RSC.app`; Linux x86 and arm64 for glibc 2.31 (`--linux-x86`, `--linux-arm64`) |
 | `scripts/measure.ps1`, `scripts/measure.sh` | RSC's start and rest, on one or several tabs, as CSV: `measure.ps1` under Windows, `measure.sh` under macOS and Linux |
+| `scripts/verify.sh` | the gate: searches (dashes, invisible characters, secrets, paths of a machine, line ends), ruff and shellcheck on the scripts, clippy, the ratchet, the tests, the RustSec advisories; its logs in `build/verify` |
 | `scripts/window-check.ps1` | under Windows, the real window walked through accessibility, with its captures |
 | `scripts/device-check.ps1` | under Windows, the real window on an Arduino running the test program, with the real keyboard, with its captures |
 | `src/main.rs` | the executable: the window |
@@ -183,13 +186,14 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | `tests/measures.rs` | the measurements of the console, the plot and the list of the ports, with an allocator that counts memory, run by hand |
 | `tests/assets.rs` | the form of each system's icons and of the `.desktop` file |
 | `tests/licences.rs` | the licence record: making it, and checking it follows the machine's dependencies |
+| `tests/ratchet.rs` | the figures that never get worse: 600 lines a file at most, no module of `src/` in a cycle, the lines found twice; a figure that goes down is lowered there in the same commit |
 | `tests/scripts.rs` | under Linux and macOS, each script run straight (`*.sh`, or a first line `#!/`) keeps its right to be run, and its shell reads it without error (`bash -n`, `sh -n`) |
 | `assets/fonts/` | the icons' font (Lucide 1.74.0), its licence and where it comes from |
 | `assets/licences/` | the licence record (`licences.json`, which the program carries), its text (`THIRD-PARTY-LICENSES.txt`), the standard texts and where they come from (`texts/`) |
 | `assets/` | the logo and icons, the Linux menu entry and `install.sh`, what draws them: see [`assets/README.md`](../assets/README.md) |
 | `docs/guide.md`, `docs/development.md` | the user guide, and this page |
 | `docs/screenshots/` | the README's screenshots, drawn by `readme_screenshots` (`src/ui/tests/by_hand.rs`) |
-| `.github/workflows/ci.yml` | the CI: clippy with no warning, then the test suite, on Windows, macOS and Linux; and the packages against the RustSec advisories |
+| `.github/workflows/ci.yml` | the CI: the gate on Windows, macOS and Linux; and the packages against the RustSec advisories |
 | `.github/workflows/release.yml` | the release: the archives of each system, their SHA-256 and their attestation, on a version tag |
 
 ## Dependencies and licences
