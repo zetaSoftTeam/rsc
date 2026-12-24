@@ -144,9 +144,11 @@ function Click($element) {
     $pattern = $null
     if ($element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
         $pattern.Invoke()
-    } elseif ($element.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) {
+    }
+    elseif ($element.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) {
         $pattern.Toggle()
-    } else {
+    }
+    else {
         throw "Cannot be clicked: '$name'"
     }
     Write-Host "  clicked: $name"
@@ -272,8 +274,8 @@ try {
             # The window to save the notices is modal: RSC waits for it to close.
             Click (Find-Named $window $save)
             $dialogCondition = New-Object System.Windows.Automation.AndCondition -ArgumentList `
-                (New-Object System.Windows.Automation.PropertyCondition -ArgumentList $Element::ProcessIdProperty, $process.Id), `
-                (New-Object System.Windows.Automation.PropertyCondition -ArgumentList $Element::NameProperty, $dialogTitle)
+            (New-Object System.Windows.Automation.PropertyCondition -ArgumentList $Element::ProcessIdProperty, $process.Id), `
+            (New-Object System.Windows.Automation.PropertyCondition -ArgumentList $Element::NameProperty, $dialogTitle)
             $dialog = Find-Element $Element::RootElement $dialogCondition "the window '$dialogTitle'"
             # Not captured: the window shows the user's folders. Its file name and the kind of file it
             # offers, read; the notices are text.
@@ -283,12 +285,13 @@ try {
             # Its "Cancel" button, among the buttons (the first element of that name is not one);
             # else the window closed as by its cross.
             $cancelCondition = New-Object System.Windows.Automation.AndCondition -ArgumentList `
-                (New-Object System.Windows.Automation.PropertyCondition -ArgumentList $Element::NameProperty, $cancel), `
-                (New-Object System.Windows.Automation.PropertyCondition -ArgumentList $Element::ControlTypeProperty, ([System.Windows.Automation.ControlType]::Button))
+            (New-Object System.Windows.Automation.PropertyCondition -ArgumentList $Element::NameProperty, $cancel), `
+            (New-Object System.Windows.Automation.PropertyCondition -ArgumentList $Element::ControlTypeProperty, ([System.Windows.Automation.ControlType]::Button))
             $cancelButton = $dialog.FindFirst($Scope::Descendants, $cancelCondition)
             if ($null -ne $cancelButton) {
                 Click $cancelButton
-            } else {
+            }
+            else {
                 $dialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
                 Write-Host "  closed: $dialogTitle"
                 Start-Sleep -Milliseconds 800
