@@ -56,6 +56,8 @@ rust_files=()
 python_scripts=()
 shell_scripts=()
 powershell_scripts=()
+arduino_programs=()
+arduino_files=()
 while IFS= read -r file; do
     [ -f "$file" ] || continue
     files+=("$file")
@@ -64,9 +66,11 @@ while IFS= read -r file; do
         *.py) python_scripts+=("$file") ;;
         *.sh) shell_scripts+=("$file") ;;
         *.ps1) powershell_scripts+=("$file") ;;
+        *.ino) arduino_programs+=("$file") arduino_files+=("$file") ;;
+        *.h) arduino_files+=("$file") ;;
     esac
 done < <(git ls-files --cached --others --exclude-standard -- . ':!assets/licences' ':!assets/fonts' ':!LICENSE' ':!Cargo.lock' |
-    grep -E '\.(rs|toml|md|yml|sh|ps1|py|ino|desktop)$|^\.git(ignore|attributes)$')
+    grep -E '\.(rs|toml|md|yml|sh|ps1|py|ino|h|desktop)$|^\.git(ignore|attributes)$')
 if [ "${#files[@]}" -eq 0 ]; then
     echo "NOT RUN  no file to search"; exit 2
 fi
@@ -125,6 +129,7 @@ ruff_version=0.17.8
 shellcheck_version=0.12.0
 shfmt_version=3.15.0
 psscriptanalyzer_version=1.25.0
+llvm_version=14.0.6
 # ruff's default rules, with those against an error thrown away: a bare or a blind except, one that passes.
 lint "python lint" python-lint "${#python_scripts[@]}" "$(ruff --version 2>/dev/null | sed 's/^ruff //')" "$ruff_version" \
     ruff check --isolated --no-cache --quiet --extend-select E722,BLE001,S110,S112 --output-format concise -- "${python_scripts[@]}"
@@ -155,6 +160,13 @@ psscriptanalyzer() {
 psscriptanalyzer_found=$(pwsh -NoProfile -NonInteractive -Command 'Get-Module PSScriptAnalyzer -ListAvailable | ForEach-Object { "$($_.Version)" }' 2>/dev/null | tr -d '\r' | grep -xF "$psscriptanalyzer_version" | head -n 1)
 lint "powershell lint" powershell-lint "${#powershell_scripts[@]}" "$psscriptanalyzer_found" "$psscriptanalyzer_version" \
     psscriptanalyzer lint
+# The Arduino program, read for the board's processor (an int holds 16 bits) with the few functions of
+# the core that tests/arduino/lint/Arduino.h declares: no Arduino tool is needed.
+lint "arduino lint" arduino-lint "${#arduino_programs[@]}" "$(clang-tidy --version 2>/dev/null | sed -n 's/.*LLVM version \([0-9.]*\).*/\1/p')" "$llvm_version" \
+    clang-tidy --quiet --config='{}' --warnings-as-errors='*' --header-filter='.*' \
+    --checks='-*,clang-diagnostic-*,clang-analyzer-*,bugprone-*,cert-*,misc-*,performance-*' "${arduino_programs[@]}" -- \
+    -x c++ -std=gnu++11 --target=avr -mmcu=atmega32u4 -ffreestanding -nostdinc -Wall -Wextra -Wno-avr-rtlib-linking-quirks \
+    -include tests/arduino/lint/Arduino.h
 
 # Each language as its formatter writes it: Rust from rustfmt.toml, with the Rust in use; the others by
 # the options here. To format: cargo fmt; ruff format and shfmt -w with the same options.

@@ -100,7 +100,8 @@ bool read_report(char final, int *first, int *second) {
             if (count < 3) count++;
         } else if (c == final) {
             *first = count >= 2 ? numbers[count - 2] : 0;
-            *second = numbers[count - 1];
+            // A report may hold no number at all: ESC [ R.
+            *second = count >= 1 ? numbers[count - 1] : 0;
             return true;
         } else {
             return false;
@@ -258,7 +259,7 @@ void journal() {
 void measures() {
     unsigned long count = 0;
     while (!stop_asked()) {
-        float t = count / 10.0;
+        double t = static_cast<double>(count) / 10.0;
         Serial.print(F("temp="));
         Serial.print(21.0 + sin(t), 2);
         Serial.print(F(" pression="));
@@ -330,7 +331,7 @@ void loop() {
     if (key == ENTER) {
         Serial.print(F("\r\n"));
         line[length] = 0;
-        if (length) strcpy(last, line);
+        if (length) strlcpy(last, line, sizeof last);
         run(line);
         length = 0;
         prompt();
@@ -349,11 +350,11 @@ void loop() {
             length--;
             Serial.print(F("\b \b"));
         }
-        strcpy(line, last);
+        strlcpy(line, last, sizeof line);
         length = strlen(line);
         Serial.print(line);
     } else if (key >= 0x20 && key < 0x100 && length < LONGEST) {
-        line[length++] = key;
+        line[length++] = static_cast<char>(key);
         Serial.write(key);
     }
 }

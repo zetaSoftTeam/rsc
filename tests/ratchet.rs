@@ -41,7 +41,7 @@ fn files() -> Vec<File> {
     let names: BTreeSet<String> = String::from_utf8(listed.stdout).expect("paths in UTF-8").lines().map(str::to_owned).collect();
     names
         .into_iter()
-        .filter(|name| [".rs", ".ps1", ".sh", ".py", ".ino"].iter().any(|end| name.ends_with(end)) && root.join(name).is_file())
+        .filter(|name| [".rs", ".ps1", ".sh", ".py", ".ino", ".h"].iter().any(|end| name.ends_with(end)) && root.join(name).is_file())
         .map(|name| {
             let text = fs::read_to_string(root.join(&name)).unwrap_or_else(|error| panic!("{name}: {error}"));
             (name, text)

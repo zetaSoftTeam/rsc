@@ -146,7 +146,7 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | `build.rs` | under Windows, the icon and the properties of `rsc.exe` |
 | `build.ps1`, `build.sh` | release build and copy into `build/`; under Windows and Linux, install and uninstall; under macOS, `RSC.app`; Linux x86 and arm64 for glibc 2.31 (`--linux-x86`, `--linux-arm64`) |
 | `scripts/measure.ps1`, `scripts/measure.sh` | RSC's start and rest, on one or several tabs, as CSV: `measure.ps1` under Windows, `measure.sh` under macOS and Linux |
-| `scripts/verify.sh` | the gate: searches (dashes, invisible characters, secrets, paths of a machine, line ends), the linters of the scripts (ruff, shellcheck, PSScriptAnalyzer), the formatters (rustfmt, ruff, shfmt, PSScriptAnalyzer), whether each mutation still applies, clippy, the ratchet, the tests, the RustSec advisories; its logs in `build/verify` |
+| `scripts/verify.sh` | the gate: searches (dashes, invisible characters, secrets, paths of a machine, line ends), the linters of the scripts (ruff, shellcheck, PSScriptAnalyzer) and of the Arduino program (clang-tidy), the formatters (rustfmt, ruff, shfmt, PSScriptAnalyzer), whether each mutation still applies, clippy, the ratchet, the tests, the RustSec advisories; its logs in `build/verify` |
 | `scripts/window-check.ps1` | under Windows, the real window walked through accessibility, with its captures |
 | `scripts/device-check.ps1` | under Windows, the real window on an Arduino running the test program, with the real keyboard, with its captures |
 | `src/main.rs` | the executable: the window |
@@ -182,7 +182,7 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | `tests/pty.rs` | a real serial terminal of the system (a pair of pseudo-terminals), Linux and macOS; a real bash and vi on the terminal's screen, from end to end |
 | `tests/terminal.rs`, `tests/terminal/` | the terminal's screen compared with tmux's, cell by cell, on real programs (bash, vi, less, nano, a whiptail menu, curses in 256 colours); `record.sh` records them, under Linux |
 | `tests/real_port.rs` | a real port named by `RSC_PORT`, run by hand |
-| `tests/arduino.rs`, `tests/arduino/` | an Arduino named by `RSC_ARDUINO`, run by hand: the link's thread, the terminal's screen and RSC's console on the test program; `rsc_test/` is that program, `flash.ps1` (Windows) and `flash.sh` (macOS, Linux) flash it |
+| `tests/arduino.rs`, `tests/arduino/` | an Arduino named by `RSC_ARDUINO`, run by hand: the link's thread, the terminal's screen and RSC's console on the test program; `rsc_test/` is that program, `lint/` what the gate's linter reads it with, `flash.ps1` (Windows) and `flash.sh` (macOS, Linux) flash it |
 | `tests/measures.rs` | the measurements of the console, the plot and the list of the ports, with an allocator that counts memory, run by hand |
 | `tests/assets.rs` | the form of each system's icons and of the `.desktop` file |
 | `tests/licences.rs` | the licence record: making it, and checking it follows the machine's dependencies |
