@@ -13,6 +13,7 @@
 pub mod i18n;
 
 pub mod console;
+pub mod display;
 pub mod journal;
 pub mod licences;
 pub mod link;

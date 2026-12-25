@@ -86,7 +86,7 @@ Something does not work? [Open an issue](https://github.com/zetaSoftTeam/rsc/iss
 | Platform | State |
 |---|---|
 | Windows 11, x86-64 | tested: test suite, the real window, real devices |
-| Linux x86-64 | tested: test suite, the real window; under Wayland, the released executable sometimes closes as it starts, the cause is not known yet |
+| Linux x86-64 | tested: test suite, the real window; under WSL, install `libxkbcommon-x11` (`libxkbcommon-x11-0` on Debian and Ubuntu): without it, [a defect of WSL's display](https://github.com/microsoft/wslg/issues/1386) can close the window as it starts |
 | macOS, Apple silicon | test suite; `RSC.app` built and started |
 | Linux arm64 | built, never run |
 

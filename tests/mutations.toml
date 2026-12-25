@@ -415,3 +415,19 @@ file = 'src/terminal/line_drawing.rs'
 old = '0x40..=0x7e | 0x18 | 0x1a => Within::Text,'
 new = '0x40..=0x7e => Within::Text,'
 test = 'cargo test --locked --lib a_sequence_cut_short_gives_the_lines_back'
+
+# Under WSL, the window stays on Wayland, whose server stops on its borders
+[[mutation]]
+id = 'X1'
+file = 'src/display.rs'
+old = 'x11_display && exists(Path::new(WSLG))'
+new = 'false && x11_display && exists(Path::new(WSLG))'
+test = 'cargo test --locked --lib under_wsl_the_window_goes_through_x11'
+
+# Through X11 without all it takes: the window could not open at all
+[[mutation]]
+id = 'X2'
+file = 'src/display.rs'
+old = 'X11_LIBRARIES.iter().all('
+new = 'X11_LIBRARIES.iter().any('
+test = 'cargo test --locked --lib under_wsl_wayland_stays_when_x11_could_not_open'

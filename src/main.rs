@@ -16,6 +16,12 @@ fn main() -> eframe::Result {
             .with_icon(ui::icon())
             .with_inner_size([1100.0, 720.0])
             .with_min_inner_size(ui::MIN_SIZE),
+        #[cfg(target_os = "linux")]
+        event_loop_builder: rsc::display::through_x11().then(|| -> eframe::EventLoopBuilderHook {
+            Box::new(|builder| {
+                winit::platform::x11::EventLoopBuilderExtX11::with_x11(builder);
+            })
+        }),
         ..Default::default()
     };
     eframe::run_native(ui::APP_ID, options, Box::new(|cc| Ok(Box::new(ui::App::system(cc)))))

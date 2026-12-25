@@ -151,6 +151,7 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | `scripts/device-check.ps1` | under Windows, the real window on an Arduino running the test program, with the real keyboard, with its captures |
 | `src/main.rs` | the executable: the window |
 | `src/lib.rs` | the modules |
+| `src/display.rs` | under WSL, the window through X11 rather than Wayland, whose server can stop on the borders a window draws itself |
 | `src/i18n.rs` | `t!` and `tr!`: each text in French and in English |
 | `src/settings/` | general profile, library of profiles, named devices, tabs; safe reading and writing of the file (`mod.rs`); the values of a setting (`values.rs`), said plainly (`describe.rs`); the list of a profile's settings (`profile.rs`); the files of earlier versions converted (`legacy.rs`); a file copied beside itself before another takes its place (`aside.rs`); its tests by theme (`tests/`) |
 | `src/ports.rs` | the system's ports, their product and USB identity; finding a device again |
@@ -212,7 +213,7 @@ One name for each notion, in the window, the docs and the commits. The names in 
 | rfd | 0.15.4 | the system's file windows |
 | chrono | 0.4.45 | the local time |
 | ureq | 3.5.2 | **Check for updates**: one HTTPS request to GitHub, at start and at a click, through rustls and its ring cryptography, Mozilla's roots built in (webpki-roots), without OpenSSL or gzip |
-| winit (Linux) | 0.30.13 | under Wayland, the title bar the window draws itself |
+| winit (Linux) | 0.30.13 | under Wayland, the title bar the window draws itself; under WSL, the choice of X11 |
 | winresource (Windows, build) | 0.1.31 | the icon of `rsc.exe` |
 | egui_kittest, ab_glyph (tests) | 0.36.2, 0.2.33 | the window driven without a screen; the fonts' tables |
 | Lucide | 1.74.0 | the icons' font (ISC, and MIT for what comes from Feather) |

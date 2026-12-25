@@ -42,7 +42,7 @@ Proposed first, with its reason; the commit says so.
 
 A defect known and not fixed is held by a test that asserts what the code does today and says so in its name; its fix changes that test, in a commit that says it. One that no test can hold is listed here:
 
-- The Linux executable to hand out sometimes closes at its start under Wayland; the cause is not known.
+- Under WSL without `libxkbcommon-x11`, RSC sometimes closes at its start: WSL's Wayland server crashes on the borders RSC draws (microsoft/wslg#1386).
 
 ## Text
 
