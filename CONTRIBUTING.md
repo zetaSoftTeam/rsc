@@ -35,7 +35,6 @@ Proposed first, with its reason; the commit says so.
 - What a screen reader says, and the speed: the audit and the measurements run by hand.
 - Linux arm64, which is built and not run.
 - The PowerShell scripts are read, never run: they need Windows, and most of them a device.
-- The Arduino program: no linter and no formatter reads it.
 - Assumed of the machine: git, bash, perl, the Rust version of the CI, Python 3.11 or later, and ruff, shellcheck, shfmt, PowerShell, PSScriptAnalyzer, clang-tidy and clang-format, at the versions `scripts/verify.sh` names.
 
 ## Known defects
