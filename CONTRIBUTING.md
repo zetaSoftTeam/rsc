@@ -7,7 +7,7 @@ The rules of RSC's code, for anyone who changes it. How RSC is built, tested and
 - `bash scripts/verify.sh` says PASS. It prints one line per check, PASS, FAIL or NOT RUN: a NOT RUN says which tool is missing, and is not a PASS. The CI runs the same gate on Windows, macOS and Linux. `--search-only` runs the checks that build nothing, in a few seconds.
 - Each behaviour comes with its test, in the same commit; each fix, with a test that fails on the code before it, and with the mutation that puts the fault back in `tests/mutations.toml`, when one exact text can.
 - A test is never weakened to pass: no expected value changed, no test removed, ignored or skipped, no mutation removed. A test that looks wrong is reported, not edited.
-- The code is written as its formatter writes it: `cargo fmt` for Rust; for the scripts, the options `scripts/verify.sh` gives to ruff, shfmt and PSScriptAnalyzer.
+- The code is written as its formatter writes it: `cargo fmt` for Rust; for the scripts and the Arduino program, the options `scripts/verify.sh` gives to ruff, shfmt, PSScriptAnalyzer and clang-format.
 - No warning: those of rustc, clippy, ruff, shellcheck, PSScriptAnalyzer and clang-tidy are errors, and unsafe code is forbidden. An error thrown away on purpose says why: `#[expect(clippy::let_underscore_must_use, reason = "...")]`.
 
 ## Where code goes
@@ -36,7 +36,7 @@ Proposed first, with its reason; the commit says so.
 - Linux arm64, which is built and not run.
 - The PowerShell scripts are read, never run: they need Windows, and most of them a device.
 - The Arduino program: no linter and no formatter reads it.
-- Assumed of the machine: git, bash, perl, the Rust version of the CI, Python 3.11 or later, and ruff, shellcheck, shfmt, PowerShell, PSScriptAnalyzer and clang-tidy, at the versions `scripts/verify.sh` names.
+- Assumed of the machine: git, bash, perl, the Rust version of the CI, Python 3.11 or later, and ruff, shellcheck, shfmt, PowerShell, PSScriptAnalyzer, clang-tidy and clang-format, at the versions `scripts/verify.sh` names.
 
 ## Known defects
 

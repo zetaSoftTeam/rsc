@@ -49,7 +49,7 @@ jobs:
       # The linters and formatters of the scripts, at the versions the gate names, each release checked against its
       # SHA-256: raising a version there changes its sum here. The scripts are the same on every
       # system: once, under Linux, is enough.
-      - name: ruff, shellcheck, shfmt, PSScriptAnalyzer and clang-tidy
+      - name: ruff, shellcheck, shfmt, PSScriptAnalyzer, clang-tidy and clang-format
         if: runner.os == 'Linux'
         env:
           RUFF_SHA256: eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5
@@ -57,6 +57,7 @@ jobs:
           SHFMT_SHA256: f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
           PSSCRIPTANALYZER_SHA256: 14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60
           CLANG_TIDY_SHA256: c9ffcb91f17ee920fdd7a83f30484f3cb4c183f7b490d092373e4a6f2c82729d
+          CLANG_FORMAT_SHA256: d7c1c5e404c58e55f0170f01b3c5611dce6c119e62b5d1020347e0ad97d5a047
         run: |
           set -euo pipefail
           ruff=$(sed -n 's/^ruff_version=//p' scripts/verify.sh)
@@ -70,15 +71,18 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/shellcheck.tar.xz" "https://github.com/koalaman/shellcheck/releases/download/v$shellcheck/shellcheck-v$shellcheck.linux.x86_64.tar.xz"
           curl -fsSL --retry 3 -o "$bin/shfmt" "https://github.com/mvdan/sh/releases/download/v$shfmt/shfmt_v${shfmt}_linux_amd64"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/analyzer.zip" "https://github.com/PowerShell/PSScriptAnalyzer/releases/download/$analyzer/PSScriptAnalyzer.$analyzer.nupkg"
-          # LLVM's own release is over 500 MB: the one program, as PyPI holds it.
+          # LLVM's own release is over 500 MB: the two programs, as PyPI holds them.
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/clang-tidy.zip" "https://files.pythonhosted.org/packages/51/04/1c819a031744d25581600a4ab5b8ccb7e13728d0a4fdac6ec61c6ea85405/clang_tidy-$llvm-py2.py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/clang-format.zip" "https://files.pythonhosted.org/packages/ce/27/df41404419d9116e071d0b8a5ba0a0969d9db7587af689ec81ec75c1f18a/clang_format-$llvm-py2.py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.whl"
           echo "$RUFF_SHA256  $RUNNER_TEMP/ruff.tar.gz" | sha256sum -c -
           echo "$SHELLCHECK_SHA256  $RUNNER_TEMP/shellcheck.tar.xz" | sha256sum -c -
           echo "$SHFMT_SHA256  $bin/shfmt" | sha256sum -c -
           echo "$PSSCRIPTANALYZER_SHA256  $RUNNER_TEMP/analyzer.zip" | sha256sum -c -
           echo "$CLANG_TIDY_SHA256  $RUNNER_TEMP/clang-tidy.zip" | sha256sum -c -
+          echo "$CLANG_FORMAT_SHA256  $RUNNER_TEMP/clang-format.zip" | sha256sum -c -
           unzip -q -j "$RUNNER_TEMP/clang-tidy.zip" clang_tidy/data/bin/clang-tidy -d "$bin"
-          chmod +x "$bin/shfmt" "$bin/clang-tidy"
+          unzip -q -j "$RUNNER_TEMP/clang-format.zip" clang_format/data/bin/clang-format -d "$bin"
+          chmod +x "$bin/shfmt" "$bin/clang-tidy" "$bin/clang-format"
           module="$HOME/.local/share/powershell/Modules/PSScriptAnalyzer/$analyzer"
           mkdir -p "$module"
           unzip -q "$RUNNER_TEMP/analyzer.zip" -d "$module"
@@ -91,7 +95,7 @@ jobs:
         shell: bash
         env:
           CARGO_TARGET_DIR: target
-          VERIFY_MUST: ${{ runner.os == 'Linux' && 'python lint,shell lint,powershell lint,arduino lint,rust format,python format,shell format,powershell format,mutations,clippy,ratchet,tests' || 'rust format,clippy,ratchet,tests' }}
+          VERIFY_MUST: ${{ runner.os == 'Linux' && 'python lint,shell lint,powershell lint,arduino lint,rust format,python format,shell format,powershell format,arduino format,mutations,clippy,ratchet,tests' || 'rust format,clippy,ratchet,tests' }}
         run: bash scripts/verify.sh
 
       - name: What the gate read, when it failed

@@ -67,16 +67,15 @@ void prompt() {
 }
 
 void help() {
-    Serial.print(F(
-        "Commandes :\r\n"
-        "  aide       ces lignes\r\n"
-        "  version    le programme et sa date\r\n"
-        "  taille     la taille de l'\xc3\xa9" "cran, demand\xc3\xa9" "e au terminal\r\n"
-        "  menu       un menu plein \xc3\xa9" "cran, aux fl\xc3\xa8" "ches\r\n"
-        "  couleurs   16 couleurs, le cube des 256, des couleurs directes\r\n"
-        "  journal    des lignes color\xc3\xa9" "es, comme ESP-IDF\r\n"
-        "  mesures    des mesures toutes les 100 ms, jusqu'\xc3\xa0" " Ctrl+C\r\n"
-        "  flux       3 s de lignes au plus vite, puis le d\xc3\xa9" "bit\r\n"));
+    Serial.print(F("Commandes :\r\n"
+                   "  aide       ces lignes\r\n"
+                   "  version    le programme et sa date\r\n"
+                   "  taille     la taille de l'écran, demandée au terminal\r\n"
+                   "  menu       un menu plein écran, aux flèches\r\n"
+                   "  couleurs   16 couleurs, le cube des 256, des couleurs directes\r\n"
+                   "  journal    des lignes colorées, comme ESP-IDF\r\n"
+                   "  mesures    des mesures toutes les 100 ms, jusqu'à Ctrl+C\r\n"
+                   "  flux       3 s de lignes au plus vite, puis le débit\r\n"));
 }
 
 // A report of the terminal, ESC [ numbers ; ... final, waited for 500 ms: its numbers, the last two
@@ -113,9 +112,9 @@ bool read_report(char final, int *first, int *second) {
 void size() {
     int rows, cols;
     // The cursor kept, sent as far as it goes, asked for, put back: how `resize` learns the size.
-    Serial.print(F("\x1b" "7" "\x1b[999;999H" "\x1b[6n"));
+    Serial.print(F("\0337\x1b[999;999H\x1b[6n"));
     bool far = read_report('R', &rows, &cols);
-    Serial.print(F("\x1b" "8"));
+    Serial.print(F("\0338"));
     if (far) {
         Serial.print(F("Curseur au plus loin : ligne "));
         Serial.print(rows);
@@ -125,19 +124,19 @@ void size() {
     }
     Serial.print(F("\x1b[18t"));
     if (read_report('t', &rows, &cols)) {
-        Serial.print(F("Taille annonc\xc3\xa9" "e : "));
+        Serial.print(F("Taille annoncée : "));
         Serial.print(cols);
         Serial.print(F("x"));
         Serial.print(rows);
         Serial.print(F("\r\n"));
     } else if (!far) {
-        Serial.print(F("Aucun terminal n'a r\xc3\xa9" "pondu (une console en mode ligne ?)\r\n"));
+        Serial.print(F("Aucun terminal n'a répondu (une console en mode ligne ?)\r\n"));
     }
 }
 
 const char ITEM_0[] PROGMEM = "Lire les capteurs";
-const char ITEM_1[] PROGMEM = "R\xc3\xa9" "gler l'heure";
-const char ITEM_2[] PROGMEM = "Red\xc3\xa9" "marrer";
+const char ITEM_1[] PROGMEM = "Régler l'heure";
+const char ITEM_2[] PROGMEM = "Redémarrer";
 const char ITEM_3[] PROGMEM = "Quitter";
 const char *const ITEMS[] PROGMEM = {ITEM_0, ITEM_1, ITEM_2, ITEM_3};
 const byte COUNT = 4;
@@ -182,7 +181,7 @@ void menu() {
     move_to(TOP, LEFT_COL + 3);
     Serial.print(F("\x1b[1;36m Menu d'essai \x1b[0m"));
     move_to(TOP + HEIGHT + 1, LEFT_COL);
-    Serial.print(F("\x1b[2mFl\xc3\xa8" "ches : choisir \xc2\xb7 Entr\xc3\xa9" "e : valider \xc2\xb7 \xc3\x89" "chap : quitter\x1b[0m"));
+    Serial.print(F("\x1b[2mFlèches : choisir · Entrée : valider · Échap : quitter\x1b[0m"));
     byte chosen = 0;
     for (byte i = 0; i < COUNT; i++) print_item(i, i == chosen);
     int result = -1;
@@ -201,7 +200,7 @@ void menu() {
     }
     Serial.print(F("\x1b[?25h\x1b[?1049l"));
     if (result < 0) {
-        Serial.print(F("Menu quitt\xc3\xa9\r\n"));
+        Serial.print(F("Menu quitté\r\n"));
     } else {
         char text[24];
         strcpy_P(text, (const char *)pgm_read_ptr(&ITEMS[result]));
@@ -273,7 +272,7 @@ void measures() {
             if (Serial.available()) break;
         }
     }
-    Serial.print(F("Mesures arr\xc3\xaat\xc3\xa9" "es apr\xc3\xa8s "));
+    Serial.print(F("Mesures arrêtées après "));
     Serial.print(count);
     Serial.print(F(" lignes\r\n"));
 }
@@ -303,7 +302,7 @@ void flow() {
 void run(const char *command) {
     if (!strcmp_P(command, PSTR("aide"))) help();
     else if (!strcmp_P(command, PSTR("version"))) {
-        Serial.print(F("rsc_test 1, compil\xc3\xa9 le " __DATE__ " " __TIME__ "\r\n"));
+        Serial.print(F("rsc_test 1, compilé le " __DATE__ " " __TIME__ "\r\n"));
     } else if (!strcmp_P(command, PSTR("taille"))) size();
     else if (!strcmp_P(command, PSTR("menu"))) menu();
     else if (!strcmp_P(command, PSTR("couleurs"))) colours();

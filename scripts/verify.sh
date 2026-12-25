@@ -169,7 +169,7 @@ lint "arduino lint" arduino-lint "${#arduino_programs[@]}" "$(clang-tidy --versi
     -include tests/arduino/lint/Arduino.h
 
 # Each language as its formatter writes it: Rust from rustfmt.toml, with the Rust in use; the others by
-# the options here. To format: cargo fmt; ruff format and shfmt -w with the same options.
+# the options here. To format: cargo fmt; ruff format, shfmt -w and clang-format -i with the same options.
 rustfmt_found=$(rustfmt --version 2>/dev/null | sed 's/^rustfmt //; s/ .*//')
 # shellcheck disable=SC2329 # run by lint
 rustfmt() { cargo fmt --check; }
@@ -180,6 +180,11 @@ lint "shell format" shell-format "${#shell_scripts[@]}" "$(shfmt --version 2>/de
     shfmt -i 4 -ci -d -- "${shell_scripts[@]}"
 lint "powershell format" powershell-format "${#powershell_scripts[@]}" "$psscriptanalyzer_found" "$psscriptanalyzer_version" \
     psscriptanalyzer format
+arduino_style="{BasedOnStyle: LLVM, IndentWidth: 4, ColumnLimit: 160, IndentCaseLabels: true, BreakStringLiterals: false,
+    AllowShortFunctionsOnASingleLine: Empty, AllowShortIfStatementsOnASingleLine: AllIfsAndElse, AllowShortLoopsOnASingleLine: true,
+    AllowShortCaseLabelsOnASingleLine: true, AllowShortBlocksOnASingleLine: Empty}"
+lint "arduino format" arduino-format "${#arduino_files[@]}" "$(clang-format --version 2>/dev/null | sed -n 's/.*clang-format version \([0-9.]*\).*/\1/p')" "$llvm_version" \
+    clang-format --style="$arduino_style" --dry-run --Werror "${arduino_files[@]}"
 
 # Each mutation of tests/mutations.toml still applies: its text is found once in its file, and changed.
 if ! python3 -I -c 'import tomllib' 2>/dev/null; then
