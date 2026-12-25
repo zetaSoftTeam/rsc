@@ -13,7 +13,7 @@
 # are not read: Windows PowerShell's UI Automation does not support them.
 #
 # The port must carry an Arduino (USB vendor 2341): any other is refused. RSC runs on a settings file
-# of its own: a tab on that port, in the terminal mode; with -Curves, the curves on, pression in the
+# of its own: a tab on that port, in the terminal mode; with -Curves, the curves on, pressure in the
 # chart below. It is connected through the accessibility of Windows; then the keys are typed with
 # RSC's window in front, checked before each key: if another window took the front, the run stops.
 # Do not type meanwhile (some 20 s). The window is captured at each step into
@@ -171,7 +171,7 @@ if ($hadAppRon) { Copy-Item $appRon $appRonKept -Force }
 
 try {
     $settings = Join-Path $work "settings.json"
-    $general = if ($Curves) { '{"terminal":true,"plot":true,"plot_below":["pression"]}' } else { '{"terminal":true}' }
+    $general = if ($Curves) { '{"terminal":true,"plot":true,"plot_below":["pressure"]}' } else { '{"terminal":true}' }
     ('{"general":' + $general + ',"tabs":[{"port":"' + $Port + '"}]}') | Set-Content -Encoding ascii $settings
     $env:RSC_SETTINGS = $settings
     $process = Start-Process -FilePath $Exe -RedirectStandardError (Join-Path $work "err.txt") -PassThru
@@ -197,10 +197,10 @@ try {
         Show-Front $hwnd
 
         if ($Curves) {
-            # temp and compteur above, pression below on its own scale; along the time, then the
+            # temp and count above, pressure below on its own scale; along the time, then the
             # numbers of the measures.
             Send-Key $hwnd "{ENTER}"
-            Send-Key $hwnd "mesures{ENTER}" 4000
+            Send-Key $hwnd "measures{ENTER}" 4000
             & $shot "courbes-1-temps"
             # Ctrl+C without a selection: interrupts the board; the curves stay.
             Send-Key $hwnd "^c" 1000
@@ -242,7 +242,7 @@ try {
 
         Send-Key $hwnd "{ENTER}"
         & $shot "1-invite"
-        Send-Key $hwnd "taille{ENTER}" 1200
+        Send-Key $hwnd "size{ENTER}" 1200
         & $shot "2-taille"
         Send-Key $hwnd "menu{ENTER}" 1200
         & $shot "3-menu"
@@ -250,9 +250,9 @@ try {
         & $shot "4-menu-ligne-2"
         Send-Key $hwnd "{ENTER}"
         & $shot "5-choix"
-        Send-Key $hwnd "couleurs{ENTER}" 1200
+        Send-Key $hwnd "colours{ENTER}" 1200
         & $shot "6-couleurs"
-        Send-Key $hwnd "mesures{ENTER}" 1500
+        Send-Key $hwnd "measures{ENTER}" 1500
         # Ctrl+C without a selection: interrupts the board.
         Send-Key $hwnd "^c" 1000
         & $shot "7-mesures-arretees"

@@ -51,7 +51,7 @@ impl Board {
         let mut board = Self { link, terminal: Terminal::new(24, 80, 1000), console: Console::new(100_000) };
         // A prompt of its own: the program may have printed its first one to an earlier session.
         board.press(Key::Enter);
-        board.until("the prompt", |board| board.current_row() == "essai>");
+        board.until("the prompt", |board| board.current_row() == "test>");
         Some(board)
     }
 
@@ -140,35 +140,33 @@ fn the_board_s_console_menu_and_size_on_the_terminal_screen() {
         return;
     };
     // A line mended before it goes, then brought back with the up arrow.
-    board.typed("aidx");
+    board.typed("helo");
     board.press(Key::Backspace);
-    board.typed("e");
+    board.typed("p");
     board.press(Key::Enter);
-    board.until("the help", |board| board.screen().contains("Commandes :") && board.current_row() == "essai>");
+    board.until("the help", |board| board.screen().contains("Commands:") && board.current_row() == "test>");
     board.press(Key::Up);
-    board.until("the line brought back", |board| board.current_row() == "essai> aide");
+    board.until("the line brought back", |board| board.current_row() == "test> help");
     board.press(Key::Enter);
-    board.until("the help again", |board| board.text().matches("Commandes :").count() == 2);
+    board.until("the help again", |board| board.text().matches("Commands:").count() == 2);
 
     // The size of the screen, asked by the board, answered by RSC through the real link.
-    board.typed("taille");
+    board.typed("size");
     board.press(Key::Enter);
-    board.until("the size", |board| board.screen().contains("Taille annoncée : 80x24"));
-    assert!(board.screen().contains("Curseur au plus loin : ligne 24, colonne 80"), "{}", board.screen());
+    board.until("the size", |board| board.screen().contains("Size reported: 80×24"));
+    assert!(board.screen().contains("Cursor at its furthest: row 24, column 80"), "{}", board.screen());
 
     // A menu on the alternate screen, framed by the line-drawing set, led by the arrows.
     board.typed("menu");
     board.press(Key::Enter);
-    board.until("the menu", |board| {
-        board.terminal.screen().alternate_screen() && board.screen().contains("Menu d'essai") && board.inverse_at("Lire les capteurs")
-    });
+    board.until("the menu", |board| board.terminal.screen().alternate_screen() && board.screen().contains("Test menu") && board.inverse_at("Read the sensors"));
     // The frame from column 10, counted from 1: nine blanks before its corner.
     assert!(board.rows().iter().any(|row| row.starts_with("         ┌─") && row.ends_with("─┐")), "the frame:\n{}", board.screen());
     assert!(board.rows().iter().filter(|row| row.trim_start().starts_with('│')).count() >= 7, "its sides");
     board.press(Key::Down);
-    board.until("the second line chosen", |board| board.inverse_at("Régler l'heure") && !board.inverse_at("Lire les capteurs"));
+    board.until("the second line chosen", |board| board.inverse_at("Set to 21 °C") && !board.inverse_at("Read the sensors"));
     board.press(Key::Enter);
-    board.until("the choice", |board| !board.terminal.screen().alternate_screen() && board.screen().contains("Choisi : Régler l'heure"));
+    board.until("the choice", |board| !board.terminal.screen().alternate_screen() && board.screen().contains("Chosen: Set to 21 °C"));
     eprintln!("the screen at the end:\n{}", board.screen());
 }
 
@@ -180,28 +178,28 @@ fn the_board_s_measures_and_flow_through_the_line_console() {
         return;
     };
     // Measures until Ctrl+C, read as curves.
-    board.typed("mesures");
+    board.typed("measures");
     board.press(Key::Enter);
     board.pump(Duration::from_millis(2000));
     board.link.send(Command::Send(terminal::key(Key::Char('c'), Modifiers { ctrl: true, ..Modifiers::default() }, Modes::default()).expect("Ctrl+C")));
-    board.until("the measures stopped", |board| board.text().contains("Mesures arrêtées après"));
+    board.until("the measures stopped", |board| board.text().contains("Measures stopped after"));
     let mut plot = Plot::new(10_000);
     let read = board.console.lines().iter().filter(|line| plot.read(line, "")).count();
     let curves: Vec<(String, usize)> = plot.curves().iter().map(|curve| (curve.name.clone(), curve.points().len())).collect();
     eprintln!("measures: {read} lines read, curves {curves:?}");
-    assert_eq!(curves.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>(), ["temp", "pression", "compteur"]);
+    assert_eq!(curves.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>(), ["temp", "pressure", "count"]);
     assert!(read >= 15, "about ten lines a second for two seconds: {read}");
 
     // The flow of the real link: every line counted, none lost.
-    board.typed("flux");
+    board.typed("flow");
     board.press(Key::Enter);
     let start = Instant::now();
-    board.until("the flow's end", |board| board.text().contains("octets/s"));
+    board.until("the flow's end", |board| board.text().contains("bytes/s"));
     let took = start.elapsed();
     let text = board.text();
-    let received = text.lines().filter(|line| line.starts_with("flux ") && line.ends_with(" abcdefghijklmnopqrstuvwxyz 0123456789")).count();
-    let summary = text.lines().find(|line| line.starts_with("flux : ")).expect("the summary").to_owned();
-    let said: usize = summary["flux : ".len()..].split(' ').next().and_then(|count| count.parse().ok()).expect("the count of lines");
+    let received = text.lines().filter(|line| line.starts_with("flow ") && line.ends_with(" abcdefghijklmnopqrstuvwxyz 0123456789")).count();
+    let summary = text.lines().find(|line| line.starts_with("flow: ")).expect("the summary").to_owned();
+    let said: usize = summary["flow: ".len()..].split(' ').next().and_then(|count| count.parse().ok()).expect("the count of lines");
     eprintln!("flow: {received} lines received in {took:?}; the board says: {summary}");
     assert_eq!(received, said, "every line the board sent came through");
 }

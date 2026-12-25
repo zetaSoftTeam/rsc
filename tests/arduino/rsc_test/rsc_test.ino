@@ -1,7 +1,7 @@
 // RSC's test program, for an Arduino Leonardo (any board with a serial port will do): a small
 // console that exercises what RSC shows and sends, in its line mode and in its terminal mode.
 //
-// At the prompt "essai> ": aide, version, taille, menu, couleurs, journal, mesures, flux. What is
+// At the prompt "test> ": help, version, size, menu, colours, journal, measures, flow. What is
 // typed is echoed; Backspace (DEL or BS) takes the last character back; the up arrow brings the last
 // command back; Ctrl+C stops a running command, or forgets the line. A line ends with CR or LF.
 //
@@ -63,19 +63,19 @@ bool stop_asked() {
 }
 
 void prompt() {
-    Serial.print(F("essai> "));
+    Serial.print(F("test> "));
 }
 
 void help() {
-    Serial.print(F("Commandes :\r\n"
-                   "  aide       ces lignes\r\n"
-                   "  version    le programme et sa date\r\n"
-                   "  taille     la taille de l'écran, demandée au terminal\r\n"
-                   "  menu       un menu plein écran, aux flèches\r\n"
-                   "  couleurs   16 couleurs, le cube des 256, des couleurs directes\r\n"
-                   "  journal    des lignes colorées, comme ESP-IDF\r\n"
-                   "  mesures    des mesures toutes les 100 ms, jusqu'à Ctrl+C\r\n"
-                   "  flux       3 s de lignes au plus vite, puis le débit\r\n"));
+    Serial.print(F("Commands:\r\n"
+                   "  help       these lines\r\n"
+                   "  version    the program and its date\r\n"
+                   "  size       the size of the screen, asked of the terminal\r\n"
+                   "  menu       a full-screen menu, led by the arrows\r\n"
+                   "  colours    16 colours, the cube of 256, direct colours\r\n"
+                   "  journal    coloured lines, like ESP-IDF's\r\n"
+                   "  measures   measures every 100 ms, until Ctrl+C\r\n"
+                   "  flow       3 s of lines as fast as they go, then the rate\r\n"));
 }
 
 // A report of the terminal, ESC [ numbers ; ... final, waited for 500 ms: its numbers, the last two
@@ -116,28 +116,28 @@ void size() {
     bool far = read_report('R', &rows, &cols);
     Serial.print(F("\0338"));
     if (far) {
-        Serial.print(F("Curseur au plus loin : ligne "));
+        Serial.print(F("Cursor at its furthest: row "));
         Serial.print(rows);
-        Serial.print(F(", colonne "));
+        Serial.print(F(", column "));
         Serial.print(cols);
         Serial.print(F("\r\n"));
     }
     Serial.print(F("\x1b[18t"));
     if (read_report('t', &rows, &cols)) {
-        Serial.print(F("Taille annoncée : "));
+        Serial.print(F("Size reported: "));
         Serial.print(cols);
-        Serial.print(F("x"));
+        Serial.print(F("×"));
         Serial.print(rows);
         Serial.print(F("\r\n"));
     } else if (!far) {
-        Serial.print(F("Aucun terminal n'a répondu (une console en mode ligne ?)\r\n"));
+        Serial.print(F("No terminal answered (a console in line mode?)\r\n"));
     }
 }
 
-const char ITEM_0[] PROGMEM = "Lire les capteurs";
-const char ITEM_1[] PROGMEM = "Régler l'heure";
-const char ITEM_2[] PROGMEM = "Redémarrer";
-const char ITEM_3[] PROGMEM = "Quitter";
+const char ITEM_0[] PROGMEM = "Read the sensors";
+const char ITEM_1[] PROGMEM = "Set to 21 °C";
+const char ITEM_2[] PROGMEM = "Restart";
+const char ITEM_3[] PROGMEM = "Quit";
 const char *const ITEMS[] PROGMEM = {ITEM_0, ITEM_1, ITEM_2, ITEM_3};
 const byte COUNT = 4;
 const byte TOP = 3, LEFT_COL = 10, WIDTH = 40, HEIGHT = 9;
@@ -179,9 +179,9 @@ void menu() {
     for (byte i = 0; i < WIDTH - 2; i++) Serial.print('q');
     Serial.print(F("j\x1b(B"));
     move_to(TOP, LEFT_COL + 3);
-    Serial.print(F("\x1b[1;36m Menu d'essai \x1b[0m"));
+    Serial.print(F("\x1b[1;36m Test menu \x1b[0m"));
     move_to(TOP + HEIGHT + 1, LEFT_COL);
-    Serial.print(F("\x1b[2mFlèches : choisir · Entrée : valider · Échap : quitter\x1b[0m"));
+    Serial.print(F("\x1b[2mArrows: move · Enter: choose · Escape: leave\x1b[0m"));
     byte chosen = 0;
     for (byte i = 0; i < COUNT; i++) print_item(i, i == chosen);
     int result = -1;
@@ -200,11 +200,11 @@ void menu() {
     }
     Serial.print(F("\x1b[?25h\x1b[?1049l"));
     if (result < 0) {
-        Serial.print(F("Menu quitté\r\n"));
+        Serial.print(F("Menu left\r\n"));
     } else {
         char text[24];
         strcpy_P(text, (const char *)pgm_read_ptr(&ITEMS[result]));
-        Serial.print(F("Choisi : "));
+        Serial.print(F("Chosen: "));
         Serial.print(text);
         Serial.print(F("\r\n"));
     }
@@ -216,7 +216,7 @@ void colours() {
         Serial.print(i);
         Serial.print(F("m  "));
     }
-    Serial.print(F("\x1b[0m  16 couleurs\r\n"));
+    Serial.print(F("\x1b[0m  16 colours\r\n"));
     for (byte row = 0; row < 6; row++) {
         for (byte col = 0; col < 36; col++) {
             Serial.print(F("\x1b[48;5;"));
@@ -234,7 +234,7 @@ void colours() {
         Serial.print(255 - i * 7);
         Serial.print(F("m "));
     }
-    Serial.print(F("\x1b[0m  couleurs directes\r\n"));
+    Serial.print(F("\x1b[0m  direct colours\r\n"));
 }
 
 void journal() {
@@ -248,9 +248,9 @@ void journal() {
             Serial.print(F("\x1b[0;32mI ("));
         }
         Serial.print(now);
-        Serial.print(F(") essai: ligne "));
+        Serial.print(F(") test: line "));
         Serial.print(i);
-        Serial.print(F(" du journal\x1b[0m\r\n"));
+        Serial.print(F(" of the journal\x1b[0m\r\n"));
     }
 }
 
@@ -261,9 +261,9 @@ void measures() {
         double t = static_cast<double>(count) / 10.0;
         Serial.print(F("temp="));
         Serial.print(21.0 + sin(t), 2);
-        Serial.print(F(" pression="));
+        Serial.print(F(" pressure="));
         Serial.print(1013.0 + 5.0 * cos(t / 3.0), 1);
-        Serial.print(F(" compteur="));
+        Serial.print(F(" count="));
         Serial.print(count);
         Serial.print(F("\r\n"));
         count++;
@@ -272,47 +272,47 @@ void measures() {
             if (Serial.available()) break;
         }
     }
-    Serial.print(F("Mesures arrêtées après "));
+    Serial.print(F("Measures stopped after "));
     Serial.print(count);
-    Serial.print(F(" lignes\r\n"));
+    Serial.print(F(" lines\r\n"));
 }
 
 // Lines as fast as the USB link takes them for 3 s, then how many.
 void flow() {
     unsigned long start = millis(), lines = 0, bytes = 0;
     while (millis() - start < 3000UL && !stop_asked()) {
-        Serial.print(F("flux "));
+        Serial.print(F("flow "));
         Serial.print(lines);
         Serial.print(F(" abcdefghijklmnopqrstuvwxyz 0123456789\r\n"));
         bytes += 46 + (lines > 9 ? 1 : 0) + (lines > 99 ? 1 : 0) + (lines > 999 ? 1 : 0) + (lines > 9999 ? 1 : 0);
         lines++;
     }
     unsigned long took = millis() - start;
-    Serial.print(F("flux : "));
+    Serial.print(F("flow: "));
     Serial.print(lines);
-    Serial.print(F(" lignes, environ "));
+    Serial.print(F(" lines, about "));
     Serial.print(bytes);
-    Serial.print(F(" octets en "));
+    Serial.print(F(" bytes in "));
     Serial.print(took);
-    Serial.print(F(" ms, soit "));
+    Serial.print(F(" ms, that is "));
     Serial.print(bytes * 1000UL / (took ? took : 1));
-    Serial.print(F(" octets/s\r\n"));
+    Serial.print(F(" bytes/s\r\n"));
 }
 
 void run(const char *command) {
-    if (!strcmp_P(command, PSTR("aide"))) help();
+    if (!strcmp_P(command, PSTR("help"))) help();
     else if (!strcmp_P(command, PSTR("version"))) {
-        Serial.print(F("rsc_test 1, compilé le " __DATE__ " " __TIME__ "\r\n"));
-    } else if (!strcmp_P(command, PSTR("taille"))) size();
+        Serial.print(F("rsc_test 1, compiled on " __DATE__ " " __TIME__ "\r\n"));
+    } else if (!strcmp_P(command, PSTR("size"))) size();
     else if (!strcmp_P(command, PSTR("menu"))) menu();
-    else if (!strcmp_P(command, PSTR("couleurs"))) colours();
+    else if (!strcmp_P(command, PSTR("colours"))) colours();
     else if (!strcmp_P(command, PSTR("journal"))) journal();
-    else if (!strcmp_P(command, PSTR("mesures"))) measures();
-    else if (!strcmp_P(command, PSTR("flux"))) flow();
+    else if (!strcmp_P(command, PSTR("measures"))) measures();
+    else if (!strcmp_P(command, PSTR("flow"))) flow();
     else if (command[0]) {
-        Serial.print(F("Commande inconnue : "));
+        Serial.print(F("Unknown command: "));
         Serial.print(command);
-        Serial.print(F(" (aide)\r\n"));
+        Serial.print(F(" (help)\r\n"));
     }
 }
 
@@ -320,7 +320,7 @@ void setup() {
     Serial.begin(115200);
     // A Leonardo's port is open once the host sets DTR.
     while (!Serial) {}
-    Serial.print(F("\r\nrsc_test : la console d'essai de RSC. Tapez aide.\r\n"));
+    Serial.print(F("\r\nrsc_test: RSC's test console. Type help.\r\n"));
     prompt();
 }
 
